@@ -13,14 +13,18 @@
   data-role / data-col are the spec's test hooks (section 11).
 --}}
 {{#with (mmView @root) as |view|}}
-<div class="mm-doc" data-testid="invoice-root" style="--mm-text-scale: {{view.print.textScale}};{{#if view.theme}} --mm-theme: {{view.theme.accent}}; --mm-theme-tint: {{view.theme.tint}};{{/if}}">
-  <div class="no-dibella invoice-letterhead mm-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}">
-    {{#if @root.invoice.letterHead}}
-      <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
-    {{else}}
-      <img alt="Letterhead" data-ceres-height="letterhead" />
-    {{/if}}
-  </div>
+<div class="mm-doc" data-testid="invoice-root"{{#if view.foreignCurrency}} data-mm-currency="{{view.foreignCurrency}}"{{/if}}{{#if view.print.stretchTable}} data-mm-stretch-table{{/if}}{{#if view.print.pageless}} data-mm-pageless{{/if}}{{#if view.theme.light}} data-mm-light-theme{{/if}} data-mm-paper-height="{{view.print.paperHeight}}" data-mm-paper-size="{{view.print.paperSize}}" data-mm-side-margin="{{view.print.sideMargin}}" dir="{{view.script.direction}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}} style="--mm-text-scale: {{view.print.textScale}}; --mm-print-zoom: {{view.print.printZoom}}; --mm-print-width: {{view.print.printWidth}}px; --mm-browser-print-width: {{view.print.browserPrintWidth}}px; --mm-photo-cap: {{view.print.photoCap}}px; --mm-band-cap: {{view.print.bandCap}}px; --mm-stamp-width: {{view.print.stampWidth}}px;{{#if view.script.font}} --mm-script-font: '{{view.script.font}}';{{/if}}{{#if view.theme}} --mm-theme: {{view.theme.accent}}; --mm-theme-tint: {{view.theme.tint}};{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts ownPrintZoom). --}}
+  {{#if view.print.ownPrintZoom}}<style>@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
+  {{#unless view.letterheadEveryPage}}
+    <div class="no-dibella invoice-letterhead mm-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}">
+      {{#if @root.invoice.letterHead}}
+        <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+      {{else}}
+        <img alt="Letterhead" data-ceres-height="letterhead" />
+      {{/if}}
+    </div>
+  {{/unless}}
 
   {{!--
     Print frame: on screen the table is transparent (display: contents). In print, when the
@@ -29,33 +33,62 @@
     content never runs under it.
   --}}
   <table class="mm-page-frame" role="presentation">
-    {{#if view.footerEveryPage}}
-      <tfoot class="mm-page-frame-footer">
+    {{!-- Letterhead on every printed page (letterHeadOnFirstPage off): the frame's repeating
+         <thead>. On screen it is the page's first block, as the single letterhead is. --}}
+    {{!-- The page's top margin in a browser's own print, whose page margins are 0 while it
+         prints so Chrome prints no date / title / URL / page-number stamps (helpers.ts
+         startBrowserPage); not drawn otherwise. --}}
+    <thead class="mm-page-frame-header">
+      <tr class="mm-page-margin" aria-hidden="true"><td></td></tr>
+    {{#if view.letterheadEveryPage}}
+        {{!-- What the PDF service's stamped letterhead takes past its margin on a page wider than
+             A4 portrait: a hidden copy of it, view.print.stampWidth wide (styles.css). --}}
+        {{#if @root.invoice.letterHead}}<tr class="mm-stamp-room is-top" aria-hidden="true"><td><img class="mm-stamp-image" src="{{@root.invoice.letterHead}}" alt="" /></td></tr>{{/if}}
         <tr>
           <td>
-            <div class="no-dibella invoice-letterhead-footer mm-letterhead-footer mm-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
+            <div class="no-dibella invoice-letterhead mm-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}">
+              {{#if @root.invoice.letterHead}}
+                <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+              {{else}}
+                <img alt="Letterhead" data-ceres-height="letterhead" />
+              {{/if}}
+            </div>
+          </td>
+        </tr>
+    {{/if}}
+    </thead>
+    <tfoot class="mm-page-frame-footer">
+    {{#if view.footerEveryPage}}
+        <tr>
+          <td>
+            <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer mm-letterhead-footer mm-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
               {{#if @root.invoice.letterHeadFooter}}<img src="{{@root.invoice.letterHeadFooter}}" alt="" />{{else}}<img alt="" />{{/if}}
             </div>
           </td>
         </tr>
-      </tfoot>
+        {{#if view.serviceFooter}}{{#if @root.invoice.letterHeadFooter}}<tr class="mm-stamp-room is-bottom" aria-hidden="true"><td><img class="mm-stamp-image" src="{{@root.invoice.letterHeadFooter}}" alt="" /></td></tr>{{/if}}{{/if}}
     {{/if}}
+    {{#if view.ownSignatureNote}}
+        <tr class="mm-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
+    {{/if}}
+      <tr class="mm-page-margin" aria-hidden="true"><td></td></tr>
+    </tfoot>
     <tbody>
       <tr>
         <td class="mm-page-frame-cell">
           <div class="mm-page-body">
           <header class="mm-header" data-testid="section" data-section="header">
+            {{!-- The logo, then the company and its details beside it, on the left (user, 2026-10-20);
+                 no logo, no stand-in. --}}
             <div class="mm-brand">
-              {{!-- No logo, no stand-in: the company name leads the header (user request). --}}
               {{#if view.brand.logo}}
                 <div class="mm-logo">{{> CeresImage src=view.brand.logo alt=view.brand.name class="mm-logo-image"}}</div>
               {{/if}}
-              {{#if view.brand.name}}<h1 class="mm-brand-name" data-role="company-name">{{view.brand.name}}</h1>{{/if}}
-            </div>
-            {{!-- The seller block, then the document QR beside it (12 px apart). --}}
-            <div class="mm-header-end">
               {{#if view.brand.seller}}
                 <div class="mm-seller">
+                  {{!-- No heading over the seller block on any document type (user, 2026-10-19: "Quotation From" not required). --}}
+                  {{!-- The company name heads the seller block, above the address (user, 2026-10-20). --}}
+                  {{#if view.brand.name}}<h1 class="mm-brand-name" data-role="company-name">{{view.brand.name}}</h1>{{/if}}
                   {{#if view.brand.seller.address}}
                     <div class="mm-seller-address">
                       {{#if view.brand.seller.street}}<p class="mm-seller-street">{{view.brand.seller.street}}</p>{{/if}}
@@ -63,14 +96,25 @@
                     </div>
                   {{/if}}
                   {{#if view.brand.seller.hasIdLines}}
-                    <div class="mm-id-grid">
-                      {{#each view.brand.seller.lines}}
-                        <p class="mm-id-line">{{#each this}}<span class="mm-id">{{label}}: <span{{#if noWrap}} class="mm-num"{{else if isEmail}} class="mm-email"{{/if}}{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></span>{{/each}}</p>
-                      {{/each}}
+                    {{!-- Two fields a line, in order left to right (1 | 2, 3 | 4 …), names and values
+                         in aligned columns; one a line when two do not fit (user, 2026-10-31). --}}
+                    <div class="mm-party-fields mm-seller-fields">
+                      {{#each view.brand.seller.lines}}{{#each this}}
+                        <div class="mm-field"><span class="mm-label">{{label}}</span><span class="mm-value{{#if noWrap}} mm-num{{else if isEmail}} mm-email{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></div>
+                      {{/each}}{{/each}}
                     </div>
                   {{/if}}
                 </div>
+              {{else if view.brand.name}}
+                <div class="mm-seller"><h1 class="mm-brand-name" data-role="company-name">{{view.brand.name}}</h1></div>
               {{/if}}
+            </div>
+            {{!-- The document QR alone on the right; a ZATCA (Saudi e-invoice) QR takes its place
+                 (user, 2026-12-02: it sat alone in a box under Billed To). --}}
+            <div class="mm-header-end">
+              <div class="mm-qr mm-header-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode">
+                <img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" />
+              </div>
               <div class="mm-qr mm-header-qr{{#unless view.compliance.qr.document}} is-empty{{/unless}}" data-ceres-field-container="documentQr">
                 <img data-ceres-field="documentQr"{{#if view.compliance.qr.document}} src="{{view.compliance.qr.document}}"{{/if}} alt="Document QR Code" />
               </div>
@@ -80,14 +124,17 @@
           {{#if view.title}}
             <div class="mm-banner" data-testid="section" data-section="banner">
               <h2 class="mm-banner-title" data-role="title">{{view.title}}</h2>
-              {{!-- The copy tag, then the subtitle last, at the banner's right end. --}}
+              {{!-- The copy tag ("Original for Recipient") just after the title (user request). --}}
               {{#if view.copy}}<span class="mm-copy" data-role="tag">{{view.copy}}</span>{{/if}}
+              {{!-- The status tag (Paid, Created…) next (user request); on paper only when the document asks. --}}
+              {{#if view.status}}<span class="mm-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>{{/if}}
+              {{!-- The subtitle last, at the banner's right end. --}}
               {{#if view.subtitle}}<span class="mm-subtitle">{{view.subtitle}}</span>{{/if}}
             </div>
           {{/if}}
 
           {{#if view.meta.length}}
-            <section class="mm-box mm-details" data-testid="section" data-section="details" style="--mm-detail-columns: {{view.detailColumns}}">
+            <section class="mm-box mm-details" data-testid="section" data-section="details" data-mm-columns="{{view.detailColumns}}" style="--mm-detail-columns: {{view.detailColumns}}">
               {{#each view.meta}}
                 <div class="mm-detail mm-detail-{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}>
                   <span class="mm-label">{{label}}</span>
@@ -101,14 +148,25 @@
             <section class="mm-pair mm-parties" data-testid="section" data-section="parties" data-pair="parties">
               {{#each view.parties}}
                 <div class="mm-pair-box mm-party{{#if isBillTo}} is-bill-to{{/if}}">
-                  {{#if title}}<h3 class="mm-label mm-party-label">{{title}}</h3>{{/if}}
-                  <p class="mm-party-name">{{name}}</p>
+                  <div class="mm-party-head">
+                    {{#if title}}<h3 class="mm-label mm-party-label">{{title}}</h3>{{/if}}
+                    <p class="mm-party-name">{{name}}</p>
+                  </div>
                   {{#if address}}<p class="mm-party-address" data-role="address">{{address}}</p>{{/if}}
-                  {{#if hasIdLines}}
-                    <div class="mm-id-grid">
-                      {{#each lines}}
-                        <p class="mm-id-line">{{#each this}}<span class="mm-id">{{label}}: <span{{#if noWrap}} class="mm-num"{{else if isEmail}} class="mm-email"{{/if}}{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></span>{{/each}}</p>
-                      {{/each}}
+                  {{#if hasFields}}
+                    {{!-- Field name above its value, as in the details box; two to a row, left to right, in order (user, 2026-10-27). --}}
+                    <div class="mm-party-fields">
+                      {{#each lines}}{{#each this}}
+                        <div class="mm-field"><span class="mm-label">{{label}}</span><span class="mm-value{{#if noWrap}} mm-num{{else if isEmail}} mm-email{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></div>
+                      {{/each}}{{/each}}
+                      {{#if supply}}
+                        {{!-- Place / Country of Supply, under Shipped To only (user decision); the host's live toggles still reach them. --}}
+                        <div class="mm-party-supply" data-ceres-country-of-supply{{#if supply.hidden}} style="display:none"{{/if}}>
+                          {{#each supply.rows}}
+                            <div class="mm-field"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="mm-label">{{label}}</span><span class="mm-value">{{value}}</span></div>
+                          {{/each}}
+                        </div>
+                      {{/if}}
                     </div>
                   {{/if}}
                 </div>
@@ -120,14 +178,16 @@
             <section class="mm-pair mm-dispatch" data-testid="section" data-section="dispatch" data-pair="dispatch">
               {{#if view.shippedFrom}}
                 <div class="mm-pair-box mm-party">
-                  {{#if view.shippedFrom.title}}<h3 class="mm-label mm-party-label">{{view.shippedFrom.title}}</h3>{{/if}}
-                  <p class="mm-party-name">{{view.shippedFrom.name}}</p>
+                  <div class="mm-party-head">
+                    {{#if view.shippedFrom.title}}<h3 class="mm-label mm-party-label">{{view.shippedFrom.title}}</h3>{{/if}}
+                    <p class="mm-party-name">{{view.shippedFrom.name}}</p>
+                  </div>
                   {{#if view.shippedFrom.address}}<p class="mm-party-address" data-role="address">{{view.shippedFrom.address}}</p>{{/if}}
                   {{#if view.shippedFrom.hasIdLines}}
-                    <div class="mm-id-grid">
-                      {{#each view.shippedFrom.lines}}
-                        <p class="mm-id-line">{{#each this}}<span class="mm-id">{{label}}: <span{{#if noWrap}} class="mm-num"{{else if isEmail}} class="mm-email"{{/if}}{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span></span>{{/each}}</p>
-                      {{/each}}
+                    <div class="mm-party-fields">
+                      {{#each view.shippedFrom.lines}}{{#each this}}
+                        <div class="mm-field"><span class="mm-label">{{label}}</span><span class="mm-value{{#if noWrap}} mm-num{{else if isEmail}} mm-email{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></div>
+                      {{/each}}{{/each}}
                     </div>
                   {{/if}}
                 </div>
@@ -153,20 +213,18 @@
             host can post values in live; the block shows only once one has a value.
           --}}
           <div class="mm-box mm-compliance">
-            <div class="mm-id-grid mm-compliance-fields">
+            {{!-- One field a line, its name in a column, as in the other boxes (user, 2026-10-28). --}}
+            <div class="mm-party-fields mm-compliance-fields">
               {{#if view.compliance.showIrn}}
-                <p class="mm-id-line mm-irn-row"><span class="mm-id">{{view.compliance.irnLabel}}: <span class="mm-irn-value" data-ceres-field="irn">{{view.compliance.irn}}</span></span></p>
+                <div class="mm-field mm-irn-row"><span class="mm-label">{{view.compliance.irnLabel}}</span><span class="mm-value mm-irn-value" data-ceres-field="irn">{{view.compliance.irn}}</span></div>
               {{/if}}
-              {{#each view.compliance.rowLines}}
-                <p class="mm-id-line">{{#each this}}<span class="mm-id">{{label}}: <span class="mm-num" data-testid="num">{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{mmDate value 0}}{{else}}{{value}}{{/if}}</span></span>{{/each}}</p>
-              {{/each}}
+              {{#each view.compliance.rowLines}}{{#each this}}
+                <div class="mm-field"><span class="mm-label">{{label}}</span><span class="mm-value mm-num" data-testid="num">{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{mmDate value 0}}{{else}}{{value}}{{/if}}</span></div>
+              {{/each}}{{/each}}
             </div>
             <div class="mm-qr-list">
               <div class="mm-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode">
                 <img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" />
-              </div>
-              <div class="mm-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode">
-                <img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" />
               </div>
               <div class="mm-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode">
                 <img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" />
@@ -174,18 +232,11 @@
             </div>
           </div>
 
-          {{#if view.supply.show}}
-            {{!-- Country of Supply | Place of Supply, a row of their own above the items (as Refrens). --}}
-            <div class="mm-supply-row" data-ceres-country-of-supply{{#if view.supply.hidden}} style="display:none"{{/if}}>
-              {{#each view.supply.rows}}
-                <p class="mm-supply-cell"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="mm-supply-label">{{label}}:</span> <span class="mm-supply-value">{{value}}</span></p>
-              {{/each}}
-            </div>
-          {{/if}}
+
 
           <section class="mm-items-section" data-testid="section" data-section="items">
             <div class="mm-items-scroll" data-testid="items-scroll">
-              <table class="mm-items{{#if view.print.compactTable}} is-print-compact{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}" data-testid="items-table">
+              <table class="mm-items{{#if view.table.manyFigures}} has-many-figures{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}" data-testid="items-table" style="--mm-figures: {{view.table.figureCount}}; --mm-serial-width: {{view.table.serialWidth}}px;">
                 <thead>
                   <tr data-testid="items-header">
                     <th class="mm-col-serial is-fixed" data-col="sr" style="width: {{view.table.serialWidth}}px">{{view.table.serialLabel}}</th>
@@ -197,12 +248,30 @@
                     {{/each}}
                   </tr>
                 </thead>
+                {{!-- PDF service only: repeated at the foot of each page the table spans, it closes the
+                      page's piece with a rule and rounded corners, a row cut by the break too
+                      (styles.css, "corners at a page break"). Placed before the rows, it still
+                      prints at the foot. --}}
+                <tfoot class="mm-items-corners" aria-hidden="true">
+                  <tr><td class="mm-col-serial"></td>{{#each view.table.header}}<td></td>{{/each}}</tr>
+                </tfoot>
                 <tbody>
                   {{#each view.table.rows}}
                     {{#if isGroupHeader}}
                       <tr class="mm-group-row">
-                        <td colspan="{{colspan}}">{{name}}</td>
+                        <td colspan="{{colspan}}">
+                          <span class="mm-group-name">{{name}}</span>
+                          {{#if description}}<div class="mm-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData description) }}</div>{{/if}}
+                          {{#if images.length}}{{> CeresImageGallery (prepareImageGallery images variant="thumbnail" alt=name) }}{{/if}}
+                        </td>
                       </tr>
+                      {{#if imageRow}}
+                        <tr class="mm-image-row mm-group-image-row">
+                          <td colspan="{{colspan}}">
+                            {{#each originalImages}}<img class="mm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          </td>
+                        </tr>
+                      {{/if}}
                     {{else}}
                       <tr class="mm-item-row{{#if isStripe}} is-stripe{{/if}}{{#if isRich}} is-rich{{/if}}{{#if isGroupTotal}} mm-group-total-row{{/if}}" data-testid="item-row" data-item-index="{{itemIndex}}">
                         <td class="mm-col-serial is-fixed" data-col="sr">{{#if serial}}<span class="mm-num" data-testid="num">{{serial}}</span>{{/if}}</td>
@@ -222,7 +291,7 @@
                               {{/if}}
                             </td>
                           {{else}}
-                            <td class="{{className}}" data-col="{{col}}">{{#if isNum}}<span class="mm-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}</td>
+                            <td class="{{className}}" data-label="{{label}}" data-col="{{col}}">{{#if isNum}}<span class="mm-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}</td>
                           {{/if}}
                         {{/each}}
                       </tr>
@@ -253,7 +322,7 @@
                     <tr class="mm-total-row" data-testid="items-total">
                       <td class="mm-col-serial is-fixed" data-col="sr">{{#if view.table.footer.labelInSerial}}{{view.table.footer.label}}{{/if}}</td>
                       {{#each view.table.footer.cells}}
-                        <td class="{{className}}" data-col="{{col}}">{{#if isName}}{{view.table.footer.label}}{{else if isNum}}<span class="mm-num" data-testid="num">{{value}}</span>{{/if}}</td>
+                        <td class="{{className}}"{{#unless isName}} data-label="{{label}}"{{/unless}} data-col="{{col}}">{{#if isName}}{{view.table.footer.label}}{{else if isNum}}<span class="mm-num" data-testid="num">{{value}}</span>{{/if}}</td>
                       {{/each}}
                     </tr>
                   </tfoot>
@@ -287,7 +356,12 @@
                       {{/if}}
                     </div>
                     {{#if view.bank.upi.qr}}
-                      <img class="mm-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
+                      {{!-- The scan label goes down with the QR when it drops below the rows
+                            (helpers.ts placeScanTitle). --}}
+                      <div class="mm-upi-qr-box">
+                        <span class="mm-section-title mm-scan-title mm-scan-below" aria-hidden="true">{{view.bank.upi.scanLabel}}</span>
+                        <img class="mm-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
+                      </div>
                     {{/if}}
                   </div>
                   {{#if view.bank.upi.note}}<p class="mm-upi-note">{{view.bank.upi.note}}</p>{{/if}}
@@ -303,17 +377,17 @@
                 The shared Subtotal widget's rows (view.totals = computeSubtotalRows, figures printed
                 without the currency symbol, plus Round Off). The markup keeps the widget partial's
                 classes and data-ceres-* hooks exactly, so the host's live hideTotals / hideTaxes
-                toggles and the widget's visibility CSS still work.
+                toggles and the widget's visibility CSS still work. Hiding the totals hides every
+                row, additional charges included (user request; the shared widget keeps charges).
               --}}
               <div class="ceres-subtotal" data-ceres-subtotal>
                 <table class="ceres-subtotal-table">
                   <tbody>
                     {{#each view.totals.main}}
                       <tr
-                        class="ceres-subtotal-row ceres-subtotal-row-{{emphasis}}{{#if view.totals.hidden}}{{#unless survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}{{#if isTaxRow}}{{#if view.totals.hideTaxes}} is-hidden-by-taxes{{/if}}{{/if}}"
+                        class="ceres-subtotal-row ceres-subtotal-row-{{emphasis}}{{#if view.totals.hidden}} is-hidden-by-totals{{/if}}{{#if isTaxRow}}{{#if view.totals.hideTaxes}} is-hidden-by-taxes{{/if}}{{/if}}"
                         data-ceres-subtotal-row="{{key}}"
                         {{#if isTaxRow}}data-ceres-subtotal-taxes{{/if}}
-                        {{#if survivesHideTotals}}data-ceres-subtotal-keep{{/if}}
                       >
                         <th class="ceres-subtotal-label">
                           {{label}}
@@ -365,13 +439,14 @@
                 {{/if}}
               </div>
               {{#if view.words}}
-                <p class="mm-words"><span class="mm-words-label">{{view.words.label}}:</span> {{view.words.value}}</p>
+                <p class="mm-words{{#if view.words.hiddenByTotals}} is-hidden-by-totals{{/if}}{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}" data-ceres-total-in-words><span class="mm-words-label">{{view.words.label}}:</span> {{view.words.value}}</p>
               {{/if}}
             </section>
           </section>
 
           {{#if view.termsRow.show}}
-            <div class="mm-pair mm-notes" data-pair="terms-notes">
+            <div class="mm-pair mm-notes mm-split" data-pair="terms-notes">
+              <table class="mm-split-frame" role="presentation"><thead class="mm-split-edge is-top" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr></thead><tbody><tr><td class="mm-split-body"><div class="mm-split-grid">
               {{#if view.termsRow.terms.length}}
                 <section class="mm-pair-box mm-note-block mm-terms-box" data-testid="section" data-section="terms">
                   {{#each view.termsRow.terms}}
@@ -392,11 +467,13 @@
                   </div>
                 </section>
               {{/if}}
+              </div></td></tr></tbody><tfoot class="mm-split-edge is-bottom" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr><tr><td class="mm-split-gap"></td></tr></tfoot></table>
             </div>
           {{/if}}
 
           {{#if view.infoRow.show}}
-            <div class="mm-pair mm-notes" data-pair="additional-attachments">
+            <div class="mm-pair mm-notes mm-split" data-pair="additional-attachments">
+              <table class="mm-split-frame" role="presentation"><thead class="mm-split-edge is-top" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr></thead><tbody><tr><td class="mm-split-body"><div class="mm-split-grid">
               {{#if view.infoRow.additional}}
                 <section class="mm-pair-box mm-note-block" data-testid="section" data-section="additional">
                   <div class="mm-note-group">
@@ -422,33 +499,46 @@
                   </div>
                 </section>
               {{/if}}
+              </div></td></tr></tbody><tfoot class="mm-split-edge is-bottom" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr><tr><td class="mm-split-gap"></td></tr></tfoot></table>
             </div>
           {{/if}}
 
           {{#if view.notesRow}}
-            <section class="mm-box mm-note-block mm-notes-row" data-testid="section" data-section="notes">
+            <section class="mm-box mm-note-block mm-notes-row mm-split" data-testid="section" data-section="notes">
+              <table class="mm-split-frame" role="presentation"><thead class="mm-split-edge is-top" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr></thead><tbody><tr><td class="mm-split-body"><div class="mm-split-grid">
               <div class="mm-note-group">
                 {{#if view.notesRow.title}}<h3 class="mm-section-title" data-role="title">{{view.notesRow.title}}</h3>{{/if}}
                 <div class="mm-note-body">{{> MarkdownViewer (prepareMarkdownViewerData view.notesRow.body) }}</div>
               </div>
+              </div></td></tr></tbody><tfoot class="mm-split-edge is-bottom" aria-hidden="true"><tr><td class="mm-split-cap"></td></tr><tr><td class="mm-split-gap"></td></tr></tfoot></table>
             </section>
           {{/if}}
 
-          {{#if view.showHsn}}
-            <section class="mm-box mm-hsn" data-testid="section" data-section="hsn" data-ceres-hsn-summary>
+          {{#if view.hsn.hasRows}}
+            <section class="mm-box mm-hsn" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#unless view.showHsn}} style="display:none"{{/unless}}>
+              <h3 class="ceres-table-heading">{{view.hsn.title}}</h3>
               <table class="mm-hsn-table">
                 <thead>
                   <tr>
-                    <th class="is-text">{{view.hsn.labels.hsn}}</th>
-                    <th class="is-num">{{view.hsn.labels.taxable}}</th>
+                    <th class="is-text" rowspan="2">{{view.hsn.labels.hsn}}</th>
+                    <th class="is-num" rowspan="2">{{view.hsn.labels.taxable}}</th>
                     {{#if view.hsn.showIgst}}
-                      <th class="is-num">{{view.hsn.labels.igst}}</th>
+                      <th class="is-num" colspan="2">{{view.hsn.labels.igst}}</th>
                     {{else}}
-                      <th class="is-num">{{view.hsn.labels.cgst}}</th>
-                      <th class="is-num">{{view.hsn.labels.sgst}}</th>
+                      <th class="is-num" colspan="2">{{view.hsn.labels.cgst}}</th>
+                      <th class="is-num" colspan="2">{{view.hsn.labels.sgst}}</th>
                     {{/if}}
-                    {{#if view.hsn.hasCess}}<th class="is-num">{{view.hsn.labels.cess}}</th>{{/if}}
-                    <th class="is-num">{{view.hsn.labels.total}}</th>
+                    {{#if view.hsn.hasCess}}<th class="is-num" colspan="2">{{view.hsn.labels.cess}}</th>{{/if}}
+                    <th class="is-num" rowspan="2">{{view.hsn.labels.total}}</th>
+                  </tr>
+                  <tr>
+                    {{#if view.hsn.showIgst}}
+                      <th class="is-num">{{view.hsn.labels.rate}}</th><th class="is-num">{{view.hsn.labels.amount}}</th>
+                    {{else}}
+                      <th class="is-num">{{view.hsn.labels.rate}}</th><th class="is-num">{{view.hsn.labels.amount}}</th>
+                      <th class="is-num">{{view.hsn.labels.rate}}</th><th class="is-num">{{view.hsn.labels.amount}}</th>
+                    {{/if}}
+                    {{#if view.hsn.hasCess}}<th class="is-num">{{view.hsn.labels.rate}}</th><th class="is-num">{{view.hsn.labels.amount}}</th>{{/if}}
                   </tr>
                 </thead>
                 <tbody>
@@ -457,12 +547,18 @@
                       <td class="is-text" data-label="{{view.hsn.labels.hsn}}"><span class="mm-num" data-testid="num">{{hsn}}</span></td>
                       <td class="is-num" data-label="{{view.hsn.labels.taxable}}"><span class="mm-num" data-testid="num">{{taxable}}</span></td>
                       {{#if view.hsn.showIgst}}
+                        <td class="is-num" data-label="{{view.hsn.labels.igst}} {{view.hsn.labels.rate}}"><span class="mm-num" data-testid="num">{{igstRate}}</span></td>
                         <td class="is-num" data-label="{{view.hsn.labels.igst}}"><span class="mm-num" data-testid="num">{{igst}}</span></td>
                       {{else}}
+                        <td class="is-num" data-label="{{view.hsn.labels.cgst}} {{view.hsn.labels.rate}}"><span class="mm-num" data-testid="num">{{cgstRate}}</span></td>
                         <td class="is-num" data-label="{{view.hsn.labels.cgst}}"><span class="mm-num" data-testid="num">{{cgst}}</span></td>
+                        <td class="is-num" data-label="{{view.hsn.labels.sgst}} {{view.hsn.labels.rate}}"><span class="mm-num" data-testid="num">{{sgstRate}}</span></td>
                         <td class="is-num" data-label="{{view.hsn.labels.sgst}}"><span class="mm-num" data-testid="num">{{sgst}}</span></td>
                       {{/if}}
-                      {{#if view.hsn.hasCess}}<td class="is-num" data-label="{{view.hsn.labels.cess}}"><span class="mm-num" data-testid="num">{{cess}}</span></td>{{/if}}
+                      {{#if view.hsn.hasCess}}
+                        <td class="is-num" data-label="{{view.hsn.labels.cess}} {{view.hsn.labels.rate}}"><span class="mm-num" data-testid="num">{{cessRate}}</span></td>
+                        <td class="is-num" data-label="{{view.hsn.labels.cess}}"><span class="mm-num" data-testid="num">{{cess}}</span></td>
+                      {{/if}}
                       <td class="is-num" data-label="{{view.hsn.labels.total}}"><span class="mm-num" data-testid="num">{{total}}</span></td>
                     </tr>
                   {{/each}}
@@ -472,12 +568,18 @@
                     <td class="is-text">{{view.table.footer.label}}</td>
                     <td class="is-num" data-label="{{view.hsn.labels.taxable}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.taxable}}</span></td>
                     {{#if view.hsn.showIgst}}
+                      <td class="mm-hsn-rate"></td>
                       <td class="is-num" data-label="{{view.hsn.labels.igst}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.igst}}</span></td>
                     {{else}}
+                      <td class="mm-hsn-rate"></td>
                       <td class="is-num" data-label="{{view.hsn.labels.cgst}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.cgst}}</span></td>
+                      <td class="mm-hsn-rate"></td>
                       <td class="is-num" data-label="{{view.hsn.labels.sgst}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.sgst}}</span></td>
                     {{/if}}
-                    {{#if view.hsn.hasCess}}<td class="is-num" data-label="{{view.hsn.labels.cess}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.cess}}</span></td>{{/if}}
+                    {{#if view.hsn.hasCess}}
+                      <td class="mm-hsn-rate"></td>
+                      <td class="is-num" data-label="{{view.hsn.labels.cess}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.cess}}</span></td>
+                    {{/if}}
                     <td class="is-num" data-label="{{view.hsn.labels.total}}"><span class="mm-num" data-testid="num">{{view.hsn.totals.total}}</span></td>
                   </tr>
                   <tr class="mm-hsn-words">
@@ -488,15 +590,36 @@
             </section>
           {{/if}}
 
-          {{!-- The optional tax summary and payment record follow the HSN summary. --}}
-          {{#if view.showTaxSummary}}
-            <div class="mm-widget-box mm-widget-table" data-ceres-tax-summary>
+          {{!-- The optional tax summary and payment record follow the HSN summary; with data they
+               are always rendered, hidden while switched off, for Lydia's live toggles. --}}
+          {{#if view.taxSummaryAvailable}}
+            <div class="mm-widget-box mm-widget-table" data-ceres-tax-summary{{#unless view.showTaxSummary}} style="display:none"{{/unless}}>
+              <h3 class="ceres-table-heading">{{view.taxSummaryTitle}}</h3>
               {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
             </div>
           {{/if}}
 
-          {{#if view.payments.show}}
-            <div class="mm-widget-box mm-widget-table" data-ceres-payment-table>
+          {{!-- Batch Summary (refrens.com), styled like the other summary tables. --}}
+          {{#if view.batchSummary.show}}
+            <div class="mm-widget-box mm-widget-table" data-ceres-batch-summary>
+              <div class="ceres-table-section">
+                <h3 class="ceres-table-heading">{{view.batchSummary.title}}</h3>
+                <table class="ceres-table">
+                  <thead>
+                    <tr>{{#each view.batchSummary.columns}}<th>{{label}}</th>{{/each}}</tr>
+                  </thead>
+                  <tbody>
+                    {{#each view.batchSummary.rows}}
+                      <tr>{{#each this}}<td>{{#if isDate}}{{mmDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</td>{{/each}}</tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          {{/if}}
+
+          {{#if view.payments.available}}
+            <div class="mm-widget-box mm-widget-table" data-ceres-payment-table{{#unless view.payments.show}} style="display:none"{{/unless}}>
               {{> PaymentTable (computePaymentColumns @root.invoice.allPayments businessCurrency=@root.invoice.businessCurrency currency=@root.invoice.currency)
                   ownerOffset=@root.invoice.ownerOffset
                   heading=view.payments.heading
@@ -504,9 +627,13 @@
             </div>
           {{/if}}
 
-          <section class="mm-signature-section" data-testid="section" data-section="signature">
-            <div class="mm-signature" data-testid="signature">
-              {{#if view.signature.hasMark}}
+          {{!-- The signatory block shows only once a signature is added: an image, or a digital
+               signature (awaiting or signed) — user request. --}}
+          {{#if view.signature.hasMark}}
+            <section class="mm-signature-section" data-testid="section" data-section="signature">
+              <div class="mm-signature" data-testid="signature">
+                {{!-- "For <company>" above the signature, the designation under it (user, 2026-12-02). --}}
+                {{#if view.signature.forLabel}}<p class="mm-signature-for">{{view.signature.forLabel}}</p>{{/if}}
                 <div class="mm-signature-mark">
                   {{#if view.signature.image}}
                     {{> CeresImage src=view.signature.image alt=view.signature.label class="mm-signature-image"}}
@@ -520,17 +647,16 @@
                     </p>
                   {{/if}}
                 </div>
-              {{/if}}
-              <div class="mm-signature-line"></div>
-              {{#if view.signature.forLabel}}<p class="mm-signature-for">{{view.signature.forLabel}}</p>{{/if}}
-              {{#if view.signature.label}}<p class="mm-signature-label">{{view.signature.label}}</p>{{/if}}
-            </div>
-          </section>
+                <div class="mm-signature-line"></div>
+                {{#if view.signature.label}}<p class="mm-signature-label">{{view.signature.label}}</p>{{/if}}
+              </div>
+            </section>
+          {{/if}}
 
           {{#if view.footer.contact}}
             <p class="mm-contact">
               {{view.footer.contact.lead}}
-              {{#if view.footer.contact.email}}{{view.footer.contact.emailLabel}} <strong>{{view.footer.contact.email}}</strong>{{/if}}{{#if view.footer.contact.phone}}{{#if view.footer.contact.email}}, {{/if}}{{view.footer.contact.phoneLabel}} <strong>{{view.footer.contact.phone}}</strong>{{/if}}
+              {{#if view.footer.contact.email}}{{view.footer.contact.emailLabel}} <strong>{{view.footer.contact.email}}</strong>{{/if}}{{#if view.footer.contact.phone}}{{#if view.footer.contact.email}}, {{/if}}{{view.footer.contact.phoneLabel}} <strong>{{formatPhoneNumber view.footer.contact.phone}}</strong>{{/if}}
             </p>
           {{/if}}
 
@@ -541,7 +667,7 @@
     </tbody>
   </table>
 
-  <div class="no-dibella invoice-letterhead-footer mm-letterhead-footer{{#if view.footerEveryPage}} mm-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}">
+  <div class="{{#unless view.footerEveryPage}}no-dibella {{/unless}}{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer mm-letterhead-footer{{#if view.footerEveryPage}} mm-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}">
     {{#if @root.invoice.letterHeadFooter}}
       <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
     {{else}}

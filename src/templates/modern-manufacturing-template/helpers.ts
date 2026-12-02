@@ -29,6 +29,137 @@ import { computeSubtotalRows } from "../../widgets/subtotal/utils";
 import type { SubtotalRow } from "../../widgets/subtotal/utils";
 import type { ImageInput } from "../../widgets/image/utils";
 
+/*
+ * Place and country of supply, read as the main repo's shared normalizer reads them (this
+ * repo's normalizer does not export them): the document's own, then the buyer's.
+ */
+const SUPPLY_GST_STATE_NAMES: Record<string, string> = {
+  "01": "Jammu and Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "26": "Dadra and Nagar Haveli and Daman and Diu",
+  "27": "Maharashtra",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman and Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh",
+  "97": "Other Territory",
+  "99": "Centre Jurisdiction",
+};
+
+const supplyRecord = (value: unknown): UnknownRecord => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return value as UnknownRecord;
+};
+
+const supplyPickFirst = (...values: unknown[]): unknown =>
+  values.find((value) => {
+    if (value === null || value === undefined) {
+      return false;
+    }
+
+    return !(typeof value === "string" && value.trim().length === 0);
+  });
+
+const supplyText = (value: unknown, fallback = ""): string => {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
+  return fallback;
+};
+
+const supplyGstCode = (value: unknown): string => {
+  const match = supplyText(value).match(/^0?(\d{1,2})(?:\D|$)/);
+  return match ? match[1].padStart(2, "0") : "";
+};
+
+const supplyStateName = (value: unknown): string => {
+  const normalized = supplyText(value);
+  if (!normalized || /^\d{1,2}$/.test(normalized)) return "";
+
+  const prefixedName = normalized.match(/^0?\d{1,2}\s*[-:]\s*(.+)$/);
+  return supplyText(prefixedName?.[1], normalized);
+};
+
+const normalizeCountryOfSupply = (
+  invoice: UnknownRecord
+): string =>
+  supplyText(
+    supplyPickFirst(invoice.countryOfSupply, supplyRecord(invoice.billedTo).country)
+  );
+
+const normalizePlaceOfSupply = (
+  invoice: UnknownRecord
+): string => {
+  const billedTo = supplyRecord(invoice.billedTo);
+  const placeOfSupply = supplyText(
+    supplyPickFirst(
+      invoice.placeOfSupply,
+      invoice.pos,
+      billedTo.gstState,
+      billedTo.state,
+      billedTo.stateCode
+    )
+  );
+
+  const supplyCountry = normalizeCountryOfSupply(invoice).toUpperCase();
+  const hasGstCode = /^0?\d{1,2}(?:\D|$)/.test(placeOfSupply);
+  if (supplyCountry && supplyCountry !== "IN" && hasGstCode) {
+    const destinationPlace = [billedTo.state, billedTo.city, supplyCountry]
+      .map((value) => supplyText(value))
+      .find((value) => value && !/^0?\d{1,2}(?:\D|$)/.test(value));
+
+    return destinationPlace || placeOfSupply;
+  }
+
+  if (!/^\d{1,2}$/.test(placeOfSupply)) return placeOfSupply;
+
+  const code = supplyGstCode(placeOfSupply);
+  const billedToCode = supplyGstCode(
+    supplyPickFirst(billedTo.stateCode, billedTo.gstState)
+  );
+  const billedToState =
+    supplyStateName(billedTo.state) || supplyStateName(billedTo.gstState);
+
+  if (billedToCode === code && billedToState) return billedToState;
+  return SUPPLY_GST_STATE_NAMES[code] || placeOfSupply;
+};
+
 interface FormatContext {
   locale: string;
   digits: number;
@@ -63,6 +194,8 @@ export interface ItemColumn {
   kind: ColumnKind;
   className: string;
   summable: boolean;
+  /* A date column (Expiry Date, a custom date field): printed as the document's dates are. */
+  isDate?: boolean;
 }
 
 const NUMERIC_KINDS: ColumnKind[] = [
@@ -143,6 +276,48 @@ export const formatContext = (invoice: UnknownRecord): FormatContext => ({
 });
 
 /*
+ * Refrens' own default the shared normalizer reads differently, applied before it: a document
+ * that never chose how units print (advanceOptions.unitColumn unset) shows them in their own
+ * Unit column, as refrens.com does (304 of the test-janvi documents); the normalizer would
+ * merge them into Quantity. Ported from the Ecommerce template.
+ */
+const UNIT_CHOICES = [
+  "unitColumn",
+  "unitDisplay",
+  "showUnit",
+  "showUnitInName",
+  "showUnitInQuantity",
+  "showUnitAsColumn",
+  "showUnitColumn",
+];
+
+export const withRefrensDefaults = <T>(payload: T): T => {
+  const root = asRecord(payload);
+  const wrapped = isRecord(root.invoice);
+  const invoice = wrapped ? asRecord(root.invoice) : root;
+  // Refrens' PDF service reads a sales order from /salesorders/<id>, where bankAccount is only
+  // the account's id and the account itself is bankAccountDetails: the bank details went
+  // missing from real sales-order PDFs (inventoryinc A00009, 1 Nov 2026).
+  const bankDetails = asRecord(invoice.bankAccountDetails);
+  if (!isRecord(invoice.bankAccount) && Object.keys(bankDetails).length > 0) {
+    const withBank = { ...invoice, bankAccount: bankDetails };
+    return withRefrensDefaults(
+      (wrapped ? { ...root, invoice: withBank } : withBank) as T
+    );
+  }
+  const options = asRecord(invoice.advanceOptions);
+  const chosen = UNIT_CHOICES.some(
+    (key) => options[key] !== undefined && options[key] !== null
+  );
+  if (chosen) return payload;
+  const fixed = {
+    ...invoice,
+    advanceOptions: { ...options, unitColumn: "SEPARATE_COLUMN" },
+  };
+  return (wrapped ? { ...root, invoice: fixed } : fixed) as T;
+};
+
+/*
  * The template's data mapper: the shared normalizer, then the document's decimal places made
  * explicit, so the shared widgets that format money from the document itself (totals, tax
  * summary, payment record) print every figure with the same decimals as the table — a whole
@@ -157,6 +332,173 @@ export const withMoneyDefaults = <T>(state: T): T => {
     invoice.subUnitLength = moneyDigits(invoice);
   }
   return state;
+};
+
+/* ------------------------------------------------------------------ language, script, direction */
+
+/*
+ * Lydia's "Change Script" setting: the document's language/script and "Enable right-to-left
+ * script". The page takes the language (lang), the direction (dir: the layout mirrors through
+ * logical CSS) and a Noto face for scripts Inter does not cover, set after the body font so
+ * Latin text keeps its own. The field names are read as the Sri Lankan template reads them
+ * (template object, then the document), with the common spellings of each.
+ */
+export interface DocumentScript {
+  direction: "rtl" | "ltr";
+  isRtl: boolean;
+  lang: string;
+  font: string;
+}
+
+// Language or script (name, ISO 639 code or ISO 15924 code) → [lang, Google font].
+const SCRIPT_FONTS: Record<string, [string, string]> = {
+  arabic: ["ar", "Noto Sans Arabic"],
+  arab: ["ar", "Noto Sans Arabic"],
+  ar: ["ar", "Noto Sans Arabic"],
+  urdu: ["ur", "Noto Sans Arabic"],
+  ur: ["ur", "Noto Sans Arabic"],
+  persian: ["fa", "Noto Sans Arabic"],
+  farsi: ["fa", "Noto Sans Arabic"],
+  fa: ["fa", "Noto Sans Arabic"],
+  hebrew: ["he", "Noto Sans Hebrew"],
+  hebr: ["he", "Noto Sans Hebrew"],
+  he: ["he", "Noto Sans Hebrew"],
+  hindi: ["hi", "Noto Sans Devanagari"],
+  hi: ["hi", "Noto Sans Devanagari"],
+  devanagari: ["hi", "Noto Sans Devanagari"],
+  deva: ["hi", "Noto Sans Devanagari"],
+  marathi: ["mr", "Noto Sans Devanagari"],
+  mr: ["mr", "Noto Sans Devanagari"],
+  nepali: ["ne", "Noto Sans Devanagari"],
+  ne: ["ne", "Noto Sans Devanagari"],
+  bengali: ["bn", "Noto Sans Bengali"],
+  bangla: ["bn", "Noto Sans Bengali"],
+  beng: ["bn", "Noto Sans Bengali"],
+  bn: ["bn", "Noto Sans Bengali"],
+  gujarati: ["gu", "Noto Sans Gujarati"],
+  gujr: ["gu", "Noto Sans Gujarati"],
+  gu: ["gu", "Noto Sans Gujarati"],
+  punjabi: ["pa", "Noto Sans Gurmukhi"],
+  gurmukhi: ["pa", "Noto Sans Gurmukhi"],
+  guru: ["pa", "Noto Sans Gurmukhi"],
+  pa: ["pa", "Noto Sans Gurmukhi"],
+  tamil: ["ta", "Noto Sans Tamil"],
+  taml: ["ta", "Noto Sans Tamil"],
+  ta: ["ta", "Noto Sans Tamil"],
+  telugu: ["te", "Noto Sans Telugu"],
+  telu: ["te", "Noto Sans Telugu"],
+  te: ["te", "Noto Sans Telugu"],
+  kannada: ["kn", "Noto Sans Kannada"],
+  knda: ["kn", "Noto Sans Kannada"],
+  kn: ["kn", "Noto Sans Kannada"],
+  malayalam: ["ml", "Noto Sans Malayalam"],
+  mlym: ["ml", "Noto Sans Malayalam"],
+  ml: ["ml", "Noto Sans Malayalam"],
+  odia: ["or", "Noto Sans Oriya"],
+  oriya: ["or", "Noto Sans Oriya"],
+  orya: ["or", "Noto Sans Oriya"],
+  or: ["or", "Noto Sans Oriya"],
+  sinhala: ["si", "Noto Sans Sinhala"],
+  sinh: ["si", "Noto Sans Sinhala"],
+  si: ["si", "Noto Sans Sinhala"],
+  thai: ["th", "Noto Sans Thai"],
+  th: ["th", "Noto Sans Thai"],
+  chinese: ["zh", "Noto Sans SC"],
+  hans: ["zh", "Noto Sans SC"],
+  zh: ["zh", "Noto Sans SC"],
+  japanese: ["ja", "Noto Sans JP"],
+  jpan: ["ja", "Noto Sans JP"],
+  ja: ["ja", "Noto Sans JP"],
+  korean: ["ko", "Noto Sans KR"],
+  kore: ["ko", "Noto Sans KR"],
+  ko: ["ko", "Noto Sans KR"],
+};
+
+/* A set flag: true / "true" / 1, false / "false" / 0; anything else is not set. */
+const flagSetting = (value: unknown): boolean | undefined => {
+  if (value === true || value === 1) return true;
+  if (value === false || value === 0) return false;
+  const word = text(value).toLowerCase();
+  if (word === "true" || word === "1") return true;
+  if (word === "false" || word === "0") return false;
+  return undefined;
+};
+
+/* A setting given as text or as a picked option ({ value, label, code }). */
+const optionText = (value: unknown): string => {
+  const option = asRecord(value);
+  return Object.keys(option).length
+    ? firstText(option.value, option.code, option.label, option.name)
+    : text(value);
+};
+
+export const mapDocumentScript = (...sources: unknown[]): DocumentScript => {
+  // Later sources win: the template object, the document's template, the document.
+  const settings = Object.assign({}, ...sources.map(asRecord)) as UnknownRecord;
+  const rtlFlag = [
+    "enableRtl",
+    "enableRTL",
+    "isRtl",
+    "isRTL",
+    "rtl",
+    "rightToLeft",
+  ]
+    .map((key) => flagSetting(settings[key]))
+    .find((flag) => flag !== undefined);
+  const direction = text(
+    firstText(settings.direction, settings.textDirection, settings.dir)
+  ).toLowerCase();
+  const isRtl = rtlFlag ?? direction === "rtl";
+
+  const language = [
+    settings.languageScript,
+    settings.script,
+    settings.scriptLanguage,
+    settings.language,
+    settings.languageCode,
+  ]
+    .map(optionText)
+    .find(Boolean);
+  const key = (language || "").toLowerCase().split(/[-_\s(]/)[0];
+  const [lang, font] = SCRIPT_FONTS[key] || ["", ""];
+
+  return { direction: isRtl ? "rtl" : "ltr", isRtl, lang, font };
+};
+
+/*
+ * The data mapper's step: the script settings read before the shared normalizer drops the
+ * top-level template object, kept on the state for the view.
+ */
+export const withDocumentScript = <T>(
+  state: T,
+  payload: unknown
+): T & { documentScript?: DocumentScript } => {
+  const raw = asRecord(payload);
+  const rawInvoice = asRecord(raw.invoice);
+  const record = asRecord(state);
+  if (Object.keys(record).length) {
+    record.documentScript = mapDocumentScript(
+      raw.template,
+      rawInvoice.template,
+      asRecord(record.invoice).template
+    );
+  }
+  return state as T & { documentScript?: DocumentScript };
+};
+
+/* The script's Google font, loaded once (the body font stays first for Latin text). */
+export const loadScriptFont = (font: string): void => {
+  if (!font || typeof document === "undefined") return;
+  const id = `mm-script-font-${font.replace(/\s+/g, "-").toLowerCase()}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement("link");
+  link.id = id;
+  link.rel = "stylesheet";
+  link.href = `https://fonts.googleapis.com/css2?family=${font.replace(
+    / /g,
+    "+"
+  )}:wght@400;500;600;700&display=swap`;
+  document.head.appendChild(link);
 };
 
 export const formatQuantity = (value: unknown, ctx: FormatContext): string =>
@@ -239,11 +581,39 @@ const heading = (labels: UnknownRecord, key: string, fallback: string) =>
 const DEFAULT_THEME = "#013d7f";
 
 const hexColor = (value: unknown): string => {
+  // Lydia's picker saves {r, g, b, a}; a see-through colour is read as it shows on the white page.
+  if (value && typeof value === "object" && "r" in value) {
+    const { r, g, b, a } = asRecord(value);
+    const alpha = Number.isFinite(Number(a))
+      ? Math.min(1, Math.max(0, Number(a)))
+      : 1;
+    const channels = [r, g, b].map((channel) =>
+      Math.round(Number(channel) * alpha + 255 * (1 - alpha))
+    );
+    if (channels.some((channel) => !Number.isFinite(channel))) return "";
+    return `#${channels
+      .map((channel) =>
+        Math.min(255, Math.max(0, channel)).toString(16).padStart(2, "0")
+      )
+      .join("")}`;
+  }
   const raw = text(value).toLowerCase();
   if (/^#[0-9a-f]{6}$/.test(raw)) return raw;
   return /^#[0-9a-f]{3}$/.test(raw)
     ? `#${Array.from(raw.slice(1), (digit) => digit + digit).join("")}`
     : "";
+};
+
+/*
+ * A very light theme colour (white, a pale yellow) would leave white text unreadable on the
+ * banner and table header and the titles invisible on the page: those then use the ink colour.
+ */
+export const isLightTheme = (hex: string): boolean => {
+  const [r, g, b] = [1, 3, 5].map((start) => {
+    const c = parseInt(hex.slice(start, start + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.6;
 };
 
 /* The light tint of a theme colour used for the dividers between table header cells. */
@@ -292,7 +662,7 @@ export const mapSettings = (state: UnknownRecord) => {
     // colour is set inline with its own tint.
     theme:
       theme && theme !== DEFAULT_THEME
-        ? { accent: theme, tint: themeTint(theme) }
+        ? { accent: theme, tint: themeTint(theme), light: isLightTheme(theme) }
         : null,
     transportInGrid:
       text(template.transportPosition).toLowerCase() !== "section",
@@ -302,13 +672,41 @@ export const mapSettings = (state: UnknownRecord) => {
 
 /* ------------------------------------------------------------------ parties */
 
-/* Parties carry an ISO country code ("IN"); print the country's name. */
+/* A GST state code ("24", "07-Delhi") as two digits. */
+const gstCode = (value: unknown): string => {
+  const match = text(value).match(/^0?(\d{1,2})(?:\D|$)/);
+  return match ? match[1].padStart(2, "0") : "";
+};
+
+/*
+ * Parties carry an ISO country code ("IN"); print the country's name, as Refrens names it
+ * ("United States of America (USA)", where the browser's list says "United States").
+ */
+const COUNTRY_NAMES: Record<string, string> = {
+  US: "United States of America (USA)",
+};
 const regionName = (code: string): string =>
   /^[A-Za-z]{2}$/.test(code)
-    ? (new Intl.DisplayNames(["en"], { type: "region", fallback: "code" }).of(
+    ? COUNTRY_NAMES[code.toUpperCase()] ||
+      (new Intl.DisplayNames(["en"], { type: "region", fallback: "code" }).of(
         code.toUpperCase()
       ) as string)
     : code;
+
+/*
+ * A party's state as Refrens prints it: the state of its GST state code when it has one
+ * ("24" → Gujarat, even with "Maharashtra" stored — 154 test-janvi documents), else the
+ * stored state. The shared normalizer's place-of-supply reading names the code.
+ */
+export const partyState = (party: UnknownRecord): string => {
+  const code = gstCode(party.gstState);
+  const named = code
+    ? normalizePlaceOfSupply({
+        placeOfSupply: code,
+      } as UnknownRecord)
+    : "";
+  return named && named !== code ? named : text(party.state);
+};
 
 const ownerConfiguration = (invoice: UnknownRecord): UnknownRecord =>
   asRecord(asRecord(invoice.owner).configuration);
@@ -334,6 +732,82 @@ const fieldShown = (
 const fieldList = (value: unknown): unknown[] =>
   Array.isArray(value) ? value : Object.values(asRecord(value));
 
+/*
+ * A party's VAT / TRN / TIN / SST / Tax ID prints only where the document carries it, as on
+ * refrens.com (ported from the Ecommerce template's 465-document check): a switch that hides it
+ * anywhere (<key>ShowInInvoice, show<Key>…, the party's or the business's fieldVisibility)
+ * hides it; otherwise a party outside India prints its number and an Indian party does not.
+ */
+export const taxIdShown = (
+  invoice: UnknownRecord,
+  party: UnknownRecord,
+  aliases: string[]
+): boolean => {
+  const names = aliases.map((alias) => alias.toLowerCase());
+  const business = asRecord(
+    asRecord(ownerConfiguration(invoice).experimental).fieldVisibility
+  );
+  const fromMap = (map: UnknownRecord) =>
+    Object.keys(map)
+      .filter((key) => names.includes(key.toLowerCase()))
+      .map((key) => {
+        const value = map[key];
+        const record = asRecord(value);
+        return [
+          value,
+          record.showInDocument,
+          record.showInInvoice,
+          record.visible,
+        ]
+          .map(flagSetting)
+          .find((setting) => setting !== undefined);
+      });
+  const switches = [
+    ...aliases.flatMap((alias) => {
+      const cap = alias.charAt(0).toUpperCase() + alias.slice(1);
+      return [
+        party[`${alias}ShowInInvoice`],
+        party[`show${cap}InInvoice`],
+        party[`show${cap}`],
+      ].map(flagSetting);
+    }),
+    ...fromMap(asRecord(party.fieldVisibility)),
+    ...fromMap(business),
+  ].filter((setting): setting is boolean => setting !== undefined);
+  const hidden = aliases.some((alias) => {
+    const cap = alias.charAt(0).toUpperCase() + alias.slice(1);
+    return flagSetting(party[`hide${cap}`]) === true;
+  });
+  if (hidden || switches.includes(false)) return false;
+  if (switches.includes(true)) return true;
+  const country = text(party.country).toUpperCase();
+  return Boolean(country) && country !== "IN" && country !== "INDIA";
+};
+
+/*
+ * A custom field's value as Refrens prints it: a multi-select or checkbox list joined
+ * ("Option 2, Option 3"), a picked option by its label, yes / no as "Yes" / "No", the rest
+ * as text.
+ */
+export const customFieldText = (value: unknown): string => {
+  if (Array.isArray(value)) {
+    return value
+      .map((entry) => {
+        const record = asRecord(entry);
+        return Object.keys(record).length
+          ? firstText(record.label, record.value)
+          : text(entry);
+      })
+      .filter(Boolean)
+      .join(", ");
+  }
+  if (typeof value === "boolean") return value ? "Yes" : "No";
+  const option = asRecord(value);
+  return Object.keys(option).length
+    ? firstText(option.label, option.value)
+    : text(value);
+};
+
 const extraRows = (party: UnknownRecord): LabelValue[] => [
   ...fieldList(party.additionalIds)
     .map(asRecord)
@@ -349,7 +823,7 @@ const extraRows = (party: UnknownRecord): LabelValue[] => [
     .map((entry) => ({
       key: "customField",
       label: firstText(entry.label, entry.name),
-      value: text(entry.value),
+      value: customFieldText(entry.value),
       isDate: text(entry.dataType).toLowerCase() === "date",
     })),
   ...fieldList(party.customHeaders)
@@ -365,7 +839,8 @@ const extraRows = (party: UnknownRecord): LabelValue[] => [
 export const mapParty = (
   invoice: UnknownRecord,
   partyValue: unknown,
-  title: string
+  title: string,
+  billing = false
 ) => {
   const party = asRecord(partyValue);
   const name = text(party.name);
@@ -377,7 +852,7 @@ export const mapParty = (
   const regionLine = [
     cityLine,
     text(party.district) === text(party.city) ? "" : text(party.district),
-    text(party.state),
+    partyState(party),
     regionName(text(party.country)),
   ]
     .filter(Boolean)
@@ -391,28 +866,54 @@ export const mapParty = (
     .join(", ");
 
   const ids: LabelValue[] = [];
-  if (party.gstin && fieldShown(invoice, party, "gst")) {
+  // GSTIN and PAN are Indian numbers: refrens.com leaves them off a seller or buyer abroad,
+  // while a shipping address prints whatever it carries.
+  const country = text(party.country).toUpperCase();
+  const indian = !billing || ["", "IN", "INDIA"].includes(country);
+  if (indian && text(party.gstin) && fieldShown(invoice, party, "gst")) {
     ids.push({ key: "gstin", label: "GSTIN", value: text(party.gstin) });
   }
-  if (party.panNumber && fieldShown(invoice, party, "pan")) {
+  if (indian && text(party.panNumber) && fieldShown(invoice, party, "pan")) {
     ids.push({ key: "pan", label: "PAN", value: text(party.panNumber) });
   }
   const labels = asRecord(invoice.customLabels);
-  if (party.vatNumber) {
-    ids.push({
-      key: "vat",
-      label: firstText(party.vatLabel, "VAT Number"),
-      value: text(party.vatNumber),
-    });
-  }
-  // The other countries' tax numbers, labelled as sr-trading-2-0 labels them.
+  // The other geographies' tax numbers, labelled as sr-trading-2-0 labels them, only where
+  // the document carries them (taxIdShown).
   [
-    { key: "trnNumber", label: firstText(labels.trn, labels.trnNumber, "TRN") },
-    { key: "tinNumber", label: firstText(labels.tin, labels.tinNumber, "TIN") },
-    { key: "sstNumber", label: firstText(labels.sst, labels.sstNumber, "SST") },
-    { key: "taxId", label: firstText(labels.taxId, "Tax ID") },
-  ].forEach(({ key, label }) => {
-    if (text(party[key])) ids.push({ key, label, value: text(party[key]) });
+    {
+      key: "vatNumber",
+      aliases: ["vat", "vatNumber"],
+      label: firstText(
+        labels.vat,
+        labels.vatNumber,
+        party.vatLabel,
+        "VAT Number"
+      ),
+    },
+    {
+      key: "trnNumber",
+      aliases: ["trn", "trnNumber"],
+      label: firstText(labels.trn, labels.trnNumber, "TRN"),
+    },
+    {
+      key: "tinNumber",
+      aliases: ["tin", "tinNumber"],
+      label: firstText(labels.tin, labels.tinNumber, "TIN"),
+    },
+    {
+      key: "sstNumber",
+      aliases: ["sst", "sstNumber"],
+      label: firstText(labels.sst, labels.sstNumber, "SST"),
+    },
+    {
+      key: "taxId",
+      aliases: ["taxId"],
+      label: firstText(labels.taxId, "Tax ID"),
+    },
+  ].forEach(({ key, aliases, label }) => {
+    if (text(party[key]) && taxIdShown(invoice, party, aliases)) {
+      ids.push({ key, label, value: text(party[key]) });
+    }
   });
 
   /*
@@ -458,7 +959,7 @@ export const mapParty = (
    * boxes: the tax numbers (GSTIN | PAN …), Phone | Email, then the responsible person and
    * the party's own fields (ID No., custom fields…) two to a line, in the order they were
    * filled in the form. Figures, codes, dates and one-word values never wrap
-   * (isNum); an email stays on one line while it fits and breaks only when its box is too
+   * (isNum); a value with spaces wraps at them; an email stays on one line while it fits and breaks only when its box is too
    * narrow (isEmail), never overflowing; other text wraps.
    */
   const entry = (row: LabelValue & { isNum?: boolean }, isNum: boolean) => ({
@@ -468,13 +969,15 @@ export const mapParty = (
     isNum,
     noWrap: isNum,
     isEmail: row.key === "email",
+    isPhone: row.key === "phone",
   });
   const pairs = <T>(rows: T[]): T[][] =>
     rows
       .filter((_, index) => index % 2 === 0)
       .map((_, index) => rows.slice(index * 2, index * 2 + 2));
   const lines = [
-    ids.map((row) => entry(row, true)),
+    // A tax number stays whole; one typed with spaces wraps at them (user, 2026-10-27).
+    ids.map((row) => entry(row, /^\S+$/.test(row.value))),
     contacts.map((row) => entry(row, row.isNum)),
     ...pairs(
       [...person, ...extras].map((row) =>
@@ -940,37 +1443,17 @@ const complianceSettings = (invoice: UnknownRecord) => {
   };
 };
 
-const gstCode = (value: unknown): string => {
-  const match = text(value).match(/^0?(\d{1,2})(?:\D|$)/);
-  return match ? match[1].padStart(2, "0") : "";
-};
-
 /*
- * Country of supply: the document's own, else the buyer's country.
- * Place of supply: the document's own, else pos, then the buyer's GST state, state or
- * state code (the fallbacks Refrens prints with).
- */
-const countryOfSupply = (invoice: UnknownRecord): string =>
-  firstText(invoice.countryOfSupply, asRecord(invoice.billedTo).country);
-
-const placeOfSupply = (invoice: UnknownRecord): string => {
-  const billedTo = asRecord(invoice.billedTo);
-  return firstText(
-    invoice.placeOfSupply,
-    invoice.pos,
-    billedTo.gstState,
-    billedTo.state,
-    billedTo.stateCode
-  );
-};
-
-/*
- * Indian place of supply prints as "State (code)". The name and the code come from
- * the same raw value, so the two cannot disagree.
+ * Indian place of supply prints as "State (code)". The name comes from the shared
+ * normalizer; the code from the same raw value it read, so the two cannot disagree.
  */
 export const placeOfSupplyText = (invoice: UnknownRecord): string => {
-  const name = placeOfSupply(invoice).replace(/^0?\d{1,2}\s*[-:]\s*/, "");
-  const country = countryOfSupply(invoice).toUpperCase();
+  const contractInvoice = invoice as UnknownRecord;
+  const name = normalizePlaceOfSupply(contractInvoice).replace(
+    /^0?\d{1,2}\s*[-:]\s*/,
+    ""
+  );
+  const country = normalizeCountryOfSupply(contractInvoice).toUpperCase();
   const billedTo = asRecord(invoice.billedTo);
   const code = gstCode(
     pickFirst(
@@ -1062,6 +1545,13 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
       label: labelOr(labels, "purchaseOrderNumber", "PO No."),
       value: text(invoice.purchaseOrderNumber),
     },
+    // A credit or debit note's reason ("Product Return"), as refrens.com prints it. The linked
+    // document's number is not in the data (only its id), so it cannot print.
+    {
+      key: "documentReason",
+      label: labelOr(labels, "documentReason", "Reason"),
+      value: text(invoice.documentReason),
+    },
     ...asArray(invoice.customHeaders)
       .map(asRecord)
       .map((entry) => ({
@@ -1108,18 +1598,24 @@ export const mapSupply = (state: UnknownRecord) => {
   const place = supplySetting(state, "placeOfSupply");
   const rowShown =
     country.shown ?? (country.hidden === undefined ? true : !country.hidden);
+  const countryCode = normalizeCountryOfSupply(
+    invoice as UnknownRecord
+  );
   const rows = [
     {
       key: "countryOfSupply",
       label: labelOr(labels, "countryOfSupply", "Country of Supply"),
-      value: regionName(countryOfSupply(invoice)),
+      value: regionName(countryCode),
       isHidden: country.configured === false,
       attr: "",
     },
     {
       key: "placeOfSupply",
       label: labelOr(labels, "placeOfSupply", "Place of Supply"),
-      value: placeOfSupplyText(invoice),
+      // An Indian state: none on a supply abroad, as refrens.com prints it.
+      value: /^(in|india)?$/i.test(text(countryCode))
+        ? placeOfSupplyText(invoice)
+        : "",
       isHidden: !(
         place.configured ??
         place.shown ??
@@ -1164,8 +1660,58 @@ export const mapAdditionalInfo = (state: UnknownRecord, ctx: FormatContext) => {
     .filter((row) => row.label && row.value);
   const rows = [...footerRows, ...fieldRows];
   return rows.length
-    ? { title: heading(labels, "additionalInfo", "Additional Info"), rows }
+    ? {
+        title: heading(labels, "additionalInfo", "Additional Information"),
+        rows,
+      }
     : null;
+};
+
+// "SAVINGS" → "Savings", "CURRENT_ACCOUNT" → "Current Account"; mixed case stays as typed.
+const titleWord = (value: string): string =>
+  value === value.toUpperCase()
+    ? value
+        .toLowerCase()
+        .replace(
+          /(^|[\s_])([a-z])/g,
+          (_, gap, letter) =>
+            `${gap === "_" ? " " : gap}${letter.toUpperCase()}`
+        )
+    : value;
+
+/*
+ * A figure (a challan number, a vehicle number, an ID) keeps to one line only while its value
+ * looks like one: a single unbroken token, or a short value with digits in it ("MH 12 AB
+ * 1234"). A business can relabel such a field and fill it with text ("Final Destination: <an
+ * address>"), which then wraps like any text instead of running out of its box. Ported from
+ * the Ecommerce template.
+ */
+const NUMBER_LIKE_MAX = 24;
+
+export const staysWhole = (value: unknown): boolean => {
+  const shown = text(value);
+  if (!/\s/.test(shown)) return true;
+  return shown.length <= NUMBER_LIKE_MAX && /\d/.test(shown);
+};
+
+/*
+ * Refrens stores transport choices as codes ("RAIL", "OVERDIMENSIONALCARGO"); the document
+ * prints their names, as Refrens does. An unknown code reads in title case ("NEW_MODE" →
+ * "New Mode"); free text prints as typed. Ported from the Ecommerce template.
+ */
+const TRANSPORT_NAMES: Record<string, string> = {
+  ROAD: "Road",
+  RAIL: "Rail",
+  AIR: "Air",
+  SHIP: "Ship",
+  REGULAR: "Regular",
+  OVERDIMENSIONALCARGO: "Over Dimensional Cargo",
+};
+
+export const transportName = (value: unknown): string => {
+  const raw = text(value);
+  if (!/^[A-Z][A-Z0-9_]*$/.test(raw)) return raw;
+  return TRANSPORT_NAMES[raw] || titleWord(raw);
 };
 
 /*
@@ -1182,36 +1728,28 @@ export const mapTransport = (state: UnknownRecord) => {
   const irn = asRecord(invoice.irn);
   const { eway } = complianceSettings(invoice);
 
-  // The spec's E-Way Bill No., Vehicle No. and Transporter lead; any other transport detail
-  // the document carries follows in the same label / value form.
+  // The e-way bill leads (the spec's first row); the transport details follow in the order the
+  // form fills them and Refrens prints them, with its labels (as the Ecommerce template):
+  // Transport Mode, Transporter, Transporter ID, Distance, Challan Date, Challan Number, Vehicle
+  // Type, Vehicle Number, then any extra information. Transaction Type and Sub Supply Type
+  // belong to the e-way bill's filing and are not printed, as on Refrens.
   const rows: LabelValue[] = [
     ...(isOff(eway.billNumber)
       ? []
       : [
           {
             key: "ewayBillNumber",
-            label: labelOr(labels, "ewayBillNumber", "E-Way Bill No."),
+            label: labelOr(labels, "ewayBillNumber", "Eway Bill"),
             value: text(irn.EwbNo),
             isNum: true,
           },
         ]),
-    {
-      key: "vehicleNumber",
-      label: labelOr(labels, "vehicleNumber", "Vehicle No."),
-      value: text(transport.vehicleNumber),
-      isNum: true,
-    },
-    {
-      key: "transportName",
-      label: labelOr(labels, "transportName", "Transporter"),
-      value: firstText(transporter.name, transport.transporterName),
-    },
     ...(isOff(eway.billDate)
       ? []
       : [
           {
             key: "ewayBillDate",
-            label: labelOr(labels, "ewayBillDate", "E-Way Bill Date"),
+            label: labelOr(labels, "ewayBillDate", "Eway Date"),
             value: text(irn.EwbDt),
             isUtcDate: true,
           },
@@ -1221,7 +1759,7 @@ export const mapTransport = (state: UnknownRecord) => {
       : [
           {
             key: "ewayValidTill",
-            label: labelOr(labels, "validTillDate", "Valid Till"),
+            label: labelOr(labels, "validTillDate", "Eway Valid Till"),
             value: text(irn.EwbValidTill),
             isUtcDate: true,
           },
@@ -1237,26 +1775,18 @@ export const mapTransport = (state: UnknownRecord) => {
           },
         ]),
     {
-      key: "challanNumber",
-      label: labelOr(labels, "challanNumber", "Challan No."),
-      value: text(transport.challanNumber),
-      isNum: true,
-    },
-    {
-      key: "challanDate",
-      label: labelOr(labels, "challanDate", "Challan Date"),
-      value: text(transport.challanDate),
-      isDate: true,
-    },
-    {
-      key: "vehicleType",
-      label: labelOr(labels, "vehicleType", "Vehicle Type"),
-      value: text(transport.vehicleType),
-    },
-    {
       key: "transportMode",
       label: labelOr(labels, "transportMode", "Transport Mode"),
-      value: firstText(transport.transportMode, transport.transport),
+      value: transportName(
+        firstText(transport.transportMode, transport.transport)
+      ),
+    },
+    {
+      key: "transportName",
+      // "Transporter", as Refrens prints it: the business's transportName label ("Transport")
+      // is not the one Refrens uses for this line.
+      label: labelOr(labels, "transporter", "Transporter"),
+      value: firstText(transporter.name, transport.transporterName),
     },
     {
       key: "transporterId",
@@ -1266,19 +1796,32 @@ export const mapTransport = (state: UnknownRecord) => {
     },
     {
       key: "distance",
-      label: labelOr(labels, "distance", "Distance (km)"),
+      label: labelOr(labels, "distance", "Distance"),
       value: text(transport.distance),
       isNum: true,
     },
     {
-      key: "transactionType",
-      label: labelOr(labels, "transactionType", "Transaction Type"),
-      value: text(transport.transactionType),
+      key: "challanDate",
+      label: labelOr(labels, "challanDate", "Challan Date"),
+      value: text(transport.challanDate),
+      isDate: true,
     },
     {
-      key: "subSupplyType",
-      label: labelOr(labels, "subSupplyType", "Sub Supply Type"),
-      value: firstText(transport.subSupplyType, transport.subSupplyDesc),
+      key: "challanNumber",
+      label: labelOr(labels, "challanNumber", "Challan Number"),
+      value: text(transport.challanNumber),
+      isNum: true,
+    },
+    {
+      key: "vehicleType",
+      label: labelOr(labels, "vehicleType", "Vehicle Type"),
+      value: transportName(transport.vehicleType),
+    },
+    {
+      key: "vehicleNumber",
+      label: labelOr(labels, "vehicleNumber", "Vehicle Number"),
+      value: text(transport.vehicleNumber),
+      isNum: true,
     },
     {
       key: "transportExtraInfo",
@@ -1289,7 +1832,9 @@ export const mapTransport = (state: UnknownRecord) => {
     .filter((row) => row.label && row.value)
     .map((row) => ({
       ...row,
-      isNum: Boolean(row.isNum || row.isDate || row.isUtcDate),
+      isNum:
+        Boolean(row.isDate || row.isUtcDate) ||
+        (Boolean(row.isNum) && staysWhole(row.value)),
     }));
 
   // Any transport value, or an e-way bill alone, shows the box.
@@ -1298,14 +1843,56 @@ export const mapTransport = (state: UnknownRecord) => {
     : null;
 };
 
+/* Each document type's key in the business's per-type QR switch (showQrCode.<type>). */
+const QR_DOCUMENT_KEYS: Record<string, string> = {
+  INVOICE: "invoice",
+  QUOTATION: "quotation",
+  PROFORMA: "proforma",
+  PROFORMAINV: "proforma",
+  PROFORMAINVOICE: "proforma",
+  PURCHASE: "expenditure",
+  EXPENDITURE: "expenditure",
+  PURCHASEORDER: "purchaseOrder",
+  SALESORDER: "salesOrder",
+  DELIVERYCHALLAN: "deliveryChallan",
+  CREDITNOTE: "creditNote",
+  DEBITNOTE: "debitNote",
+};
+
 export const mapCompliance = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
   const irn = asRecord(invoice.irn);
   const { einvoice } = complianceSettings(invoice);
-  const isCancelled = asRecord(asRecord(state.mapped).irn).isCancelled === true;
-  const irnQr = firstText(invoice.qrCode, irn.qrCode);
-  const documentQr = text(invoice.documentQr);
+  const isCancelled =
+    asRecord(asRecord(state.mapped).irn).isCancelled === true ||
+    text(invoice.einvoiceGeneratedStatus).toUpperCase() === "CANCELLED";
+  const configuration = ownerConfiguration(invoice);
+  // The e-invoice QR: an image the host posts (qrCode), else the IRN's own QR text as the API
+  // sends it — the signed QR when the business prints that (showSignedIrnQr), else the QR
+  // payload — drawn here.
+  const irnQr = qrImage(
+    firstText(
+      invoice.qrCode,
+      irn.qrCode,
+      configuration.showSignedIrnQr === true
+        ? firstText(irn.SignedQRCode, irn.qr)
+        : firstText(irn.qr, irn.SignedQRCode)
+    )
+  );
+  // The document QR shows unless the business switched QR codes off, in general
+  // (enableQrCode) or for this kind of document (showQrCode.<type>).
+  const qrKey =
+    QR_DOCUMENT_KEYS[text(invoice.billType).toUpperCase()] ||
+    text(invoice.billType).toLowerCase();
+  const documentQr =
+    isOff(configuration.enableQrCode) ||
+    isOff(asRecord(configuration.showQrCode)[qrKey])
+      ? ""
+      : text(invoice.documentQr);
+  // One QR, as refrens.com prints it (user decision): the e-invoice QR while the IRN is
+  // active, in the e-invoice box; otherwise (no IRN, or cancelled) the document QR.
+  const einvoiceActive = irnQr !== "" && !isCancelled;
 
   const rows: LabelValue[] = [
     {
@@ -1332,10 +1919,13 @@ export const mapCompliance = (state: UnknownRecord) => {
       isDate: true,
     },
   ].filter((row) => row.value);
+  const showIrn = !isOff(einvoice.irnNumber);
+  // The document QR always prints in the header, the e-invoice QR in its own box (user
+  // request).
 
   return {
-    showIrn: !isOff(einvoice.irnNumber),
-    irnLabel: labelOr(labels, "irn", "IRN"),
+    showIrn,
+    irnLabel: labelOr(labels, "irn", "IRN No."),
     irn: text(irn.Irn),
     rows,
     // Two to a line (Ack No. | Ack Date), like the party fields.
@@ -1343,11 +1933,13 @@ export const mapCompliance = (state: UnknownRecord) => {
       .filter((_, index) => index % 2 === 0)
       .map((_, index) => rows.slice(index * 2, index * 2 + 2)),
     qr: {
-      irn: isCancelled ? "" : irnQr,
+      irn: einvoiceActive ? irnQr : "",
+      // In the header's QR place, instead of the document QR (user, 2026-12-02).
       zatca: text(invoice.zatcaQrCode),
       lhdn: text(invoice.lhdnQrCode),
       // documentQr arrives as text (a JSON summary of the document): draw it.
-      document: qrImage(documentQr),
+      document:
+        einvoiceActive || text(invoice.zatcaQrCode) ? "" : qrImage(documentQr),
     },
   };
 };
@@ -1443,6 +2035,9 @@ export const unitText = (invoice: UnknownRecord, item: UnknownRecord) => {
   );
 };
 
+/* A stock allocation's batch is often only its database id: never a name to print. */
+const OBJECT_ID = /^[0-9a-f]{24}$/i;
+
 export const batchText = (item: UnknownRecord): string =>
   [
     ...asArray(item.batchSummary).map((entry) =>
@@ -1453,11 +2048,34 @@ export const batchText = (item: UnknownRecord): string =>
       const { batch } = allocation;
       return isRecord(batch)
         ? firstText(batch.batchName, batch.name)
-        : firstText(batch, allocation.batchName);
+        : firstText(
+            asRecord(allocation.batchData).batchName,
+            allocation.batchName,
+            OBJECT_ID.test(text(batch)) ? "" : batch
+          );
     }),
   ]
     .filter((value, index, all) => value && all.indexOf(value) === index)
     .join(", ");
+
+/*
+ * The document's own batch columns (Batch Code, Batch Name, Expiry Date, Mfg Batch No.) read
+ * the batch each line's stock came from, as refrens.com prints them: "B-0001" under Batch
+ * Code (checked on invoice 0014's share page). Several batches are listed once each.
+ */
+const allocationBatchValue = (item: UnknownRecord, key: string): unknown => {
+  const values = asArray(item.allocations)
+    .map((entry) => {
+      const allocation = asRecord(entry);
+      return pickFirst(
+        asRecord(allocation.batchData)[key],
+        asRecord(allocation.batch)[key]
+      );
+    })
+    .filter(hasValue)
+    .filter((value, index, all) => all.indexOf(value) === index);
+  return values.length > 1 ? values.map(text).join(", ") : values[0];
+};
 
 const columnKind = (column: UnknownRecord): ColumnKind => {
   const key = text(column.key);
@@ -1492,6 +2110,7 @@ const makeColumn = (column: UnknownRecord): ItemColumn => {
       NUMERIC_KINDS.includes(kind) || kind === "code" ? "is-fixed" : "is-text"
     }${NUMERIC_KINDS.includes(kind) ? " is-num" : ""}`,
     summable,
+    isDate: text(column.dataType).toLowerCase() === "date",
   };
 };
 
@@ -1507,7 +2126,8 @@ const customCellValue = (item: UnknownRecord, column: ItemColumn): unknown =>
             .map(text)
             .some((name) => name === column.key || name === column.label)
         )
-    ).value
+    ).value,
+    allocationBatchValue(item, column.key)
   );
 
 /* The discount column holds either a flat amount or `{ amount, discountType }`. */
@@ -1536,8 +2156,7 @@ const cellValue = (
   visibility: UnknownRecord,
   item: UnknownRecord,
   column: ItemColumn,
-  ctx: FormatContext,
-  mergeUnit: boolean
+  ctx: FormatContext
 ): string => {
   const value = columnNumber(item, column);
   switch (column.kind) {
@@ -1546,28 +2165,35 @@ const cellValue = (
       if (column.key === "unit") return unitText(invoice, item);
       return text(value);
     case "qty": {
-      // "10 PCS": the account's choice, or the table's last-but-one width fallback.
-      const unit =
-        visibility.showUnitInQuantity || mergeUnit
-          ? unitText(invoice, item)
-          : "";
+      // "10 PCS": the account's own choice (MERGE_QUANTITY).
+      const unit = visibility.showUnitInQuantity ? unitText(invoice, item) : "";
       const quantity = formatQuantity(value, ctx);
       return quantity && unit ? `${quantity} ${unit}` : quantity;
     }
     case "percent":
       return formatPercent(value, ctx);
     case "discount":
+      // A percentage discount left empty reads "0%", as refrens.com prints it.
       return discountParts(item).isPercent
-        ? formatPercent(value, ctx)
+        ? formatPercent(hasValue(value) ? value : 0, ctx)
         : formatMoney(value, ctx);
     case "money":
       return formatMoney(value, ctx);
     case "number":
       return formatQuantity(value, ctx);
     default:
+      // "26-Dec-2025", as the Batch Summary prints the same expiry (an ISO instant printed
+      // as it came, "2025-12-25T18:30:00.000Z", ran over the next column).
+      if (column.isDate && !Array.isArray(value)) {
+        return formatDocumentDate(value, invoice.ownerOffset);
+      }
       return Array.isArray(value) ? value.map(text).join(", ") : text(value);
   }
 };
+
+// refrens.com prints the MSIC column on challans, quotations, orders and notes, never on
+// invoices, proformas or sales orders (ported from the Ecommerce template's check).
+const MSIC_OFF_TYPES = ["INVOICE", "PROFORMAINV", "SALESORDER"];
 
 const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
   const invoice = asRecord(state.invoice);
@@ -1576,9 +2202,18 @@ const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
   const advanceOptions = asRecord(state.advanceOptions);
   // Normalization drops semanticType / isCessColumn; read them off the account's column.
   const raw = asArray(invoice.columns).map(asRecord);
+  // MSIC is a column like any other on refrens.com, which the shared normalizer always drops:
+  // it prints unless the business hid it, on the document types that carry it.
+  const msicShown =
+    !MSIC_OFF_TYPES.includes(text(invoice.billType).toUpperCase()) &&
+    raw.some((entry) => entry.key === "msic" && entry.isHidden !== true);
   const columns = asArray(asRecord(state.mapped).columns)
     .map(asRecord)
-    .filter((column) => column.isHidden !== true && text(column.key))
+    .filter(
+      (column) =>
+        text(column.key) &&
+        (column.isHidden !== true || (column.key === "msic" && msicShown))
+    )
     .map((column) =>
       makeColumn({
         ...raw.find((entry) => entry.key === column.key),
@@ -1587,9 +2222,18 @@ const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
     );
   const has = (key: string) => columns.some((column) => column.key === key);
 
-  // Batch and unit are not account columns: they come from the item itself.
+  /*
+   * Batch and unit are not account columns: they come from the item itself. The design's
+   * Batch column shows only where the document has no batch columns of its own: with Batch
+   * Code, Expiry Date … (read by customCellValue) refrens.com prints those alone (invoice
+   * 0014), and a batch known only by its database id prints nothing (challan A05077).
+   */
+  const ownBatchColumn = columns.some((column) =>
+    /^(batch|expiry|mfg|manufactur)/i.test(column.key)
+  );
   if (
     !has("batch") &&
+    !ownBatchColumn &&
     !isOff(advanceOptions.showBatchColumnsInInvoice) &&
     items.some((item) => batchText(item))
   ) {
@@ -1603,14 +2247,26 @@ const resolveColumns = (state: UnknownRecord, items: UnknownRecord[]) => {
   const quantityIndex = columns.findIndex(
     (column) => column.key === "quantity"
   );
-  if (visibility.showUnitAsColumn && !has("unit") && quantityIndex >= 0) {
+  // No item with a unit: no Unit column (as refrens.com).
+  const anyUnit = items.some((item) => unitText(invoice, item));
+  // The business's own Unit column switched off: no units at all, as refrens.com prints it.
+  const unitOff = raw.some(
+    (entry) => entry.key === "unit" && entry.isHidden === true
+  );
+  if (
+    visibility.showUnitAsColumn &&
+    !unitOff &&
+    anyUnit &&
+    !has("unit") &&
+    quantityIndex >= 0
+  ) {
     columns.splice(
       quantityIndex + 1,
       0,
       makeColumn({ key: "unit", label: labelOr(labels, "unit", "Unit") })
     );
   }
-  return columns;
+  return anyUnit ? columns : columns.filter((column) => column.key !== "unit");
 };
 
 /*
@@ -1639,8 +2295,8 @@ const isRealItem = (item: UnknownRecord) =>
  * Table layout (INVOICE_TEMPLATE_SPEC §5, layout rule 6). Columns start at their Figma widths
  * and grow only when their widest value needs it; Description takes the rest of the 936 px
  * design width and keeps at least 22% of the table. When it would fall below that, the spec's
- * fallbacks apply in order: columns shrink to their content, headers wrap (after "/"), Unit
- * merges into Qty, numbers get 10% smaller. Below the table's minimum width the table
+ * fallbacks apply in order: columns shrink to their content, headers wrap (after "/"). Figures
+ * never get smaller than the rest of the text (user, 2026-11-01: one text size). Below the table's minimum width the table
  * scrolls inside its own box. Widths are estimated from the text at Inter 12px.
  */
 /* 936 px of content less the table's own 1 px outline on each side. */
@@ -1648,6 +2304,8 @@ const DESIGN_TABLE_WIDTH = 934;
 /* Every row carries 8 px of padding at both ends: on Sr (30 px) and on the last column. */
 const ROW_END_PADDING = 8;
 const SERIAL_WIDTH = 30 + ROW_END_PADDING;
+// The most figure columns a tablet lays out side by side under the item's name (styles.css).
+const TABLET_FIGURE_COLUMNS = 8;
 const MIN_DESCRIPTION_SHARE = 0.22;
 const CELL_PADDING = 13; // 6 px each side + the 1 px rule
 
@@ -1750,21 +2408,21 @@ const longestWordWidth = (value: string): number =>
 interface WidthInput {
   column: ItemColumn;
   values: string[];
-  /* Qty's values as they print once Unit merges into it ("10 PCS"). */
-  mergedValues?: string[];
 }
 
-/* The narrowest one-line width a column's content needs, at a given figure scale. */
-const contentWidth = (
-  { column, values }: { column: ItemColumn; values: string[] },
-  scale: number
-): number =>
+/* The narrowest one-line width a column's content needs. */
+const contentWidth = ({
+  column,
+  values,
+}: {
+  column: ItemColumn;
+  values: string[];
+}): number =>
   Math.max(
     headerWidth(column.label),
     ...values.map(
       (value) =>
-        (column.kind === "text" ? longestWordWidth(value) : textWidth(value)) *
-          scale +
+        (column.kind === "text" ? longestWordWidth(value) : textWidth(value)) +
         CELL_PADDING
     )
   );
@@ -1772,13 +2430,9 @@ const contentWidth = (
 export interface TableLayout {
   /* Final width per column key, in px. */
   widths: Record<string, number>;
-  mergeUnit: boolean;
-  smallNumbers: boolean;
   /* Description's width at the design width, and the minimum it is held to. */
   descriptionWidth: number;
   descriptionMin: number;
-  /* Every column but Description, shrunk to content at full size: what print has to fit. */
-  printFixedWidth: number;
 }
 
 export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
@@ -1787,20 +2441,14 @@ export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
     (COLUMN_SPEC[column.key] || { width: CUSTOM_COLUMN_WIDTH }).width;
   const minDescription = DESIGN_TABLE_WIDTH * MIN_DESCRIPTION_SHARE;
 
-  const attempt = (shrink: boolean, mergeUnit: boolean, scale: number) => {
+  const attempt = (shrink: boolean) => {
     const widths: Record<string, number> = {};
-    fixed
-      .filter(({ column }) => !(mergeUnit && column.key === "unit"))
-      .forEach((input) => {
-        const values =
-          mergeUnit && input.mergedValues ? input.mergedValues : input.values;
-        const needed = Math.ceil(
-          contentWidth({ column: input.column, values }, scale)
-        );
-        widths[input.column.key] = shrink
-          ? needed
-          : Math.max(startOf(input.column), needed);
-      });
+    fixed.forEach((input) => {
+      const needed = Math.ceil(contentWidth(input));
+      widths[input.column.key] = shrink
+        ? needed
+        : Math.max(startOf(input.column), needed);
+    });
     // The last column also carries the row's end padding.
     const keys = Object.keys(widths);
     if (keys.length) widths[keys[keys.length - 1]] += ROW_END_PADDING;
@@ -1808,15 +2456,15 @@ export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
       (total, width) => total + width,
       SERIAL_WIDTH
     );
-    return { widths, others, mergeUnit, smallNumbers: scale < 1 };
+    return { widths, others };
   };
 
-  const hasUnit = fixed.some(({ column }) => column.key === "unit");
+  // Unit stays a column of its own, as refrens.com prints it (252 test-janvi documents): the
+  // planner shrinks columns and figures but never folds Unit into Quantity. Only the
+  // account's own "unit in quantity" setting does that.
   const steps = [
-    attempt(false, false, 1),
-    attempt(true, false, 1), // shrink to content; headers already wrap after "/"
-    ...(hasUnit ? [attempt(true, true, 1)] : []),
-    attempt(true, hasUnit, 0.9),
+    attempt(false),
+    attempt(true), // shrink to content; headers already wrap after "/"
   ];
   const chosen =
     steps.find((step) => DESIGN_TABLE_WIDTH - step.others >= minDescription) ||
@@ -1824,8 +2472,6 @@ export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
 
   return {
     widths: chosen.widths,
-    mergeUnit: chosen.mergeUnit,
-    smallNumbers: chosen.smallNumbers,
     descriptionWidth: DESIGN_TABLE_WIDTH - chosen.others,
     // Content width that holds the Description cell at ≥ 22% of the table even when the
     // table must scroll (2 px spare for rounding); the cell adds its own padding and rule.
@@ -1835,7 +2481,6 @@ export const planTableLayout = (inputs: WidthInput[]): TableLayout => {
       ) +
       2 -
       CELL_PADDING,
-    printFixedWidth: attempt(true, chosen.mergeUnit, 1).others,
   };
 };
 
@@ -1874,27 +2519,21 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
       ? formatMoney(sum, ctx)
       : formatQuantity(sum, ctx);
   };
-  const valuesOf = (column: ItemColumn, mergeUnit: boolean) => [
+  const valuesOf = (column: ItemColumn) => [
     ...realItems.map((item) =>
-      cellValue(invoice, visibility, item, column, ctx, mergeUnit)
+      cellValue(invoice, visibility, item, column, ctx)
     ),
     footerValue(column),
   ];
 
-  const unitMergeable = allColumns.some((column) => column.key === "quantity");
-  const layout = planTableLayout(
-    allColumns.map((column) => ({
-      column,
-      values: valuesOf(column, false),
-      // Qty as it would print once Unit merges into it (the third fallback).
-      ...(column.key === "quantity" && unitMergeable
-        ? { mergedValues: valuesOf(column, true) }
-        : {}),
-    }))
-  );
-  const { mergeUnit } = layout;
+  // Unit folds into Qty ("10 PCS") only by the account's own setting (MERGE_QUANTITY), never
+  // to save width (as refrens.com); then the account's Unit column steps aside.
+  const mergeUnit = Boolean(visibility.showUnitInQuantity);
   const columns = allColumns.filter(
     (column) => !(mergeUnit && column.key === "unit")
+  );
+  const layout = planTableLayout(
+    columns.map((column) => ({ column, values: valuesOf(column) }))
   );
   const colspan = columns.length + 1;
 
@@ -1919,7 +2558,21 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
     )
     .map((item) => {
       if (item.group === true) {
-        return { isGroupHeader: true, name: text(item.name), colspan };
+        // A group carries its own description and pictures (Lydia's group row): the thumbnail
+        // and images[] as a gallery under its name, originalImages[] across the table below.
+        const groupImages = [text(item.thumbnail), ...imageList(item.images)]
+          .filter(Boolean)
+          .filter((src, index, all) => all.indexOf(src) === index);
+        const groupOriginals = imageList(item.originalImages);
+        return {
+          isGroupHeader: true,
+          name: text(item.name),
+          colspan,
+          description: text(item.description),
+          images: groupImages,
+          originalImages: groupOriginals,
+          imageRow: groupOriginals.length > 0,
+        };
       }
       itemIndex += 1;
       const isGroupTotal = item.isGroupItemTotalRow === true;
@@ -1974,7 +2627,7 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
           const value =
             isGroupTotal && !["money", "qty"].includes(column.kind)
               ? ""
-              : cellValue(invoice, visibility, item, column, ctx, mergeUnit);
+              : cellValue(invoice, visibility, item, column, ctx);
           // A one-word value in a text column (a date, a code) stays on one line too.
           const isWord = column.kind === "text" && /^\S+$/.test(value);
           return {
@@ -1986,6 +2639,8 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
             isName: column.kind === "name",
             isNum:
               value !== "" && (NUMBER_KINDS.includes(column.kind) || isWord),
+            // The column's heading beside the figure where a phone lists an item's figures.
+            label: column.label,
             value,
           };
         }),
@@ -2001,6 +2656,7 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
       className: column.className,
       isName: column.kind === "name",
       isNum: value !== "",
+      label: column.label,
       value,
     };
   });
@@ -2011,12 +2667,17 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
     rows,
     colspan,
     showThumbnail,
+    // The figure columns (every column but the item's name): a tablet lays them out in as
+    // many equal tracks under the item's name (styles.css); more than TABLET_FIGURE_COLUMNS
+    // cannot sit side by side there, so such a table shows its items as cards.
+    figureCount: columns.filter((column) => column.kind !== "name").length,
+    manyFigures:
+      columns.filter((column) => column.kind !== "name").length >
+      TABLET_FIGURE_COLUMNS,
     serialLabel: labelOr(labels, "serialNumber", "Sr."),
     serialWidth: SERIAL_WIDTH,
     mergeUnit,
-    smallNumbers: layout.smallNumbers,
     descriptionMin: layout.descriptionMin,
-    printFixedWidth: layout.printFixedWidth,
     footer: {
       show: Boolean(visibility.showTotalsRow) && realItems.length > 0,
       // No customLabels key exists for the in-table summary row (see architect-template).
@@ -2027,10 +2688,189 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
   };
 };
 
+/*
+ * An amount in words in the document's own currency, as refrens.com writes it on a
+ * foreign-currency document ("FOUR DOLLARS AND FIFTY FOUR CENTS ONLY"): international
+ * numbering (thousand, million, billion) and the currency's main and fractional units. The
+ * shared converter knows rupees only; rupees keep it (lakh, crore). Ported from the Ecommerce
+ * template.
+ */
+const CURRENCY_WORDS: Record<string, [string, string]> = {
+  USD: ["dollars", "cents"],
+  HKD: ["dollars", "cents"],
+  SGD: ["dollars", "cents"],
+  AUD: ["dollars", "cents"],
+  CAD: ["dollars", "cents"],
+  NZD: ["dollars", "cents"],
+  EUR: ["euros", "cents"],
+  GBP: ["pounds", "pence"],
+  AED: ["dirhams", "fils"],
+  SAR: ["riyals", "halalas"],
+  QAR: ["riyals", "dirhams"],
+  OMR: ["rials", "baisa"],
+  KWD: ["dinars", "fils"],
+  BHD: ["dinars", "fils"],
+  MYR: ["ringgit", "sen"],
+  IDR: ["rupiah", "sen"],
+  LKR: ["rupees", "cents"],
+  NPR: ["rupees", "paisa"],
+  PKR: ["rupees", "paisa"],
+  BDT: ["taka", "poisha"],
+  JPY: ["yen", ""],
+  CNY: ["yuan", "fen"],
+  ZAR: ["rand", "cents"],
+  CHF: ["francs", "centimes"],
+};
+const ONES = [
+  "",
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+  "eleven",
+  "twelve",
+  "thirteen",
+  "fourteen",
+  "fifteen",
+  "sixteen",
+  "seventeen",
+  "eighteen",
+  "nineteen",
+];
+const TENS = [
+  "",
+  "",
+  "twenty",
+  "thirty",
+  "forty",
+  "fifty",
+  "sixty",
+  "seventy",
+  "eighty",
+  "ninety",
+];
+const underThousand = (n: number): string =>
+  [
+    n >= 100 ? `${ONES[Math.floor(n / 100)]} hundred` : "",
+    n % 100 < 20
+      ? ONES[n % 100]
+      : `${TENS[Math.floor((n % 100) / 10)]}${
+          n % 10 ? ` ${ONES[n % 10]}` : ""
+        }`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+const internationalWords = (whole: number): string => {
+  if (whole === 0) return "zero";
+  const scales = ["", "thousand", "million", "billion", "trillion"];
+  const parts: string[] = [];
+  let rest = whole;
+  for (let i = 0; rest > 0 && i < scales.length; i += 1) {
+    const chunk = rest % 1000;
+    if (chunk)
+      parts.unshift(
+        `${underThousand(chunk)}${scales[i] ? ` ${scales[i]}` : ""}`
+      );
+    rest = Math.floor(rest / 1000);
+  }
+  return parts.join(" ");
+};
+
+export const amountInCurrencyWords = (
+  amount: unknown,
+  currency: unknown
+): string => {
+  const code = text(currency).toUpperCase() || "INR";
+  const value = Math.abs(toAmount(amount));
+  if (code === "INR" || !CURRENCY_WORDS[code]) return amountInWords(value);
+  const [main, minor] = CURRENCY_WORDS[code];
+  const whole = Math.floor(value + 1e-9);
+  const fraction = minor ? Math.round((value - whole) * 100) : 0;
+  return `${internationalWords(whole)} ${main}${
+    fraction ? ` and ${internationalWords(fraction)} ${minor}` : ""
+  } only`.toUpperCase();
+};
+
 /* ------------------------------------------------------------------ summaries */
 
 const summaryList = (value: unknown, key: "hsnList" | "taxList") =>
   (Array.isArray(value) ? value : asArray(asRecord(value)[key])).map(asRecord);
+
+/* refrens.com's Batch Summary columns, used when the account has none configured. */
+const BATCH_COLUMNS = [
+  ["itemName", "Item Name"],
+  ["batchName", "Batch Name"],
+  ["quantity", "Qty"],
+  ["warehouse", "Warehouse"],
+  ["manufacturerName", "Mfg Name"],
+  ["manufacturingDate", "Mfg Date"],
+  ["expiryDate", "Expiry Date"],
+].map(([key, label]): UnknownRecord => ({ key, label }));
+
+/*
+ * The Batch Summary: one row per batch the document draws on, in the account's batch-summary
+ * columns (stockSummaryConfig), as refrens.com prints it. The API sends the rows only for a
+ * batch-tracked document with "Show Stock Summary" on; an explicit off still hides them.
+ */
+export const mapBatchSummary = (state: UnknownRecord, ctx: FormatContext) => {
+  const invoice = asRecord(state.invoice);
+  const labels = asRecord(invoice.customLabels);
+  const configured = asArray(
+    asRecord(invoice.stockSummaryConfig).batchSummaryColumns
+  )
+    .map(asRecord)
+    .filter((column) => text(column.key) && column.isHidden !== true);
+  const columns = (configured.length ? configured : BATCH_COLUMNS).map(
+    (column) => ({
+      key: text(column.key),
+      label: firstText(column.label, column.key),
+      showSku: column.showSku === true,
+      showBatchCode: column.showBatchCode === true,
+    })
+  );
+  const rows = asArray(invoice.batchSummary)
+    .map(asRecord)
+    .map((entry) => {
+      const batch = asRecord(entry.batch);
+      return columns.map(({ key, showSku, showBatchCode }) => {
+        const extra = (value: string, code: unknown) =>
+          value && hasValue(code) ? `${value} (${text(code)})` : value;
+        if (key === "itemName")
+          return { value: extra(text(entry.itemName), showSku && entry.sku) };
+        if (key === "batchName")
+          return {
+            value: extra(
+              firstText(batch.batchName, entry.batchName),
+              showBatchCode && batch.batchCode
+            ),
+          };
+        if (key === "quantity")
+          return { value: formatQuantity(entry.quantity, ctx), isNum: true };
+        // The warehouse arrives as an id; only its name prints.
+        if (key === "warehouse") return { value: text(entry.warehouseName) };
+        return {
+          value: firstText(entry[key], batch[key]),
+          isDate: /date$/i.test(key),
+        };
+      });
+    });
+  const advanceOptions = asRecord(state.advanceOptions);
+  return {
+    title: labelOr(labels, "batchSummary", "Batch Summary"),
+    columns,
+    rows,
+    show:
+      rows.length > 0 &&
+      !isOff(advanceOptions.showStockSummary) &&
+      !isOff(asRecord(invoice.advanceOptions).showStockSummary),
+  };
+};
 
 export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
   const invoice = asRecord(state.invoice);
@@ -2042,7 +2882,13 @@ export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
   );
   const showIgst = Boolean(visibility.showIgst);
   const isUtgst = Boolean(visibility.isUtgst);
-  const hasCess = rows.some((row) => toAmount(row.cessAmount));
+  // Refrens stores each figure as <tax>Amount and <tax>Rate (igstAmount, igstRate…); the
+  // short keys are read too.
+  const amountOf = (row: UnknownRecord, key: string) =>
+    toAmount(pickFirst(row[`${key}Amount`], row[key]));
+  const cessOf = (row: UnknownRecord) =>
+    toAmount(pickFirst(row.totalCessAmount, row.cessAmount));
+  const hasCess = rows.some((row) => cessOf(row));
   const taxSources = {
     customLabels: labels,
     columns: asRecord(state.mapped).columns,
@@ -2052,15 +2898,20 @@ export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
   const accountColumns = asArray(asRecord(state.mapped).columns).map(asRecord);
   const columnLabel = (key: string) =>
     text(asRecord(accountColumns.find((column) => column.key === key)).label);
+  const rate = (value: unknown) =>
+    hasValue(value) ? formatPercent(value, ctx) : "";
 
+  // Total is the row's tax, as refrens.com prints it (HSN | Taxable Value | tax | Total).
   const sums = { taxable: 0, igst: 0, cgst: 0, sgst: 0, cess: 0, total: 0 };
   const body = rows.map((row) => {
     const taxable = toAmount(row.taxableValue);
-    const igst = toAmount(row.igst);
-    const cgst = toAmount(row.cgst);
-    const sgst = toAmount(row.sgst) + toAmount(row.utgst);
-    const cess = toAmount(row.cessAmount);
-    const total = taxable + (showIgst ? igst : cgst + sgst) + cess;
+    const igst = amountOf(row, "igst");
+    const cgst = amountOf(row, "cgst");
+    const sgst = amountOf(row, "sgst") + amountOf(row, "utgst");
+    const cess = cessOf(row);
+    const total = hasValue(row.taxAmount)
+      ? toAmount(row.taxAmount)
+      : (showIgst ? igst : cgst + sgst) + cess;
     sums.taxable += taxable;
     sums.igst += igst;
     sums.cgst += cgst;
@@ -2070,9 +2921,13 @@ export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
     return {
       hsn: text(row.hsn),
       taxable: formatMoney(taxable, ctx),
+      igstRate: rate(row.igstRate),
       igst: formatMoney(igst, ctx),
+      cgstRate: rate(row.cgstRate),
       cgst: formatMoney(cgst, ctx),
+      sgstRate: rate(pickFirst(row.sgstRate, row.utgstRate)),
       sgst: formatMoney(sgst, ctx),
+      cessRate: rate(pickFirst(row.cessRate, row.totalCess)),
       cess: formatMoney(cess, ctx),
       total: formatMoney(total, ctx),
     };
@@ -2086,24 +2941,25 @@ export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
   );
 
   return {
+    // Its heading, like the Batch Summary and Payments tables (user, 2026-10-20).
+    title: labelOr(labels, "hsnSummary", "HSN Summary"),
     hasRows: body.length > 0,
     // Rendered hidden when switched off so the host's live toggle can reveal it.
     isHidden: !enabled,
     showIgst,
     hasCess,
+    // refrens.com's headings: "HSN" (whatever the item column is called) and "Taxable
+    // Value" (a business's own label wins), each tax over its Rate and Amount.
     labels: {
-      hsn: firstText(columnLabel("hsn"), labels.hsnSac, labels.hsn, "HSN/SAC"),
-      // The item table's taxable column names the same figure, so the two read alike.
-      taxable: firstText(
-        labels.taxableValue,
-        columnLabel("amount"),
-        "Taxable Value"
-      ),
+      hsn: "HSN",
+      taxable: labelOr(labels, "taxableValue", "Taxable Value"),
       // Same words as the item table's tax headers; the totals' "(Rs.)" labels stay there.
       igst: firstText(columnLabel("igst"), resolveTaxLabel("igst", taxSources)),
       cgst: firstText(columnLabel("cgst"), resolveTaxLabel("cgst", taxSources)),
       sgst: firstText(columnLabel("sgst"), resolveTaxLabel("sgst", taxSources)),
       cess: labelOr(labels, "cess", "Cess"),
+      rate: "Rate",
+      amount: "Amount",
       total: labelOr(labels, "hsnTotal", "Total"),
     },
     rows: body,
@@ -2115,19 +2971,20 @@ export const mapHsnSummary = (state: UnknownRecord, ctx: FormatContext) => {
       cess: formatMoney(sums.cess, ctx),
       total: formatMoney(sums.total, ctx),
     },
-    // The tax in the summary, in words, under its Total row — as the shared HSN widget prints it.
+    // The tax in words, under the Total row, in the document's currency ("EIGHTEEN RIYALS
+    // ONLY"), as refrens.com writes it.
     words: {
       label: labelOr(labels, "totalTaxInWords", "Total Tax In Words"),
-      value: amountInWords(
-        (showIgst ? sums.igst : sums.cgst + sums.sgst) + sums.cess
-      ),
+      value: amountInCurrencyWords(sums.total, ctx.currency),
     },
-    // HSN, Taxable, the tax columns (IGST, or CGST + SGST), Cess when present, Total.
-    columnCount: 3 + (showIgst ? 1 : 2) + (hasCess ? 1 : 0),
+    // HSN, Taxable, each tax's Rate and Amount (IGST, or CGST + SGST; Cess when present), Total.
+    columnCount: 3 + (showIgst ? 2 : 4) + (hasCess ? 2 : 0),
   };
 };
 
 /* ------------------------------------------------------------------ payment */
+
+const UPI_NOTE_MIN_TOTAL = 100;
 
 export const mapBank = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
@@ -2138,72 +2995,91 @@ export const mapBank = (state: UnknownRecord) => {
     ...asRecord(bank.customLabels),
   };
   const upiQr = text(asRecord(asRecord(state.mapped).qr).upi);
+  // A delivery challan asks for no payment: refrens.com prints no bank details or UPI on it
+  // (none of the 51 test-janvi challans), even with the account-transfer option on.
+  const payable = text(invoice.billType).toUpperCase() !== "DELIVERYCHALLAN";
 
-  const rows: LabelValue[] = visibility.showBankAccount
-    ? [
-        {
-          key: "accountHolderName",
-          label: labelOr(labels, "accountHolderName", "Account Name"),
-          value: firstText(bank.name, bank.accountHolderName),
-        },
-        {
-          key: "bankName",
-          label: labelOr(labels, "bankName", "Bank Name"),
-          value: firstText(bank.bank, bank.bankName),
-        },
-        {
-          key: "accountNumber",
-          label: firstText(
-            labels.accountNumber,
-            labels.accountNo,
-            "Account No."
-          ),
-          value: firstText(bank.accountNo, bank.accountNumber),
-        },
-        {
-          key: "ifsc",
-          label: firstText(labels.ifsc, labels.ifscCode, "IFSC"),
-          value: firstText(bank.ifsc, bank.ifscCode),
-        },
-        {
-          key: "iban",
-          label: labelOr(labels, "iban", "IBAN"),
-          value: text(bank.iban),
-        },
-        {
-          key: "swift",
-          label: firstText(labels.swiftCode, labels.swift, "SWIFT Code"),
-          value: firstText(bank.swift, bank.swiftCode),
-        },
-        {
-          key: "sortCode",
-          label: labelOr(labels, "sortCode", "Sort Code"),
-          value: text(bank.sortCode),
-        },
-        {
-          key: "accountType",
-          label: labelOr(labels, "accountType", "Account Type"),
-          value: text(bank.accountType),
-        },
-        {
-          key: "branch",
-          label: labelOr(labels, "branch", "Branch"),
-          value: text(bank.branch),
-        },
-        ...asArray(bank.customFields)
-          .map(asRecord)
-          .filter((field) => !isOff(asRecord(field.params).showInInvoice))
-          .map((field) => ({
-            key: "customField",
-            label: firstText(field.label, field.name),
-            value: text(field.value),
-          })),
-      ].filter((row) => row.label && row.value)
-    : [];
+  // In the order of Refrens' bank account form (as the Ecommerce template): Account Name,
+  // Account Number, IFSC (with IBAN / SWIFT / Sort Code beside it), Account Type, Bank, then
+  // the rest, with refrens.com's labels.
+  const rows: LabelValue[] =
+    payable && visibility.showBankAccount
+      ? [
+          {
+            key: "accountHolderName",
+            label: labelOr(labels, "accountHolderName", "Account Name"),
+            value: firstText(bank.name, bank.accountHolderName),
+          },
+          {
+            key: "accountNumber",
+            label: firstText(
+              labels.accountNumber,
+              labels.accountNo,
+              "Account Number"
+            ),
+            value: firstText(bank.accountNo, bank.accountNumber),
+          },
+          {
+            key: "ifsc",
+            label: firstText(labels.ifsc, labels.ifscCode, "IFSC"),
+            value: firstText(bank.ifsc, bank.ifscCode),
+          },
+          {
+            key: "iban",
+            label: labelOr(labels, "iban", "IBAN"),
+            value: text(bank.iban),
+          },
+          {
+            key: "swift",
+            label: firstText(labels.swiftCode, labels.swift, "SWIFT Code"),
+            value: firstText(bank.swift, bank.swiftCode),
+          },
+          {
+            key: "sortCode",
+            label: labelOr(labels, "sortCode", "Sort Code"),
+            value: text(bank.sortCode),
+          },
+          {
+            key: "accountType",
+            label: labelOr(labels, "accountType", "Account Type"),
+            // "SAVINGS" reads "Savings", as refrens.com prints the account type — and only for
+            // a bank in India (every Indian bank printed it; none of the banks abroad did).
+            value: /^(in|india)?$/i.test(text(bank.country))
+              ? titleWord(text(bank.accountType))
+              : "",
+          },
+          {
+            key: "bankName",
+            label: labelOr(labels, "bankName", "Bank"),
+            value: firstText(bank.bank, bank.bankName),
+          },
+          {
+            key: "branch",
+            label: labelOr(labels, "branch", "Branch"),
+            value: text(bank.branch),
+          },
+          ...asArray(bank.customFields)
+            .map(asRecord)
+            .filter((field) => !isOff(asRecord(field.params).showInInvoice))
+            .map((field) => ({
+              key: "customField",
+              label: firstText(field.label, field.name),
+              value: customFieldText(field.value),
+            })),
+        ].filter((row) => row.label && row.value)
+      : [];
 
-  const upiId = visibility.showUpi
-    ? text(asRecord(asRecord(state.mapped).upi).id)
-    : "";
+  const upiId =
+    payable && visibility.showUpi
+      ? text(asRecord(asRecord(state.mapped).upi).id)
+      : "";
+  // refrens.com prints the UPI limit note only on a document still to be paid, of ₹100 or
+  // more (all 153 test-janvi documents with UPI: none paid or under ₹100 printed it).
+  const total = Number(asRecord(invoice.finalTotal).total);
+  const noteShown =
+    text(invoice.status).toUpperCase() !== "PAID" &&
+    Number.isFinite(total) &&
+    total >= UPI_NOTE_MIN_TOTAL;
   const NUMERIC_BANK_ROWS = [
     "accountNumber",
     "ifsc",
@@ -2229,14 +3105,17 @@ export const mapBank = (state: UnknownRecord) => {
       ? {
           label: labelOr(labels, "upi", "UPI"),
           id: upiId,
-          scanLabel: labelOr(labels, "scanToPay", "Scan to Pay"),
+          // refrens.com's words over the UPI QR.
+          scanLabel: labelOr(labels, "scanToPay", "Scan to pay via UPI"),
           // A pre-resolved QR image as given; otherwise the platform's UPI intent, drawn here.
           qr: isImageSource(upiQr) ? upiQr : qrImage(upiIntent(invoice, upiId)),
-          note: labelOr(
-            labels,
-            "upiLimitNote",
-            "Maximum of 1 lakh can be transferred via UPI in a single day"
-          ),
+          note: noteShown
+            ? labelOr(
+                labels,
+                "upiLimitNote",
+                "Maximum of 1 lakh can be transferred via UPI in a single day"
+              )
+            : "",
         }
       : null,
   };
@@ -2246,18 +3125,30 @@ export const mapWords = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
   const visibility = asRecord(asRecord(state.mapped).visibility);
-  if (!visibility.showTotals || invoice.hideTotalInWords === true) return null;
+  // Hidden by a setting, the line is still printed, hidden by class: Lydia's live toggles
+  // (hide totals, hide total in words) show it again without a re-render (2026-10-24).
+  const hidden = {
+    hiddenByTotals: !visibility.showTotals,
+    hiddenBySetting: invoice.hideTotalInWords === true,
+  };
 
+  // The words the document stores (as refrens.com prints them); nothing stored, the total
+  // spelled in the document's currency, or none for a currency without known words.
   const stored = text(labels.totalInWordsValue);
+  const currency = text(invoice.currency).toUpperCase() || "INR";
   const computed =
-    text(invoice.currency).toUpperCase() === "INR"
-      ? amountInWords(toAmount(asRecord(invoice.finalTotal).total))
+    currency === "INR" || CURRENCY_WORDS[currency]
+      ? amountInCurrencyWords(asRecord(invoice.finalTotal).total, currency)
       : "";
   // The amount reads in capitals, like the tax summaries' words (user request); the label
   // is editable and keeps its own case.
   const value = (stored || computed).toUpperCase();
   return value
-    ? { label: labelOr(labels, "totalInWords", "Total (in words)"), value }
+    ? {
+        label: labelOr(labels, "totalInWords", "Total (in words)"),
+        value,
+        ...hidden,
+      }
     : null;
 };
 
@@ -2290,10 +3181,16 @@ export const mapTotals = (state: UnknownRecord) => {
   );
   const ctx = formatContext(invoice);
   // "BGN 1 = ₹57.22": the unit side stays a whole 1, whatever the decimal places.
+  // Its label reads "Applied Exchange Rate" (user, 2026-12-02; as every template since
+  // 2026-11-13), unless the business named the row itself.
   const unitRate = (row: SubtotalRow): SubtotalRow =>
     row.key === "conversionRate"
       ? {
           ...row,
+          label:
+            row.label === "Conversion Rate"
+              ? "Applied Exchange Rate"
+              : row.label,
           value: row.value.replace(
             /^.*? = /,
             `${formatCurrency(
@@ -2306,12 +3203,38 @@ export const mapTotals = (state: UnknownRecord) => {
           ),
         }
       : row;
+  /*
+   * "Show Applied Exchange Rate" (advanceOptions.showExchangeRateOnPdf): on a document in
+   * another currency than the business's, the business-currency figure under each amount and
+   * the Conversion Rate row print only with it on, as refrens.com does (none of the 29
+   * foreign-currency test-janvi documents, all with it off, printed either).
+   */
+  const options = asRecord(invoice.advanceOptions);
+  const exchange = [
+    options.showExchangeRateOnPdf,
+    options.showAppliedExchangeRate,
+    options.showExchangeRate,
+  ].some((value) => flagSetting(value) === true);
+  const withExchange = <T extends SubtotalRow>(row: T): T =>
+    exchange
+      ? row
+      : {
+          ...row,
+          converted: null,
+          extra: row.extra ? { ...row.extra, converted: null } : row.extra,
+        };
+  const keepRow = (row: SubtotalRow) =>
+    exchange || row.key !== "conversionRate";
   return {
     hidden: model.hidden,
     hideTaxes: model.hideTaxes,
-    main: model.groups.main.map(unitRate).map(plainRow),
-    extra: model.groups.extra.map(plainRow),
-    due: model.groups.due.map(plainRow),
+    main: model.groups.main
+      .filter(keepRow)
+      .map(unitRate)
+      .map(withExchange)
+      .map(plainRow),
+    extra: model.groups.extra.map(withExchange).map(plainRow),
+    due: model.groups.due.map(withExchange).map(plainRow),
   };
 };
 
@@ -2366,6 +3289,61 @@ export const mapNotes = (state: UnknownRecord) => {
   return { terms, notes: notesBlock, attachments: attachmentsBlock };
 };
 
+/*
+ * The document's status tag as refrens.com shows it (user decision), ported from the Ecommerce
+ * template's check against the same test-janvi documents: Draft, Canceled ("Cancelled" on a
+ * quotation), Paid / Part Paid on an invoice, proforma or debit note (nothing while unpaid),
+ * Created / Sent / Seen on a quotation, delivery challan or purchase order, and a credit
+ * note's Issued / Partially Utilised / Redeemed. Sales orders carry none.
+ */
+const SENT_TYPE_NAMES: Record<string, string> = {
+  DELIVERYCHALLAN: "Delivery Challan",
+  PURCHASEORDER: "Purchase Order",
+  QUOTATION: "Quotation",
+};
+
+export const statusTag = (
+  invoice: UnknownRecord
+): { text: string; color: string } | null => {
+  const type = text(invoice.billType).toUpperCase();
+  const status = text(invoice.status).toUpperCase();
+  if (status === "DRAFT") return { text: "Draft", color: "devider" };
+  if (status === "CANCELED" || status === "CANCELLED") {
+    return {
+      text: type === "QUOTATION" ? "Cancelled" : "Canceled",
+      color: "danger",
+    };
+  }
+  if (["INVOICE", "PROFORMAINV", "DEBITNOTE"].includes(type)) {
+    if (status === "PAID") return { text: "Paid", color: "success" };
+    if (status === "PARTIAL" || status === "PARTIALLY_PAID") {
+      return { text: "Part Paid", color: "info" };
+    }
+    return null;
+  }
+  if (SENT_TYPE_NAMES[type]) {
+    const emails = asArray(asRecord(invoice.reminders).views).map(asRecord);
+    if (emails.some((email) => Number(email.open) > 0)) {
+      return { text: `${SENT_TYPE_NAMES[type]} Seen`, color: "success" };
+    }
+    if (emails.length) {
+      return { text: `${SENT_TYPE_NAMES[type]} Sent`, color: "info" };
+    }
+    return { text: "Created", color: "info" };
+  }
+  if (type === "CREDITNOTE") {
+    const credit = text(invoice.creditNoteStatus).toUpperCase();
+    if (credit === "PARTIAL") {
+      return { text: "Partially Utilised", color: "info" };
+    }
+    if (credit === "REDEEMED") return { text: "Redeemed", color: "success" };
+    if (credit === "ISSUED" && flagSetting(invoice.isOverdue) !== true) {
+      return { text: "Issued", color: "info" };
+    }
+  }
+  return null;
+};
+
 export const mapSignature = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
@@ -2376,7 +3354,7 @@ export const mapSignature = (state: UnknownRecord) => {
 
   const image = isDigital ? "" : text(invoice.signature);
   return {
-    // The design closes "For …" and the signatory line up; space opens only for a mark.
+    // The block shows only with a mark: a signature image or a digital signature.
     hasMark: image !== "" || isDigital,
     forLabel: [
       labelOr(labels, "for", "For"),
@@ -2419,26 +3397,9 @@ export const mapFooter = (state: UnknownRecord) => {
 
 /*
  * Print and PDF print at true size (design-to-template §4a): no page-fit zoom, so 13 px text
- * prints at 13 px. The page is the paper width less the browser's default 1 cm margins
- * (A4: 718 px; the document has no padding of its own); it depends only on the format, never on the
- * window, because the PDF service renders in a window narrower than its page.
- *
- * zoomSize is the print size picked in Lydia (0.8 smaller … 1.2 larger). The renderer zooms
- * <html> by it (except at 0.8), which narrows the page in CSS px. textScale scales text only.
- *
- * compactTable: when the items table's other columns, shrunk to content, would leave
- * Description less than its 22% share of that page, the table prints at the small step
- * with tight padding (styles.css, .is-print-compact), as Solvin's compact print table does.
+ * prints at 13 px. zoomSize is Refrens' Text Scale (printZoom: 0.8 smaller … 1.2 larger);
+ * textScale scales text only, tables included (never fitted).
  */
-const PRINT_MARGINS_PX = (2 * 96) / 2.54;
-const PAPER_WIDTH_MM: Record<string, number> = {
-  a3: 297,
-  a4: 210,
-  a5: 148,
-  letter: 215.9,
-  legal: 215.9,
-};
-
 const positiveNumber = (value: unknown): number | undefined => {
   const parsed = hasValue(value) ? Number(text(value)) : NaN;
   return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
@@ -2447,23 +3408,200 @@ const positiveNumber = (value: unknown): number | undefined => {
 const compactDecimal = (value: number): string =>
   String(Number(value.toFixed(4)));
 
-export const mapPrint = (state: UnknownRecord, tableFixedWidth = 0) => {
+/*
+ * Refrens' "Text Scale" (pdfOptions.zoomSize, PDF settings): Smaller 0.8 (the default, also
+ * when unset), Small 0.9, Normal 1, Large 1.1, Larger 1.2. Each prints at its own size (user,
+ * 2026-11-02: "the smaller text scale is equal to normal, there is no difference"). Refrens'
+ * renderer zooms the printed page by it except at 0.8 and when unset (its page maths maps those
+ * to 1, as its own templates print them), so the template zooms the page to 0.8 itself then
+ * (ownPrintZoom, template.hbs). This is the zoom the page prints at.
+ */
+export const printZoom = (pdfOptions: UnknownRecord): number =>
+  positiveNumber(pdfOptions.zoomSize) ?? 0.8;
+
+/*
+ * The zoom the template draws itself (`@media print { html { zoom } }`, template.hbs): where
+ * Refrens' renderer draws none (src/main/commonUtils.ts: an unset, invalid or 0.8 zoomSize).
+ */
+export const ownPrintZoom = (pdfOptions: UnknownRecord): string | undefined => {
+  const zoom = Number(pdfOptions.zoomSize);
+  return !Number.isFinite(zoom) || zoom <= 0 || zoom === 0.8
+    ? compactDecimal(printZoom(pdfOptions))
+    : undefined;
+};
+
+/*
+ * Refrens' margins (pdfOptions.xMargins, PDF settings): Narrow 0.5 (the default, also when
+ * unset), Normal 1, Wide 2, Extra wide 3, each step 30 px of the paper at either side (Refrens'
+ * own page maths; its templates measure 22.5 pt at Normal), never centimetres (user,
+ * 2026-11-02: the margins were a quarter wider than Refrens'). 0 is a real choice.
+ */
+const MARGIN_STEP_PX = 30;
+
+export const sideMarginPx = (pdfOptions: UnknownRecord): number => {
+  const margin = hasValue(pdfOptions.xMargins)
+    ? Number(text(pdfOptions.xMargins))
+    : NaN;
+  return (
+    (Number.isFinite(margin) && margin >= 0 ? margin : 0.5) * MARGIN_STEP_PX
+  );
+};
+
+/*
+ * The printable width in the document's own pixels, which caps the page in print
+ * (styles.css): Refrens' PDF service lays the page out in a window wider than the paper
+ * before it prints, and a table fitted there was clipped on the page (user report). The side
+ * margins come off the paper before the print zoom, so they keep their size at every text
+ * scale (real PDFs, 2026-11-01; Ecommerce 3125801); 4 px kept back for rounding.
+ */
+const PAPER_MM: Record<string, [number, number]> = {
+  a3: [297, 420],
+  a4: [210, 297],
+  a5: [148, 210],
+  letter: [215.9, 279.4],
+  legal: [215.9, 355.6],
+  tabloid: [279.4, 431.8],
+};
+
+/*
+ * The document's paper as a CSS page size ("210mm 297mm", landscape turned): a browser's own
+ * print uses it (startBrowserPage), so it prints on the paper and in the orientation set in
+ * Refrens' PDF settings, as the PDF does (user, 2026-11-02: landscape picked in Chrome's dialog
+ * left the portrait-wide page with empty sides).
+ */
+export const paperSize = (pdfOptions: UnknownRecord): string => {
+  const [width, height] =
+    PAPER_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_MM.a4;
+  const [w, h] =
+    flagSetting(pdfOptions.landscape) === true
+      ? [height, width]
+      : [width, height];
+  return `${w}mm ${h}mm`;
+};
+
+export const printWidth = (
+  pdfOptions: UnknownRecord,
+  marginPx: number = sideMarginPx(pdfOptions)
+): number => {
+  const [width, height] =
+    PAPER_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_MM.a4;
+  const paperMm = flagSetting(pdfOptions.landscape) === true ? height : width;
+  return Math.floor(
+    ((paperMm / 25.4) * 96 - 2 * marginPx) / printZoom(pdfOptions) - 4
+  );
+};
+
+/*
+ * The paper's height in CSS pixels (the long side when portrait), before the print zoom: a
+ * document taller than this prints on more than one page, so the stretch leaves it alone in
+ * Refrens' PDF service too (stretchItemsTable), where the page cannot be measured.
+ */
+export const paperHeight = (pdfOptions: UnknownRecord): number => {
+  const [width, height] =
+    PAPER_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_MM.a4;
+  const paperMm = flagSetting(pdfOptions.landscape) === true ? width : height;
+  return Math.floor((paperMm / 25.4) * 96);
+};
+
+/*
+ * An item's large photo is at most 55 % of a printed page tall (styles.css), in the page's own
+ * pixels: from the paper, not 55vh, which is the window while the page is laid out (600 px tall
+ * in Refrens' PDF service) and the page only when it prints, so a photo grew after the long PDF,
+ * the stretch and the footer were measured (long PDF spilt onto a second page). 19 px top and
+ * bottom margins; under the print zoom a page holds fewer of the document's pixels; 600 px most.
+ */
+export const photoCap = (pdfOptions: UnknownRecord): number => {
+  return Math.min(
+    600,
+    Math.floor((0.55 * (paperHeight(pdfOptions) - 38)) / printZoom(pdfOptions))
+  );
+};
+
+/*
+ * The letterhead and footer on every printed page repeat as the page frame's <thead> and
+ * <tfoot>, and Chrome stops repeating either once it is taller than a quarter of the page:
+ * a landscape A4 footer (224 px of a 718 px page) then printed over the content of every page
+ * (2026-10-27). Each band is kept under that quarter of a browser print's page (1 cm margins,
+ * its 16 px gap and 4 px to spare included), in the document's own pixels.
+ */
+// A browser's own print: 1 cm above and below the page.
+const BROWSER_MARGINS_PX = (2 * 96) / 2.54;
+
+export const repeatedBandCap = (pdfOptions: UnknownRecord): number => {
+  const pageArea = paperHeight(pdfOptions) - BROWSER_MARGINS_PX;
+  return Math.floor(pageArea / printZoom(pdfOptions) / 4) - 20;
+};
+
+const stampWidth = (pdfOptions: UnknownRecord): number => {
+  const [width, height] =
+    PAPER_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_MM.a4;
+  const paperMm = flagSetting(pdfOptions.landscape) === true ? height : width;
+  return (
+    Math.max(0, ((paperMm - PAPER_MM.a4[0]) / 25.4) * 96) /
+    printZoom(pdfOptions)
+  );
+};
+
+/*
+ * "Hide Footer" (pdfOptions.hideFooter) drops the PDF service's own footer, its "electronically
+ * generated" line, and with it the every-page letterhead footer the service would stamp. It
+ * never hides the letterhead footer itself (user rule 2026-10-26): the template draws it then.
+ */
+export const hidesServiceFooter = (state: UnknownRecord): boolean => {
+  const invoice = asRecord(state.invoice);
+  const template = asRecord(invoice.template);
+  return [
+    asRecord(state.pdfOptions).hideFooter,
+    asRecord(invoice.pdfOptions).hideFooter,
+    asRecord(template.pdfOptions).hideFooter,
+    template.hideFooter,
+    invoice.hideFooter,
+  ].some((value) => flagSetting(value) === true);
+};
+
+export const mapPrint = (state: UnknownRecord) => {
   const pdfOptions = asRecord(state.pdfOptions);
-  const paperMm =
-    PAPER_WIDTH_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_WIDTH_MM.a4;
-  const pageZoom = positiveNumber(pdfOptions.zoomSize) ?? 1;
-  const rendererZoom = pageZoom === 0.8 ? 1 : pageZoom;
-  const pageWidth = ((paperMm / 25.4) * 96 - PRINT_MARGINS_PX) / rendererZoom;
   const rawScale =
     positiveNumber(pdfOptions.textScale) ?? positiveNumber(pdfOptions.scale);
   // A percentage (110) or a ratio (1.1); kept readable either way.
   const ratio =
     rawScale !== undefined && rawScale > 2 ? rawScale / 100 : rawScale;
   const textScale = Math.min(2, Math.max(0.3, ratio ?? 1));
+  /*
+   * The table runs to the foot of every page it prints on, always (user, 2026-11-02: "remove
+   * the stretch dependency on toggles, set to default"): neither the business's setting
+   * (stretchInvoiceTable) nor the document's own (fullHeightTable) changes it. Not on a Pageless
+   * document (stretchItemsTable). The preview fills an A4 sheet (stretchItemsToSheet).
+   */
+  const stretchTable = true;
   return {
     textScale: compactDecimal(textScale),
-    compactTable:
-      tableFixedWidth * textScale > pageWidth * (1 - MIN_DESCRIPTION_SHARE),
+    printWidth: printWidth(pdfOptions),
+    // A browser's own print (Lydia's print button, Ctrl+P) takes the document's own side
+    // margins too (startBrowserPage), as the Professional template does (user, 2026-11-04: too
+    // much margin in print; the browser kept 1 cm whatever the margins said).
+    browserPrintWidth: printWidth(pdfOptions),
+    sideMargin: compactDecimal(sideMarginPx(pdfOptions)),
+    paperHeight: paperHeight(pdfOptions),
+    paperSize: paperSize(pdfOptions),
+    printZoom: compactDecimal(printZoom(pdfOptions)),
+    ownPrintZoom: ownPrintZoom(pdfOptions),
+    photoCap: photoCap(pdfOptions),
+    bandCap: repeatedBandCap(pdfOptions),
+    /*
+     * Refrens' PDF service stamps an every-page letterhead and footer image as wide as an A4
+     * portrait page, then as wide as the paper on a wider one (landscape, A3), where it reaches
+     * past its margin into the page (user, 2026-11-03, as the Professional template): a hidden
+     * copy of the image this wide (CSS px under the print zoom) is as tall as that reach
+     * (template.hbs mm-stamp-room).
+     */
+    stampWidth: compactDecimal(stampWidth(pdfOptions)),
+    stretchTable,
+    // Lydia's Pageless PDF: one page as tall as the content, no sheet to fill.
+    pageless:
+      [pdfOptions.pageless, pdfOptions.isPageless, pdfOptions.longPdf]
+        .map(flagSetting)
+        .find((value) => value !== undefined) ?? false,
   };
 };
 
@@ -2474,7 +3612,7 @@ export const buildModernManufacturingView = (root: unknown) => {
   const visibility = asRecord(mapped.visibility);
   const labels = asRecord(invoice.customLabels);
   const ctx = formatContext(invoice);
-  const seller = mapParty(invoice, invoice.billedBy, "");
+  const seller = mapParty(invoice, invoice.billedBy, "", true);
   const logo = firstText(invoice.logo, asRecord(invoice.billedBy).logo);
 
   const settings = mapSettings(state);
@@ -2502,7 +3640,8 @@ export const buildModernManufacturingView = (root: unknown) => {
     mapParty(
       invoice,
       invoice.billedTo,
-      heading(labels, "billedTo", "Billed To")
+      heading(labels, "billedTo", "Billed To"),
+      true
     ),
     visibility.shippedTo
       ? mapParty(
@@ -2514,6 +3653,26 @@ export const buildModernManufacturingView = (root: unknown) => {
   ]
     .filter(Boolean)
     .map((party, index) => ({ ...party, isBillTo: index === 0 }));
+  // Place / Country of Supply print under Shipped To only (user decision): a document without
+  // a shipping address shows neither. Place first, then Country, as refrens.com lists them.
+  const supply = mapSupply(state);
+  const supplyLines = [
+    ...supply.rows.filter((row) => row.key === "placeOfSupply"),
+    ...supply.rows.filter((row) => row.key === "countryOfSupply"),
+  ];
+  const partyBoxes = parties.map((party) => {
+    const partySupply =
+      !party.isBillTo && supplyLines.length
+        ? { hidden: supply.hidden, rows: supplyLines }
+        : null;
+    return {
+      ...party,
+      supply: partySupply,
+      // The field grid: the party's own fields, then (Shipped To) its supply rows.
+      hasFields: Boolean(party.hasIdLines || partySupply),
+    };
+  });
+  const status = statusTag(invoice);
   const hsn = mapHsnSummary(state, ctx);
   const payments = asArray(invoice.allPayments);
 
@@ -2524,17 +3683,28 @@ export const buildModernManufacturingView = (root: unknown) => {
       name: seller ? seller.name : "",
       logo,
       seller,
+      // The document's own word for its seller (customLabels.billedBy: Billed By, Quotation
+      // From, Issued By, Delivered By, Sales Order From, Order To…).
+      title: seller ? heading(labels, "billedBy", "Billed By") : "",
     },
     title: firstText(invoice.invoiceTitle),
     subtitle: firstText(invoice.invoiceSubTitle),
     copy: firstText(invoice.copy),
     theme: settings.theme,
     meta,
+    // A currency with known words other than the rupee: the tax summary's words follow it
+    // (respellTaxWords).
+    foreignCurrency: CURRENCY_WORDS[text(invoice.currency).toUpperCase()]
+      ? text(invoice.currency).toUpperCase()
+      : "",
     // Up to five values sit in one row (fewer share the full width); more wrap four a row.
     detailColumns: Math.max(1, visibleMeta > 5 ? 4 : visibleMeta),
     compliance: mapCompliance(state),
-    supply: mapSupply(state),
-    parties,
+    // The status tag on the title bar; on paper only when the document asks for it.
+    status: status
+      ? { ...status, inPrint: Boolean(visibility.showStatusTagInPrint) }
+      : null,
+    parties: partyBoxes,
     shippedFrom,
     transport,
     hasDispatch: shippedFrom !== null || transport !== null,
@@ -2556,23 +3726,57 @@ export const buildModernManufacturingView = (root: unknown) => {
       show: !!additional || !!notes.attachments,
     },
     notesRow: settings.notesBeside ? null : notes.notes,
-    // Sections that are switched off are not rendered at all (spec check K1).
+    // A summary with data is always rendered, hidden while its toggle is off, so Lydia's live
+    // toggles (the renderer shows or hides [data-ceres-tax-summary], [data-ceres-hsn-summary],
+    // [data-ceres-payment-table]) work without a reload; hidden, it prints nothing.
     hsn,
     showHsn: hsn.hasRows && !hsn.isHidden,
+    taxSummaryAvailable: asArray(invoice.items).some((item) =>
+      ["gstRate", "igst", "cgst", "sgst", "vatRate", "taxRate"].some(
+        (key) => Number(asRecord(item)[key]) > 0
+      )
+    ),
     showTaxSummary: Boolean(visibility.showTaxTable),
+    taxSummaryTitle: labelOr(
+      asRecord(invoice.customLabels),
+      "taxSummary",
+      "Tax Summary"
+    ),
+    batchSummary: mapBatchSummary(state, ctx),
+    // Printed only when the document turns "Show Payments Table" on, as refrens.com does (all
+    // 54 test-janvi documents with payments), under its "Payments" title.
     payments: {
+      available: payments.length > 0,
       show:
         payments.length > 0 &&
-        asRecord(state.advanceOptions).showPaymentsTable !== false &&
-        invoice.showPaymentsTable !== false,
-      heading: labelOr(labels, "paymentRecord", "Payment Record"),
+        (asRecord(state.advanceOptions).showPaymentsTable === true ||
+          invoice.showPaymentsTable === true),
+      heading: labelOr(labels, "payments", "Payments"),
     },
     signature: mapSignature(state),
     footer: mapFooter(state),
     // The letterhead footer repeats at the foot of every printed page unless the document
     // asks for it on the last page only (pdfOptions.footerOnLastPage).
     footerEveryPage: !visibility.footerOnLastPage,
-    print: mapPrint(state, table.printFixedWidth),
+    // The PDF service draws the every-page footer itself, unless "Hide Footer" turns its footer
+    // off; the letterhead footer stays, so the template then draws it in the PDF (as Ecommerce).
+    serviceFooter: !visibility.footerOnLastPage && !hidesServiceFooter(state),
+    // The letterhead repeats at the head of every printed page unless the document asks for
+    // it on the first page only (pdfOptions.letterHeadOnFirstPage), as Sri Lankan / Vaishnavi.
+    letterheadEveryPage: !visibility.letterHeadOnFirstPage,
+    /*
+     * "This is an electronically generated document, no signature is required." Refrens' PDF
+     * service prints it itself at the page foot of an unsigned document, also with the
+     * letterhead on the first page and the footer on the last page only (user, 2026-11-04:
+     * two lines, the template's and the service's; "keep the real one"). The template never
+     * prints its own.
+     */
+    ownSignatureNote: false,
+    print: mapPrint(state),
+    // Mapped in the data mapper (withDocumentScript); read again for a state built without it.
+    script:
+      (state.documentScript as DocumentScript | undefined) ||
+      mapDocumentScript(invoice.template, invoice),
   };
 };
 
@@ -2625,6 +3829,8 @@ export interface FooterPlacement {
 
 // 2 px to spare, so rounding never pushes the footer onto a page of its own.
 const PAGE_EDGE_SLACK = 2;
+// Below this, the page "height" between two forced breaks means the layout is not paginated.
+const MIN_PAGE_HEIGHT = 200;
 
 /* The space to add above the footer so it ends on the page's bottom edge. */
 export const footerEdgeGap = ({
@@ -2683,6 +3889,9 @@ export const placeFootersOnPageEdge = (root: ParentNode = document): void => {
     const [pageEnd, nextPageEnd] = breaks.map(pageTop);
     breaks.forEach((marker) => marker.remove());
     const pageHeight = nextPageEnd - pageEnd;
+    // Laid out for print but not split into pages yet (Refrens' PDF service switches the media
+    // first): forced breaks collapse, and a placement there would land wrong. Leave it.
+    if (pageHeight < MIN_PAGE_HEIGHT) return;
 
     let box = footer.getBoundingClientRect();
     const fits =
@@ -2714,23 +3923,1462 @@ export const placeFootersOnPageEdge = (root: ParentNode = document): void => {
   });
 };
 
+/* ------------------------------------------------------------------ print: wide tables */
+
+/*
+ * A table prints at the document's own text size (the text scale), like everything else on
+ * the page: it is never shrunk or zoomed to fit (user, 2026-11-01: a wider table may run off a
+ * portrait page; landscape shows it whole). It replaces the fit ported from Ecommerce.
+ */
+
+/*
+ * The totals carry on without the item headings (user, 2026-10-19): in print, the rows after
+ * the items move into a table of their own right under the item table, so a page that holds
+ * only them repeats no heading row. Its columns take the item columns' widths, so the TOTAL
+ * row's figures stay under their columns. joinTotals puts them back in the one table.
+ */
+const TOTALS_SPLIT = "data-mm-totals-split";
+const TOTALS_GROUPS = ":scope > tfoot:not(.mm-items-corners)";
+
+export const joinTotals = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll(".mm-items.is-cropped")
+    .forEach((table) => table.classList.remove("is-cropped"));
+  root
+    .querySelectorAll<HTMLTableElement>(`table[${TOTALS_SPLIT}]`)
+    .forEach((split) => {
+      const table = split.previousElementSibling;
+      const marker = Array.from(table?.childNodes || []).find(
+        (node) =>
+          node.nodeType === Node.COMMENT_NODE &&
+          node.textContent === TOTALS_SPLIT
+      );
+      if (table && marker) {
+        Array.from(split.querySelectorAll(TOTALS_GROUPS)).forEach((group) =>
+          table.insertBefore(group, marker)
+        );
+        marker.remove();
+      }
+      // The item table's own column sizing back (splitTotals locked it).
+      if (table instanceof HTMLElement) {
+        table
+          .querySelectorAll(`:scope > colgroup[${TOTALS_SPLIT}]`)
+          .forEach((cols) => cols.remove());
+        const style = table.dataset.mmTotalsStyle;
+        if (style !== undefined) {
+          if (style) table.setAttribute("style", style);
+          else table.removeAttribute("style");
+          delete table.dataset.mmTotalsStyle;
+        }
+      }
+      split.remove();
+    });
+};
+
+export const splitTotals = (root: ParentNode = document): void => {
+  joinTotals(root);
+  const printing =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("print").matches;
+  if (!printing) return;
+  /*
+   * A table wider than its wrapper is cut off at the wrapper's edge (user, 2026-11-01). Its
+   * page-break corner on that side (styles.css) is off the paper, and Chrome 122 let such a
+   * mark escape the cut: the PDF service shrank the whole page to show it (2026-11-04: text
+   * printed at 91 %, and the terms and additional-information boxes moved to new pages). Such
+   * a table draws no corner at its cut end.
+   */
+  root.querySelectorAll<HTMLTableElement>(".mm-items").forEach((table) => {
+    const wrapper = table.parentElement;
+    table.classList.toggle(
+      "is-cropped",
+      !!wrapper && table.offsetWidth > wrapper.clientWidth + 1
+    );
+  });
+  root.querySelectorAll<HTMLTableElement>(".mm-items").forEach((table) => {
+    const groups = Array.from(
+      table.querySelectorAll<HTMLElement>(TOTALS_GROUPS)
+    );
+    const row = Array.from(table.tBodies)
+      .filter((body) => !groups.includes(body))
+      .flatMap((body) => Array.from(body.rows))
+      .reduce<HTMLTableRowElement | undefined>(
+        (best, candidate) =>
+          !best || candidate.cells.length > best.cells.length
+            ? candidate
+            : best,
+        undefined
+      );
+    if (!groups.length || !row || !table.parentElement) return;
+    // Layout pixels: the print zoom scales the measured boxes, not the widths set here.
+    const scale =
+      table.getBoundingClientRect().width / (table.offsetWidth || 1) || 1;
+    const split = document.createElement("table");
+    split.className = table.className;
+    split.setAttribute(TOTALS_SPLIT, "");
+    const style = table.getAttribute("style");
+    if (style) split.setAttribute("style", style);
+    split.style.tableLayout = "fixed";
+    split.style.width = `${table.offsetWidth}px`;
+    const cols = document.createElement("colgroup");
+    Array.from(row.cells).forEach((cell) => {
+      const col = document.createElement("col");
+      col.span = cell.colSpan || 1;
+      col.style.width = `${cell.getBoundingClientRect().width / scale}px`;
+      cols.appendChild(col);
+    });
+    split.appendChild(cols);
+    /*
+     * The item table gets the same columns: without its totals it would size them again
+     * (the totals' wider figures no longer counting) and the two would no longer line up.
+     */
+    const width = table.offsetWidth;
+    const lock = cols.cloneNode(true) as HTMLElement;
+    lock.setAttribute(TOTALS_SPLIT, "");
+    table.dataset.mmTotalsStyle = table.getAttribute("style") ?? "";
+    table.prepend(lock);
+    table.style.tableLayout = "fixed";
+    table.style.width = `${width}px`;
+    groups[0].before(document.createComment(TOTALS_SPLIT));
+    groups.forEach((group) => split.appendChild(group));
+    table.after(split);
+    /*
+     * The page-break corners (styles.css) round the item table's foot on its last page too,
+     * where the totals carry on under it: two pieces hung from the totals' top corners cover
+     * those curves in the last row's ground (a striped row's tint, else the paper).
+     */
+    const lastRow = Array.from(table.tBodies)
+      .flatMap((body) => Array.from(body.rows))
+      .filter((each) => each.getClientRects().length > 0)
+      .pop();
+    const ground = lastRow?.cells[0]
+      ? getComputedStyle(lastRow.cells[0]).backgroundColor
+      : "";
+    if (ground && !/^(transparent|rgba\([^)]*,\s*0\))$/.test(ground)) {
+      split.style.setProperty("--mm-joint-bg", ground);
+    }
+  });
+};
+
+/* ------------------------------------------------------------------ print: a browser's own print */
+
+/*
+ * A browser's own print (Lydia's print button, Ctrl+P) counts the pages from the print layout
+ * as it stands when printing starts; the print media listener runs after that, so a table it
+ * fitted left blank pages at the end (two on A4, four on A5, user report 2026-10-20). Just
+ * before printing (beforeprint), the stylesheets' print rules are switched on for one
+ * synchronous measurement, the table is fitted as print lays it out, and the rules go back:
+ * the fit styles print only, so the screen never changes, and the page count is right.
+ * Refrens' PDF service switches to print media before it prints, where the listener does it.
+ */
+const MEDIA_WIDTH =
+  /\(\s*(min-width|max-width|width)\s*(:|<=|>=|<|>)\s*(\d+(?:\.\d+)?)px\s*\)/g;
+
+/* What a media query says in print, on a page `width` px wide; undefined leaves it alone. */
+export const printMediaText = (
+  query: string,
+  width: number
+): string | undefined => {
+  if (/\bprint\b/.test(query)) {
+    return /\bnot\s+print\b/.test(query)
+      ? "not all"
+      : query.replace(/\bprint\b/g, "all");
+  }
+  if (/\bscreen\b/.test(query)) return "not all";
+  const conditions = [...query.matchAll(MEDIA_WIDTH)];
+  if (!conditions.length || /,|\bor\b|\bnot\b/.test(query)) return undefined;
+  const holds = conditions.every(([, feature, op, value]) => {
+    const px = Number(value);
+    if (feature === "min-width" || op === ">=") return width >= px;
+    if (feature === "max-width" || op === "<=") return width <= px;
+    if (op === "<") return width < px;
+    return width > px;
+  });
+  return holds ? "all" : "not all";
+};
+
+export const withPrintRules = <T>(width: number, measure: () => T): T => {
+  const changed: Array<[MediaList, string]> = [];
+  const flip = (media: MediaList) => {
+    const before = media.mediaText;
+    const next = printMediaText(before, width);
+    if (next === undefined || next === before) return;
+    changed.push([media, before]);
+    // eslint-disable-next-line no-param-reassign
+    media.mediaText = next;
+  };
+  const visit = (rules: CSSRuleList) =>
+    Array.from(rules).forEach((rule) => {
+      // A media rule (or an @import with media): by its media list, which jsdom's rules carry
+      // without being CSSMediaRule instances.
+      const { media } = rule as CSSMediaRule;
+      if (media && typeof media.mediaText === "string") flip(media);
+      if ("cssRules" in rule) visit((rule as CSSGroupingRule).cssRules);
+    });
+  Array.from(document.styleSheets).forEach((sheet) => {
+    try {
+      if (sheet.media?.mediaText) flip(sheet.media);
+      visit(sheet.cssRules);
+    } catch {
+      // Another origin's stylesheet (a font): it holds no print rules of ours.
+    }
+  });
+  try {
+    return measure();
+  } finally {
+    changed.reverse().forEach(([media, before]) => {
+      // eslint-disable-next-line no-param-reassign
+      media.mediaText = before;
+    });
+  }
+};
+
+/*
+ * The template's stylesheet comes from another origin than the renderer (GitHub Pages under
+ * lstatic.refrens.com), so its rules cannot be read and withPrintRules could not switch its
+ * print rules on: a browser's own print counted the pages of an unfitted table and left blank
+ * pages at the end (2026-10-24). The bundle carries the same CSS as text (index.ts), without
+ * its font imports: put in the page once as a <style> right after the stylesheet, switched
+ * off, and switched on only for a measurement. Nothing is requested: Refrens' PDF service
+ * answered a fetched copy with a "404 Web Site" page instead of the PDF (Viraj, 2026-10-26),
+ * and switching the link off reloads it. A readable stylesheet (served from the renderer's
+ * own origin) is left alone.
+ */
+const TEMPLATE_STYLESHEET =
+  /\/modern-manufacturing-template\/[^/]+\/bundle\.css(?:[?#]|$)/;
+
+let stylesheetText = "";
+let measureStyle: HTMLStyleElement | null = null;
+
+export const setModernManufacturingStylesheetText = (css: string): void => {
+  stylesheetText = css
+    .replace(/@import[^;]*;/g, "")
+    .replace(/@font-face\s*\{[^}]*\}/g, "");
+};
+
+const readable = (sheet: CSSStyleSheet | null): boolean => {
+  try {
+    return Boolean(sheet && sheet.cssRules);
+  } catch {
+    return false;
+  }
+};
+
+export const withReadableStylesheet = <T>(measure: () => T): T => {
+  const link = Array.from(
+    document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+  ).find(
+    (candidate) =>
+      TEMPLATE_STYLESHEET.test(candidate.href) && !readable(candidate.sheet)
+  );
+  if (!link || !stylesheetText) return measure();
+  if (!measureStyle?.isConnected) {
+    measureStyle = document.createElement("style");
+    measureStyle.setAttribute("data-mm-measure", "");
+    measureStyle.textContent = stylesheetText;
+    link.after(measureStyle);
+  }
+  const { sheet } = measureStyle;
+  if (!sheet) return measure();
+  // The link itself is left as it is: switching its media off and back for the measurement
+  // dropped the last pages of a browser's printout (the HSN and tax summaries, 2026-10-27).
+  sheet.disabled = false;
+  try {
+    return measure();
+  } finally {
+    sheet.disabled = true;
+  }
+};
+
+/*
+ * For the same measurement, the template's own checks of `matchMedia("print")` answer yes, so
+ * the print steps that need no pages (the table fit, the totals split) run as print runs them.
+ */
+export const withPrintMedia = <T>(measure: () => T): T => {
+  const original = window.matchMedia;
+  window.matchMedia = ((query: string) =>
+    /\bprint\b/.test(query) && !/\bnot\b/.test(query)
+      ? ({
+          matches: true,
+          media: query,
+          onchange: null,
+          addEventListener: () => undefined,
+          removeEventListener: () => undefined,
+          addListener: () => undefined,
+          removeListener: () => undefined,
+          dispatchEvent: () => false,
+        } as MediaQueryList)
+      : original.call(window, query)) as typeof window.matchMedia;
+  try {
+    return measure();
+  } finally {
+    window.matchMedia = original;
+  }
+};
+
+/*
+ * `layout` is the print media listener's own work (the totals split and all), so the page
+ * count is taken from the layout that prints: splitting the totals off after the count left a
+ * blank page at the end of an A5 printout. Only the steps that need the pages themselves (the
+ * footer on the last page's edge) wait for the listener.
+ */
+/*
+ * A browser's own print: Chrome prints its date, title, URL and page number in the page's top
+ * and bottom margins unless both are 0 (its print preview turns "Headers and footers" off
+ * then), so they are 0 while it prints (user, 2026-11-02: "remove these header footer from
+ * print"); the page frame's margin rows (styles.css) give each page its 1 cm back. The side
+ * margins are the document's own (xMargins, 30 px a step; the browser's 1 cm without one);
+ * the paper and its orientation are the document's own (paperSize). A Long PDF document too (a browser prints it in pages); never in the PDF
+ * service (already in print media, no beforeprint run; an @page broke its Long PDF).
+ * As the E-commerce template does (da17847).
+ */
+const BROWSER_PAGE_STYLE_ID = "mm-browser-page";
+
+const startBrowserPage = (doc: HTMLElement): void => {
+  // Never in Refrens' PDF service, where an @page rule broke the Long PDF. A browser's own
+  // print of a Long PDF document is paged like any other: without it Chrome printed its date,
+  // URL and page numbers, its own wide margins and no landscape width (user, 2026-11-04).
+  if (document.body.classList.contains("isDibella")) return;
+  doc.classList.add("is-browser-print");
+  if (document.getElementById(BROWSER_PAGE_STYLE_ID)) return;
+  const style = document.createElement("style");
+  style.id = BROWSER_PAGE_STYLE_ID;
+  const size = doc.dataset.mmPaperSize;
+  /*
+   * The page's print zoom (the text scale) scales a browser's @page margins with it (1 cm
+   * printed 8 mm at 0.8, 2026-11-02), so the browser's 1 cm sides are written divided by it.
+   */
+  const parsed = parseFloat(
+    getComputedStyle(doc).getPropertyValue("--mm-print-zoom")
+  );
+  const zoom = Number.isFinite(parsed) && parsed > 0 ? parsed : 1;
+  /*
+   * The document's own side margins (pdfOptions.xMargins, 30 px a step), as in the PDF, up to
+   * 1 cm on the page: past that Chrome printed its page number in the side margin (Wide,
+   * 2026-11-04 sweep: "1/12" at the foot). The rest of a wider margin is the
+   * document's own narrower width (--mm-browser-print-width), centred.
+   */
+  const margin = Math.min(Number(doc.dataset.mmSideMargin), 96 / 2.54);
+  let side = "";
+  if (Number.isFinite(margin) && margin >= 0) {
+    const px = compactDecimal(margin / zoom);
+    side = ` margin-left: ${px}px; margin-right: ${px}px;`;
+  } else if (zoom !== 1) {
+    const mm = compactDecimal(10 / zoom);
+    side = ` margin-left: ${mm}mm; margin-right: ${mm}mm;`;
+  }
+  style.textContent = `@page { ${
+    size && /^[\d.]+mm [\d.]+mm$/.test(size) ? `size: ${size}; ` : ""
+  }margin-top: 0; margin-bottom: 0;${side} }`;
+  document.head.appendChild(style);
+};
+
+export const endBrowserPrint = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll(".mm-doc.is-browser-print")
+    .forEach((doc) => doc.classList.remove("is-browser-print"));
+  document.getElementById(BROWSER_PAGE_STYLE_ID)?.remove();
+};
+
+export const prepareBrowserPrint = (
+  layout?: () => void,
+  root: ParentNode = document
+): void => {
+  const doc = root.querySelector<HTMLElement>(".mm-doc");
+  if (!doc) return;
+  startBrowserPage(doc);
+  const style = getComputedStyle(doc);
+  // The document's printable width, or the browser's own (1 cm margins) where narrower.
+  const width = Math.min(
+    parseFloat(style.getPropertyValue("--mm-print-width")) ||
+      doc.getBoundingClientRect().width,
+    parseFloat(style.getPropertyValue("--mm-browser-print-width")) || Infinity
+  );
+  // The phone and tablet layouts are screen only.
+  const fitted = Array.from(
+    root.querySelectorAll<HTMLElement>(".mm-items:is(.is-cards, .is-grid)")
+  ).map((table) => [table, table.className] as const);
+  fitted.forEach(([table]) => table.classList.remove("is-cards", "is-grid"));
+  const docWidth = doc.style.width;
+  withReadableStylesheet(() =>
+    withPrintRules(width, () => {
+      doc.style.width = `${width}px`;
+      withPrintMedia(() => {
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        preparingBrowserPrint = true;
+        try {
+          layout?.();
+        } finally {
+          // eslint-disable-next-line @typescript-eslint/no-use-before-define
+          preparingBrowserPrint = false;
+        }
+      });
+    })
+  );
+  doc.style.width = docWidth;
+  fitted.forEach(([table, className]) => {
+    // eslint-disable-next-line no-param-reassign
+    table.className = className;
+  });
+};
+
+/* ------------------------------------------------------------------ print: stretch the items table */
+
+/*
+ * Refrens' "Stretch invoice & quotation tables to fill the page" (the business's
+ * experimental.stretchInvoiceTable; the document's own fullHeightTable is ignored, user rule
+ * 2026-10-31): on a one-page printout the items table takes the page's spare height, so the
+ * totals, notes and footer below it end at the page's foot (user request). The spare height
+ * goes to the last item row, whose cells and column rules run down to the table's Total row.
+ * On a longer document, when the block after the table (the bank and totals box) does not fit
+ * under it and moves to the next page anyway, the table fills the rest of its page instead,
+ * its Total row closing it at the page's foot (user report, A00052-E, 2026-11-01: the page
+ * under a one-item table stayed blank with the toggle on). The page carries the setting as
+ * data-mm-stretch-table. The preview has a stretch of its own (stretchItemsToSheet).
+ */
+const STRETCH_ATTR = "data-mm-stretch-table";
+const STRETCH_ROW = ".mm-items > tbody > tr:last-child";
+/*
+ * The row the preview's sheet lengthens: the table's last, or above the Sub total rows that
+ * close it (user, 2026-11-02: the summary rows never stretch; the space goes under the item).
+ */
+const sheetStretchRow = (doc: ParentNode): HTMLElement | null => {
+  let row = doc.querySelector<HTMLElement>(STRETCH_ROW);
+  while (row?.matches(".mm-group-total-row") && row.previousElementSibling)
+    row = row.previousElementSibling as HTMLElement;
+  return row;
+};
+
+export const resetItemsTableStretch = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLElement>(
+      ".mm-doc .mm-items > tbody > tr[data-mm-stretched]"
+    )
+    .forEach((row) => {
+      row.style.removeProperty("height");
+      row.removeAttribute("data-mm-stretched");
+    });
+};
+
+/*
+ * Pages, simulated (user, 2026-11-02: "stretch is not working, too much space remains"): the
+ * table runs down to the foot of every page it is on. Where a line item moves whole to the
+ * next page (it does not fit under the one before it), the item before it takes the room left;
+ * on the page where the table ends, its last item takes what the rest of that page leaves (the
+ * Total row then closes the table at the page's foot, or the document ends there).
+ *
+ * The page's height is known only when the page prints (Refrens' PDF service lays the page out
+ * in a window shorter than the paper; its bottom margin differs per document), so the document
+ * is cut here into the units a page break moves whole (a section, a line item with its detail
+ * and image rows) or cuts (text), laid on pages of every height a page can have, and each
+ * filled row's height is written as a formula of 100vh, one print media rule per range of page
+ * heights giving the same breaks. As the E-commerce and Professional templates do.
+ */
+export interface PageUnit {
+  top: number;
+  bottom: number;
+  // Moves to the next page whole (break-inside: avoid) rather than breaking where the page ends.
+  solid: boolean;
+  // A line item: the index of its last row (data-mm-fill), the item headings repeated above it
+  // on a page it starts.
+  fill?: number;
+  head?: number;
+  /*
+   * A text box that breaks line by line (terms, notes, additional info, attachments): the
+   * height of its top edge and first line, the least of it a page may hold, and the index of
+   * its rule (data-mm-push) that moves it to the next page when less is left there.
+   */
+  lead?: number;
+  push?: number;
+}
+
+export interface PageFrame {
+  // The page frame's header and footer, repeated on every page (letterhead and footer bands).
+  head: number;
+  foot: number;
+}
+
+// A length on page `n`: c + k × the page's height.
+export interface PageLength {
+  c: number;
+  k: number;
+}
+
+const lengthAt = (length: PageLength, page: number): number =>
+  length.c + length.k * page;
+
+/*
+ * A solid unit (an item, a box kept whole) counts as fitting on a page only with this much to
+ * spare: Chrome cuts a zoomed page a few px before the simulated foot (browser print at text
+ * scale 0.9 and 0.8, MMS/IN/26-27/082 landscape, 2026-11-02: an item the simulation put on the
+ * page went to the next, so the row above was never filled and the page ended in white with the
+ * table's cloned closing rule alone at its foot). Erring this way is safe: the row above is
+ * filled to the foot, which takes the item to the next page in any case.
+ */
+const FIT_SLACK = 6;
+
+/*
+ * The room under each item that ends a page, as a length: on the page an item ends, what is
+ * left under the last unit on that page. Nothing once an item (or the table's start) has been
+ * cut by a page break: where Chrome cuts it is not known, so neither are the pages after.
+ */
+export const fillPages = (
+  units: PageUnit[],
+  page: number,
+  frame: PageFrame,
+  pushed?: Set<number>
+): Map<number, PageLength> => {
+  const fills = new Map<number, PageLength>();
+  let shift: PageLength = { c: 0, k: 0 };
+  let at = 0;
+  let unsure = false;
+  // Per page: its last item (if it ends there), the last unit's bottom, cut at the foot.
+  const pages = new Map<
+    number,
+    { item?: number; bottom: PageLength; cut: boolean }
+  >();
+  const end = (n: number): PageLength => ({ c: -frame.foot, k: n + 1 });
+  const start = (n: number, unit: PageUnit): PageLength =>
+    n === 0 ? { c: 0, k: 0 } : { c: frame.head + (unit.head || 0), k: n };
+  units.forEach((unit) => {
+    const top = (): PageLength => ({ c: unit.top + shift.c, k: shift.k });
+    const bottom = (): PageLength => ({ c: unit.bottom + shift.c, k: shift.k });
+    for (
+      let guard = 0;
+      guard < 400 &&
+      lengthAt(bottom(), page) >
+        lengthAt(end(at), page) + (unit.solid ? -FIT_SLACK : 0.5);
+      guard += 1
+    ) {
+      const first =
+        lengthAt(top(), page) <= lengthAt(start(at, unit), page) + 1;
+      // A text box with less than its top edge and first line left on the page moves on whole
+      // (it printed an empty box there: its edges, nothing between them; 2026-11-02).
+      const lead =
+        !unit.solid &&
+        unit.lead !== undefined &&
+        lengthAt(end(at), page) - lengthAt(top(), page) < unit.lead;
+      if ((unit.solid || lead) && !first) {
+        if (lead && unit.push !== undefined) pushed?.add(unit.push);
+        at += 1;
+        const was = top();
+        const next = start(at, unit);
+        shift = { c: shift.c + next.c - was.c, k: shift.k + next.k - was.k };
+      } else {
+        if (unit.fill !== undefined || unit.head !== undefined) unsure = true;
+        pages.set(at, { ...pages.get(at), bottom: end(at), cut: true });
+        const cut = end(at);
+        at += 1;
+        const next = { c: frame.head + (unit.head || 0), k: at };
+        shift = { c: shift.c + next.c - cut.c, k: shift.k + next.k - cut.k };
+      }
+    }
+    const placed = pages.get(at);
+    pages.set(at, {
+      item: unit.fill !== undefined && !unsure ? unit.fill : placed?.item,
+      bottom: bottom(),
+      cut: false,
+    });
+  });
+  pages.forEach((placed, n) => {
+    if (placed.item === undefined || placed.cut) return;
+    const room = {
+      c: end(n).c - placed.bottom.c,
+      k: end(n).k - placed.bottom.k,
+    };
+    if (lengthAt(room, page) > 0) fills.set(placed.item, room);
+  });
+  return fills;
+};
+
+// Every page area a page can have, in CSS px (A5 landscape with wide margins to A3).
+const PAGE_HEIGHTS: [number, number] = [280, 1700];
+const FILL_ATTR = "data-mm-fill";
+const PUSH_ATTR = "data-mm-push";
+// A paragraph breaks between its lines: a box needs no more than this of its first part.
+const SPLIT_LEAD_MAX = 80;
+const MEASURING_ATTR = "data-mm-measuring";
+const FILL_STYLE_ID = "mm-fill-rules";
+
+/* The document cut into page units, in layout px from the first page's top. */
+const pageUnits = (
+  doc: HTMLElement,
+  scale: number
+): { units: PageUnit[]; rows: HTMLElement[]; frame: PageFrame } | undefined => {
+  const body = doc.querySelector<HTMLElement>(".mm-page-body");
+  if (!body) return undefined;
+  const origin = document.documentElement.getBoundingClientRect().top;
+  const box = (el: Element) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      top: (rect.top - origin) / scale,
+      bottom: (rect.bottom - origin) / scale,
+    };
+  };
+  const height = (el: Element | null | undefined) => {
+    if (!el) return 0;
+    const at = box(el);
+    return at.bottom - at.top;
+  };
+  const repeated = (el: Element | null, display: string) =>
+    el && getComputedStyle(el).display === display ? height(el) : 0;
+  const pageFrame = doc.querySelector(".mm-page-frame");
+  const frame = {
+    head: repeated(
+      pageFrame?.querySelector(":scope > .mm-page-frame-header") ?? null,
+      "table-header-group"
+    ),
+    foot: repeated(
+      pageFrame?.querySelector(":scope > .mm-page-frame-footer") ?? null,
+      "table-footer-group"
+    ),
+  };
+  const units: PageUnit[] = [];
+  const rows: HTMLElement[] = [];
+  let pushes = 0;
+  Array.from(body.children).forEach((child) => {
+    const style = getComputedStyle(child);
+    if (style.display === "none" || height(child) <= 0) return;
+    const table = child.matches(".mm-items-section")
+      ? child.querySelector<HTMLTableElement>(
+          "table.mm-items:not([data-mm-totals-split])"
+        )
+      : null;
+    if (!table) {
+      const unit: PageUnit = {
+        ...box(child),
+        solid: style.breakInside.startsWith("avoid"),
+      };
+      if (!unit.solid && child.matches(".mm-split")) {
+        // Its top edge and each box's first line (or the whole box), with its bottom edge.
+        const firsts = Array.from(
+          child.querySelectorAll(".mm-split-grid > *")
+        ).map(
+          (part) =>
+            part.querySelector(
+              ":is(.mm-terms > li, .mm-attachments > li, .mm-info-row, .mm-note-body > *)"
+            ) ?? part
+        );
+        const reach = Math.max(
+          unit.top,
+          ...firsts.map((first) => box(first).bottom)
+        );
+        const cap = height(child.querySelector(".mm-split-edge.is-bottom"));
+        unit.lead = Math.min(
+          unit.bottom - unit.top,
+          Math.min(reach - unit.top, SPLIT_LEAD_MAX) + cap
+        );
+        unit.push = pushes;
+        child.setAttribute(PUSH_ATTR, String(pushes));
+        pushes += 1;
+      }
+      units.push(unit);
+      return;
+    }
+    const head = repeated(table.tHead, "table-header-group");
+    let item: HTMLElement[] = [];
+    const close = () => {
+      if (!item.length) return;
+      // The summary rows never stretch (user, 2026-11-02): a Sub total kept with its item is
+      // not the row that takes the page's room; the item's own last row does, above it.
+      const own = item.filter((row) => !row.matches(".mm-group-total-row"));
+      const last = own.length ? own[own.length - 1] : item[item.length - 1];
+      const end = item[item.length - 1];
+      const first = rows.length === 0;
+      rows.push(last);
+      // The first item carries the headings above it (its top is theirs): on a new page it
+      // starts at the page's top, the headings with it, not under a repeated copy.
+      units.push({
+        top: first && table.tHead ? box(table.tHead).top : box(item[0]).top,
+        bottom: box(end).bottom,
+        solid: true,
+        fill: rows.length - 1,
+        head: first ? 0 : head,
+      });
+      item = [];
+    };
+    Array.from(table.tBodies).forEach((tbody) =>
+      Array.from(tbody.rows).forEach((row) => {
+        if (getComputedStyle(row).display === "none" || height(row) <= 0)
+          return;
+        const joins =
+          row.matches(
+            ".mm-detail-row, .mm-image-row:not(.mm-group-image-row), .mm-group-total-row"
+          ) ||
+          (item.length > 0 &&
+            item[item.length - 1].matches(
+              ".mm-group-row, .mm-group-image-row"
+            ));
+        if (!joins) close();
+        item.push(row);
+      })
+    );
+    close();
+    // Whatever follows the rows in the section (the Total row, kept with the last item) goes
+    // with the last item.
+    const last = units[units.length - 1];
+    if (last && last.fill !== undefined) {
+      last.bottom = Math.max(last.bottom, box(child).bottom);
+    }
+  });
+  return { units, rows, frame };
+};
+
+const fillStyle = (): HTMLStyleElement => {
+  let style = document.getElementById(FILL_STYLE_ID) as HTMLStyleElement | null;
+  if (!style) {
+    style = document.createElement("style");
+    style.id = FILL_STYLE_ID;
+    document.head.appendChild(style);
+  }
+  return style;
+};
+
+export const resetItemsTableFill = (root: ParentNode = document): void => {
+  root.querySelectorAll(`.mm-doc [${FILL_ATTR}]`).forEach((row) => {
+    row.removeAttribute(FILL_ATTR);
+  });
+  root.querySelectorAll(`.mm-doc [${PUSH_ATTR}]`).forEach((box) => {
+    box.removeAttribute(PUSH_ATTR);
+  });
+  const style = document.getElementById(FILL_STYLE_ID);
+  if (style) style.textContent = "";
+};
+
+// Kept back from each page's foot, so a filled row never reaches the next page (rounding).
+// 100vh / zoom is the page exactly under the print zoom too (Chrome 122, measured 2026-11-02).
+const FILL_SLACK = 16;
+/*
+ * An item filled to a page break (the table runs on) stops this short of the page's foot, where
+ * a browser's own print draws the items' closing rule (box-decoration-break: clone): the row's
+ * own bottom rule is hidden there, so one rule closes the page, not two 16 px apart (user,
+ * 2026-11-02). Refrens' PDF service (Chrome 122) draws no cloned rule: the row's own closes it.
+ * 4 px kept every page as with no fill in the E-commerce template (da17847).
+ */
+const BREAK_SLACK = 4;
+const BROWSER_BREAK_SLACK = 1;
+/*
+ * Zoomed out (Text Scale Smaller or Small), Chrome cuts the page up to 2 px of the document's own
+ * before its foot (0.8, INVPD-4323343424, 2026-11-02: a row filled to 4 px of the foot went to the
+ * next page and left the page above part empty), so a break row stops 4 px shorter there.
+ */
+const ZOOMED_OUT_BREAK_SLACK = 4;
+
+/* The print rules filling the table to each page's foot (see fillPages). */
+export const itemsFillRules = (
+  units: PageUnit[],
+  heights: number[],
+  frame: PageFrame,
+  zoom: number
+): string => {
+  // The last item ends the table (its Total row under it); the others end a page.
+  const lastRow = heights.length - 1;
+  const zoomedOut = zoom < 1 ? ZOOMED_OUT_BREAK_SLACK : 0;
+  const slackFor = (row: number) =>
+    row === lastRow ? FILL_SLACK : BREAK_SLACK + zoomedOut;
+  const ranges: {
+    from: number;
+    to: number;
+    key: string;
+    fills: Map<number, PageLength>;
+    pushed: Set<number>;
+  }[] = [];
+  for (let vh = PAGE_HEIGHTS[0]; vh <= PAGE_HEIGHTS[1]; vh += 1) {
+    const pushed = new Set<number>();
+    const fills = fillPages(units, vh / zoom, frame, pushed);
+    fills.forEach((room, row) => {
+      if (lengthAt(room, vh / zoom) <= slackFor(row)) fills.delete(row);
+    });
+    const key = JSON.stringify([[...fills.entries()], [...pushed]]);
+    const open = ranges[ranges.length - 1];
+    if (open && open.key === key && open.to === vh - 1) open.to = vh;
+    else ranges.push({ from: vh, to: vh, key, fills, pushed });
+  }
+  const page = `100vh / ${compactDecimal(zoom)}`;
+  return ranges
+    .filter((range) => range.fills.size > 0 || range.pushed.size > 0)
+    .map((range) => {
+      const pushes = [...range.pushed].map(
+        (unit) =>
+          `.mm-doc:not([${MEASURING_ATTR}]) [${PUSH_ATTR}="${unit}"] { break-before: page; }`
+      );
+      const rules = [...range.fills.entries()]
+        .map(([row, room]) => {
+          const selector = `.mm-doc:not([${MEASURING_ATTR}]) .mm-items tr[${FILL_ATTR}="${row}"]`;
+          const fill = `${compactDecimal(room.k)} * ${page} + ${compactDecimal(
+            room.c - slackFor(row)
+          )}px`;
+          const browser = `.mm-doc.is-browser-print:not([${MEASURING_ATTR}]) .mm-items tr[${FILL_ATTR}="${row}"]`;
+          // A browser's print measures its own page: the row runs to 1 px of the foot, where
+          // the cloned closing rule is, so the column rules meet it.
+          const closing =
+            row === lastRow
+              ? ""
+              : ` ${browser} { height: calc(${Math.ceil(
+                  heights[row]
+                )}px + ${compactDecimal(room.k)} * ${page} + ${compactDecimal(
+                  room.c - BROWSER_BREAK_SLACK
+                )}px); } ${browser} > td { border-bottom-color: transparent; }`;
+          // The piece of the table on that page ends on the row: rounded corners there.
+          const corners =
+            row === lastRow
+              ? ""
+              : ` ${selector} > td:first-child { border-end-start-radius: 6px; } ${selector} > td:last-child { border-end-end-radius: 6px; }`;
+          return `${selector} { height: calc(${Math.ceil(
+            heights[row]
+          )}px + ${fill}); } ${selector} > td { vertical-align: top; }${corners}${closing}`;
+        })
+        .concat(pushes)
+        .join(" ");
+      return `@media print and (min-height: ${range.from}px) and (max-height: ${
+        range.to + 0.99
+      }px) { ${rules} }`;
+    })
+    .join("\n");
+};
+
+/*
+ * Long PDF (Pageless): Refrens' PDF service makes the one long page as tall as the pages the
+ * document fills when printed on its paper, so on a document that fits one page the space left
+ * showed as blank under it (user, 2026-11-04: "the table does not stretch" on a Long PDF). The
+ * last item takes that space, as the stretch does on a paged one-page document. A document
+ * longer than a page is left as it is: printed on paper its items and boxes move whole to the
+ * next page, so stretching it to its continuous height added a page (0033, 0028). On a print
+ * page taller than any paper (the long page itself), the document fills that page.
+ */
+export const pagelessFillRules = (
+  row: number,
+  rowHeight: number,
+  contentHeight: number,
+  zoom: number
+): string => {
+  const selector = `.mm-doc:not([${MEASURING_ATTR}]) .mm-items tr[${FILL_ATTR}="${row}"]`;
+  const fill = (pages: number) =>
+    `${selector} { height: calc(${Math.ceil(
+      rowHeight
+    )}px + ${pages} * 100vh / ${compactDecimal(zoom)} - ${Math.ceil(
+      contentHeight + FILL_SLACK
+    )}px); } ${selector} > td { vertical-align: top; }`;
+  const ranges: { from: number; to: number; pages: number }[] = [];
+  for (let vh = PAGE_HEIGHTS[0]; vh <= PAGE_HEIGHTS[1]; vh += 1) {
+    const pages = Math.max(
+      1,
+      Math.ceil((contentHeight + FILL_SLACK) / (vh / zoom))
+    );
+    const open = ranges[ranges.length - 1];
+    if (open && open.pages === pages) open.to = vh;
+    else ranges.push({ from: vh, to: vh, pages });
+  }
+  return ranges
+    .filter((range) => range.pages === 1)
+    .map(
+      (range) =>
+        `@media print and (min-height: ${range.from}px) and (max-height: ${
+          range.to + 0.99
+        }px) { ${fill(range.pages)} }`
+    )
+    .concat(
+      `@media print and (min-height: ${PAGE_HEIGHTS[1] + 1}px) { ${fill(1)} }`
+    )
+    .join("\n");
+};
+
+export const stretchItemsTable = (root: ParentNode = document): void => {
+  // A browser's print, once Chrome has cut the layout into pages: what prepareBrowserPrint
+  // measured stays (measured in the cut layout, the units are where the breaks put them).
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
+  if (browserPrinting && !preparingBrowserPrint) return;
+  resetItemsTableStretch(root);
+  resetItemsTableFill(root);
+  const css: string[] = [];
+  root
+    .querySelectorAll<HTMLElement>(`.mm-doc[${STRETCH_ATTR}]`)
+    .forEach((doc) => {
+      doc.setAttribute(MEASURING_ATTR, "");
+      try {
+        const zoom =
+          parseFloat(getComputedStyle(document.documentElement).zoom || "1") ||
+          1;
+        const scale = layoutScale(doc, doc.firstElementChild as Element);
+        const cut = pageUnits(doc, scale);
+        if (!cut || !cut.rows.length) return;
+        const heights = cut.rows.map(
+          (row) => row.getBoundingClientRect().height / scale
+        );
+        cut.rows.forEach((row, index) =>
+          row.setAttribute(FILL_ATTR, String(index))
+        );
+        // A browser's own print cuts even a Long PDF document into pages: the paged stretch.
+        // eslint-disable-next-line @typescript-eslint/no-use-before-define
+        const browser = browserPrinting || preparingBrowserPrint;
+        if (doc.hasAttribute("data-mm-pageless") && !browser) {
+          const origin = document.documentElement.getBoundingClientRect().top;
+          const last = cut.rows.length - 1;
+          css.push(
+            pagelessFillRules(
+              last,
+              heights[last],
+              (doc.getBoundingClientRect().bottom - origin) / scale,
+              zoom
+            )
+          );
+          return;
+        }
+        css.push(itemsFillRules(cut.units, heights, cut.frame, zoom));
+      } finally {
+        doc.removeAttribute(MEASURING_ATTR);
+      }
+    });
+  fillStyle().textContent = css.join("\n");
+};
+
+/*
+ * The preview (screen) always fills one A4 sheet, whatever either toggle says (user rule,
+ * 2026-10-31): on a document shorter than an A4 page at the sheet's drawn width (width ×
+ * 297 / 210) the last item row takes the spare height, as the print stretch does (same
+ * attribute, same look; a Pageless one too, user 2026-11-04). A taller document and the phone
+ * and tablet layouts (cards, grid) are left as they are. The row is reset before the sheet is
+ * measured, so the height Lydia syncs (ceres:content-height) never feeds back into it; the
+ * measurement adds nothing to the page, so the page watches never set it off again. In print
+ * (and from beforeprint to afterprint) the print stretch decides and this leaves the page be.
+ */
+const A4_RATIO = 297 / 210;
+let browserPrinting = false;
+// While prepareBrowserPrint lays the document out for a browser's print (before Chrome cuts it
+// into pages): the only time a browser's print measures the stretch.
+let preparingBrowserPrint = false;
+
+export const stretchItemsToSheet = (root: ParentNode = document): void => {
+  const printing =
+    browserPrinting ||
+    (typeof window.matchMedia === "function" &&
+      window.matchMedia("print").matches);
+  if (printing) return;
+  resetItemsTableStretch(root);
+  root.querySelectorAll<HTMLElement>(".mm-doc").forEach((doc) => {
+    const row = sheetStretchRow(doc);
+    if (
+      !row ||
+      !row.getClientRects().length ||
+      doc.querySelector(".mm-items:is(.is-cards, .is-grid)")
+    ) {
+      return;
+    }
+    const { width, height } = doc.getBoundingClientRect();
+    const spare = width * A4_RATIO - height;
+    if (!(width > 0) || spare < 1) return;
+    // Drawn pixels per CSS pixel (a zoomed or scaled preview).
+    const scale = doc.offsetWidth > 0 ? width / doc.offsetWidth : 1;
+    row.style.height = `${
+      (row.getBoundingClientRect().height + spare) / scale
+    }px`;
+    row.setAttribute("data-mm-stretched", "");
+  });
+};
+
+/*
+ * Lydia's live template update ("lydia:template-update"): the renderer applies the colours
+ * and fonts as root variables; the template follows the theme colour's accent and tint here
+ * (the page carries the render-time ones inline). The document's stretched-table toggle
+ * (pdfOptions.fullHeightTable) changes nothing: the business's setting decides (mapPrint).
+ */
+export const applyTemplateUpdate = (data: unknown): void => {
+  const message = asRecord(data);
+  if (message.type !== "lydia:template-update") return;
+  const template = asRecord(message.template);
+  const docs = Array.from(document.querySelectorAll<HTMLElement>(".mm-doc"));
+
+  const picked =
+    asRecord(template.templateColor).primaryColor ?? template.primaryColor;
+  const color = hexColor(
+    picked && typeof picked === "object" ? picked : firstText(picked)
+  );
+  if (color) {
+    docs.forEach((doc) => {
+      if (color === DEFAULT_THEME) {
+        doc.style.removeProperty("--mm-theme");
+        doc.style.removeProperty("--mm-theme-tint");
+      } else {
+        doc.style.setProperty("--mm-theme", color);
+        doc.style.setProperty("--mm-theme-tint", themeTint(color));
+      }
+      doc.toggleAttribute("data-mm-light-theme", isLightTheme(color));
+    });
+  }
+};
+
+/*
+ * Lydia's live "hide totals" ("lydia:invoice-update", top level or in advanceOptions): the
+ * renderer hides the totals rows, and a words line only inside the subtotal block; this
+ * template prints its words line under the block, so it follows here.
+ */
+export const applyInvoiceUpdate = (data: unknown): void => {
+  const message = asRecord(data);
+  if (message.type !== "lydia:invoice-update") return;
+  const fields = asRecord(message.fields);
+  const hide = [
+    fields.hideTotals,
+    asRecord(fields.advanceOptions).hideTotals,
+  ].find((value) => typeof value === "boolean");
+  if (typeof hide !== "boolean") return;
+  document
+    .querySelectorAll(".mm-doc .mm-words")
+    .forEach((line) => line.classList.toggle("is-hidden-by-totals", hide));
+};
+
+/*
+ * The shared tax summary spells its "Total Tax In Words" in rupees, its words helper fixed at
+ * build time; on a document in another currency (data-mm-currency) the line is rewritten
+ * after the render from its table's Total row (the last cell, the total tax), in that
+ * currency, as refrens.com writes it ("EIGHTEEN RIYALS ONLY"). Ported from the Ecommerce
+ * template. The HSN summary spells its own (mapHsnSummary).
+ */
+export const respellTaxWords = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLElement>(".mm-doc[data-mm-currency]")
+    .forEach((doc) => {
+      const currency = text(doc.dataset.mmCurrency);
+      doc
+        .querySelectorAll<HTMLElement>(
+          "[data-ceres-tax-summary] .ceres-table-words"
+        )
+        .forEach((cell) => {
+          const total = Array.from(
+            cell.closest("table")?.querySelectorAll("tr") ?? []
+          ).find(
+            (row) => row.firstElementChild?.textContent?.trim() === "Total"
+          );
+          const last = total?.lastElementChild?.textContent ?? "";
+          const amount = Number(last.replace(/[^0-9.-]/g, ""));
+          if (!/\d/.test(last) || !Number.isFinite(amount)) return;
+          const label = String(cell.textContent).split(":")[0];
+          const words = `${label}: ${amountInCurrencyWords(amount, currency)}`;
+          if (cell.textContent !== words) cell.textContent = words;
+        });
+    });
+};
+
+/*
+ * The Saudi riyal sign (U+20C1, Unicode 17, 2025), which the shared money format writes for
+ * SAR, is in no font the document uses yet, so it printed a box. Each sign is drawn instead:
+ * the outline of the saudi_riyal font (Emran Alhaddad, SIL Open Font License 1.1), the one
+ * refrens.com prints with, in the text's colour (styles.css .mm-riyal). An embedded font
+ * would be simpler, but the renderer's font policy blocks data: fonts, and Google Fonts serves
+ * headless Chrome (the PDF service) a file without the sign.
+ */
+const RIYAL_SIGN = "\u20C1";
+const RIYAL_PATH =
+  "M750,1119C730,1163,716,1211,711,1262C711,1262,1136,1172,1136,1172C1156,1127,1169,1079,1174,1028C1174,1028,750,1119,750,1119ZM1136,901C1136,901,1136,901,1136,901C1156,857,1169,809,1174,758C1174,758,843,828,843,828C843,828,843,693,843,693C843,693,1136,631,1136,631C1156,587,1169,538,1174,488C1174,488,843,558,843,558C843,558,843,72,843,72C793,100,748,138,711,183C711,183,711,586,711,586C711,586,579,614,579,614C579,614,579,6,579,6C528,34,483,72,447,117C447,117,447,642,447,642C447,642,151,705,151,705C131,750,117,798,112,849C112,849,447,777,447,777C447,777,447,948,447,948C447,948,88,1024,88,1024C68,1068,55,1117,50,1167C50,1167,425,1088,425,1088C456,1081,482,1063,499,1038C499,1038,568,936,568,936C568,936,568,936,568,936C575,926,579,913,579,899C579,899,579,749,579,749C579,749,711,721,711,721C711,721,711,992,711,992C711,992,1136,901,1136,901Z";
+
+const riyalSvg = (): SVGSVGElement => {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "mm-riyal");
+  svg.setAttribute("viewBox", "50 6 1124 1256");
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", "SAR");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", RIYAL_PATH);
+  svg.appendChild(path);
+  return svg;
+};
+
+export const drawRiyalSigns = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLElement>(".mm-doc").forEach((doc) => {
+    const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+    const signs: Text[] = [];
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeValue?.includes(RIYAL_SIGN)) signs.push(node as Text);
+    }
+    signs.forEach((node) => {
+      const drawn = document.createDocumentFragment();
+      String(node.nodeValue)
+        .split(RIYAL_SIGN)
+        .forEach((part, index) => {
+          if (index) drawn.appendChild(riyalSvg());
+          if (part) drawn.appendChild(document.createTextNode(part));
+        });
+      node.replaceWith(drawn);
+    });
+  });
+};
+
 /*
  * Placed when the print layout applies (the print media query turning on: Chrome lays the
- * pages out first, so the measurement is the printed one) and cleared when it ends. Lydia's
- * Pageless PDF (isLydiaMode) has one page as tall as the content, so the footer already ends
- * on its edge.
+ * pages out first, so the measurement is the printed one) and cleared when it ends: first
+ * the items table takes the spare height (when stretched), then the last-page footer is set
+ * on the page's edge. It runs inside Lydia too (isLydiaMode is the embedded preview, not a
+ * page format). A Pageless PDF has one page as tall as the content, so there is no spare
+ * height and the footer already ends on its edge; the PDF service draws its own footer.
  */
+/*
+ * The item table on a phone or tablet screen (styles.css, "phones and tablets"): on a screen
+ * up to PHONE_WIDTH every item reads as a card (is-cards); on one narrower than an A4 page
+ * (PAPER_WIDTH, 794 px) the table stays as on paper while it fits its box, and one that would
+ * scroll sideways keeps its headings in a row over the items (is-grid), or reads as cards with
+ * more figure columns than a tablet row holds (has-many-figures). A screen as wide as the
+ * page, and print, keep the table as it is, so the preview at A4 width matches the PDF.
+ */
+const PHONE_WIDTH = 640;
+const PAPER_WIDTH = 794;
+
+/* A table that grows after it was fitted (a font, a style set late) is fitted again. */
+let fitTimer = 0;
+let tableWatch: ResizeObserver | undefined;
+/*
+ * Refrens' PDF service can be in print media before the template renders (real A00052-E,
+ * 1.0.50: no switch to print ever came, so the multi-page stretch never ran). A render or a
+ * refit in print media, outside a browser's own print, lays the page out for print itself:
+ * set by registerModernManufacturingPrint; pageWatch's own records (the stretch's page-break markers) are
+ * dropped after it so it does not set itself off again.
+ */
+let servicePrintLayout: (() => void) | undefined;
+let pageWatch: MutationObserver | undefined;
+const refitSoon = (): void => {
+  window.clearTimeout(fitTimer);
+  fitTimer = window.setTimeout(() => {
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    fitItemsToScreen();
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    labelSummaryCells();
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    stackCrampedFields();
+    stretchItemsToSheet();
+    if (
+      servicePrintLayout &&
+      !browserPrinting &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("print").matches
+    ) {
+      servicePrintLayout();
+      pageWatch?.takeRecords();
+    }
+  }, 0);
+};
+
+/*
+ * The summary widgets' tables (Tax Summary, Batch Summary, Payments) read as cards on a phone,
+ * like the HSN summary (user, 2026-10-20): each cell is labelled with its column's heading,
+ * both heading rows joined ("IGST Rate"), for the card CSS to print beside its value. A Total
+ * row's first cell is its title and a cell with nothing in it is left off the card. A figure
+ * or a date is marked to stay on one line, its column widening for it (user rule: numbers
+ * never wrap).
+ */
+const FIGURE_OR_DATE =
+  /^(?:[\d\s.,:/%()+\-–\u00a0\u20b9$€£¥\u20c1]+|\d{1,2}[-\s][A-Za-z]{3,9}[-\s,]+\d{4}|[A-Za-z]{3,9}\.?\s\d{1,2},?\s\d{4})$/;
+
+export const labelSummaryCells = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLTableElement>(".mm-widget-table table.ceres-table")
+    .forEach((table) => {
+      const span = (cell: Element) =>
+        Math.max(1, Number(cell.getAttribute("colspan")) || 1);
+      const headings: string[][] = [];
+      table.querySelectorAll("thead tr").forEach((row) => {
+        let col = 0;
+        [...row.children].forEach((cell) => {
+          const name = cell.textContent?.trim() ?? "";
+          for (let i = 0; i < span(cell); i += 1) {
+            headings[col + i] ??= [];
+            if (name && !headings[col + i].includes(name)) {
+              headings[col + i].push(name);
+            }
+          }
+          col += span(cell);
+        });
+      });
+      table
+        .querySelectorAll("tbody tr, tfoot:not(.mm-items-corners) tr")
+        .forEach((row) => {
+          let col = 0;
+          const isTotal = row.parentElement?.tagName === "TFOOT";
+          [...row.children].forEach((cell, index) => {
+            const label =
+              span(cell) === 1 && !(isTotal && index === 0)
+                ? (headings[col] ?? []).join(" ")
+                : "";
+            if (label) cell.setAttribute("data-label", label);
+            else cell.removeAttribute("data-label");
+            const value = cell.textContent?.trim() ?? "";
+            cell.toggleAttribute(
+              "data-mm-empty",
+              !value && !cell.querySelector("img, svg")
+            );
+            cell.toggleAttribute(
+              "data-mm-figure",
+              /\d/.test(value) && FIGURE_OR_DATE.test(value)
+            );
+            col += span(cell);
+          });
+        });
+    });
+};
+
+/*
+ * Party fields stay one a line. The header's seller fields go two a line, one a line only when
+ * a name or value of theirs would wrap two across (an A5 page, a phone; user, 2026-10-31). The
+ * boxes are stacked too.
+ */
+export const stackCrampedFields = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLElement>(".mm-id-line.is-stacked")
+    .forEach((line) => line.classList.remove("is-stacked"));
+  // The details box drops a column at a time while its values do not fit (a long number on a
+  // narrow page: A5 at zoom 1.2 cut the date off and lost the last cells).
+  root
+    .querySelectorAll<HTMLElement>(".mm-details[data-mm-columns]")
+    .forEach((grid) => {
+      let columns = Number(grid.dataset.mmColumns) || 1;
+      grid.style.setProperty("--mm-detail-columns", String(columns));
+      while (columns > 1 && grid.scrollWidth > grid.clientWidth + 1) {
+        columns -= 1;
+        grid.style.setProperty("--mm-detail-columns", String(columns));
+      }
+    });
+  root.querySelectorAll<HTMLElement>(".mm-seller-fields").forEach((grid) => {
+    grid.classList.remove("is-stacked");
+    const wraps = [...grid.querySelectorAll<HTMLElement>(".mm-field > *")].some(
+      (cell) =>
+        cell.getBoundingClientRect().height >
+        (parseFloat(getComputedStyle(cell).lineHeight) || 20) * 1.5
+    );
+    if (wraps) grid.classList.add("is-stacked");
+  });
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
+  stackCrampedPairs(root);
+  // eslint-disable-next-line @typescript-eslint/no-use-before-define
+  placeScanTitle(root);
+};
+
+/*
+ * The UPI QR sits beside the bank rows, its "Scan to pay via UPI" label in the heading row
+ * above it. On a box too narrow for both it drops below the rows, and the label goes down with
+ * it, right above the code (user, 2026-11-04: the label stayed up top, away from its QR).
+ */
+export const placeScanTitle = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLElement>(".mm-bank").forEach((bank) => {
+    bank.classList.remove("is-qr-below");
+    const qr = bank.querySelector(".mm-upi-qr-box");
+    const rows = bank.querySelector(".mm-bank-rows");
+    if (!qr || !rows) return;
+    if (qr.getBoundingClientRect().top > rows.getBoundingClientRect().top + 1) {
+      bank.classList.add("is-qr-below");
+    }
+  });
+};
+
+/*
+ * Bank | Totals and Shipped From | Transport: each half widens for its numbers, which never
+ * wrap; when the two together are wider than the page (an A5 page), they stack, each the full
+ * width, rather than push the totals' figures off the page (user rule, 2026-10-20).
+ */
+export const stackCrampedPairs = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLElement>(".mm-summary-row, .mm-dispatch")
+    .forEach((row) => {
+      row.classList.remove("is-stacked");
+      if (row.scrollWidth > row.clientWidth + 1) {
+        row.classList.add("is-stacked");
+      }
+    });
+  // Additional Info | Attachments: stacked when an info name or value would break inside a word
+  // two across (A5 at zoom 1.2 broke "Sahil Tadavi" every two letters).
+  root.querySelectorAll<HTMLElement>(".mm-notes").forEach((pair) => {
+    pair.classList.remove("is-stacked");
+    const cells = [
+      ...pair.querySelectorAll<HTMLElement>(".mm-info-label, .mm-info-value"),
+    ];
+    if (cells.length === 0) return;
+    pair.classList.add("is-measuring");
+    const cramped = cells.some(
+      (cell) => cell.scrollWidth > cell.clientWidth + 1
+    );
+    pair.classList.remove("is-measuring");
+    if (cramped) pair.classList.add("is-stacked");
+  });
+};
+
+/*
+ * Print: the item columns keep their preview widths (the item column takes the rest) when the
+ * table then still fits its wrapper, the page's width; otherwise the table sizes itself to the
+ * page as before (styles.css, ".mm-items:not(.is-planned) th[style]").
+ */
+export const planPrintColumns = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLTableElement>(".mm-items").forEach((table) => {
+    table.classList.remove("is-planned");
+    if (table.matches("[data-mm-totals-split], .is-cards, .is-grid")) return;
+    const wrapper = table.parentElement;
+    if (!wrapper) return;
+    table.classList.add("is-planned");
+    if (table.offsetWidth > wrapper.clientWidth + 1) {
+      table.classList.remove("is-planned");
+    }
+  });
+};
+
+export const fitItemsToScreen = (root: ParentNode = document): void => {
+  const printing =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("print").matches;
+  root.querySelectorAll<HTMLElement>(".mm-items").forEach((table) => {
+    if (typeof ResizeObserver === "function") {
+      tableWatch ??= new ResizeObserver(refitSoon);
+      tableWatch.observe(table);
+    }
+    table.classList.remove("is-cards", "is-grid");
+    const box = table.parentElement;
+    if (printing || !box) return;
+    const width = document.documentElement.clientWidth;
+    if (width >= PAPER_WIDTH) return;
+    const phone = width <= PHONE_WIDTH;
+    if (!phone && box.scrollWidth <= box.clientWidth + 1) return;
+    table.classList.add(
+      phone || table.classList.contains("has-many-figures")
+        ? "is-cards"
+        : "is-grid"
+    );
+  });
+};
+
+/*
+ * The room the PDF service's stamped letterhead and footer take past their margins (styles.css
+ * mm-stamp-room), on the root too: the print watermark keeps between them there (user,
+ * 2026-11-03, as the Professional template). Set again when an image arrives.
+ */
+export const placeStampRoom = (root: ParentNode = document): void => {
+  const doc = root.querySelector<HTMLElement>(".mm-doc");
+  if (!doc || typeof document === "undefined") return;
+  const width = parseFloat(doc.style.getPropertyValue("--mm-stamp-width")) || 0;
+  const room = (selector: string): number => {
+    const img = doc.querySelector<HTMLImageElement>(
+      `tr.mm-stamp-room${selector} .mm-stamp-image`
+    );
+    return img && img.naturalWidth > 0
+      ? (width * img.naturalHeight) / img.naturalWidth
+      : 0;
+  };
+  const top = room(".is-top");
+  const bottom = room(".is-bottom");
+  const page = document.documentElement;
+  page.toggleAttribute("data-mm-stamp-room", top > 0 || bottom > 0);
+  page.style.setProperty("--mm-stamp-page-top", `${compactDecimal(top)}px`);
+  page.style.setProperty(
+    "--mm-stamp-page-bottom",
+    `${compactDecimal(bottom)}px`
+  );
+};
+
 export const registerModernManufacturingPrint = (): void => {
   const state = window as typeof window & { mmPrintRegistered?: boolean };
   if (state.mmPrintRegistered || typeof window.matchMedia !== "function") {
     return;
   }
   state.mmPrintRegistered = true;
-  if (new URLSearchParams(window.location.search).has("isLydiaMode")) return;
 
+  const reset = () => {
+    joinTotals();
+    resetItemsTableStretch();
+    resetFootersOnPageEdge();
+    fitItemsToScreen();
+    stackCrampedFields();
+    // The preview's own stretch back (none until afterprint after a browser print).
+    stretchItemsToSheet();
+  };
+  // The table first (its width sets its height), then the stretch, then the footer.
+  const printLayout = () => {
+    placeStampRoom();
+    fitItemsToScreen();
+    stackCrampedFields();
+    joinTotals();
+    planPrintColumns();
+    splitTotals();
+    stretchItemsTable();
+  };
+  servicePrintLayout = () => {
+    printLayout();
+    placeFootersOnPageEdge();
+  };
   window.matchMedia("print").addEventListener("change", (event) => {
-    if (event.matches) placeFootersOnPageEdge();
-    else resetFootersOnPageEdge();
+    if (!event.matches) {
+      reset();
+      return;
+    }
+    servicePrintLayout?.();
   });
-  window.addEventListener("afterprint", () => resetFootersOnPageEdge());
+  // Refrens' PDF service is already in print media when it prints (the listener above laid
+  // the page out) and its PDF call fires beforeprint too: refitting then would fit the table
+  // to a browser's 1 cm margins instead of the document's own.
+  // From beforeprint to afterprint the preview's stretch stays off (stretchItemsToSheet).
+  window.addEventListener("beforeprint", () => {
+    browserPrinting = true;
+    if (window.matchMedia("print").matches) return;
+    prepareBrowserPrint(printLayout);
+  });
+  window.addEventListener("afterprint", () => {
+    browserPrinting = false;
+    endBrowserPrint();
+    reset();
+  });
+  window.addEventListener("message", (event) => {
+    applyTemplateUpdate(event.data);
+    applyInvoiceUpdate(event.data);
+    // A live colour, font or text change moves the sheet's content: measured again.
+    if (
+      /^lydia:(template|invoice)-update$/.test(text(asRecord(event.data).type))
+    ) {
+      refitSoon();
+    }
+  });
+  // Each render into the page: the tax summary's words in the document's currency, the
+  // riyal sign drawn, the item table fitted to a phone or tablet screen, the summary tables'
+  // cells labelled for their phone cards, a party line too tight for its fields stacked, and
+  // a short document's table stretched to fill the preview's A4 sheet.
+  const output = document.getElementById("documentOutput");
+  if (output && typeof MutationObserver === "function") {
+    new MutationObserver(() => {
+      respellTaxWords(output);
+      drawRiyalSigns(output);
+      fitItemsToScreen(output);
+      labelSummaryCells(output);
+      stackCrampedFields(output);
+      stretchItemsToSheet(output);
+    }).observe(output, { childList: true });
+    drawRiyalSigns(output);
+    fitItemsToScreen(output);
+    labelSummaryCells(output);
+    stackCrampedFields(output);
+    stretchItemsToSheet(output);
+  }
+  // A window resized, an image or a font arriving, or a description drawn after the render
+  // (the Markdown viewer) changes the table's width. The whole page is watched: the renderer
+  // may add #documentOutput after this runs. Only classes change in a fit, which neither
+  // watch sees, so a fit never sets off another.
+  window.addEventListener("resize", refitSoon);
+  document.addEventListener("load", refitSoon, true);
+  // An image that fails to load (an expired or private link) prints nothing: no broken-image
+  // mark and no alt text (the seller's name beside the logo a second time). As Ecommerce.
+  document.addEventListener(
+    "error",
+    (event) => {
+      const { target } = event;
+      if (target instanceof HTMLImageElement && target.closest(".mm-doc")) {
+        target.classList.add("is-broken");
+        // A failed item image gives up its room (styles.css): lay the page out again.
+        refitSoon();
+      }
+    },
+    true
+  );
+  document.fonts?.ready.then(refitSoon);
+  // A font that arrives later (Lydia's live font change) as well.
+  document.fonts?.addEventListener?.("loadingdone", refitSoon);
+  if (typeof MutationObserver === "function") {
+    pageWatch = new MutationObserver(refitSoon);
+    pageWatch.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  }
+  // Already in print media (the PDF service): laid out for print once rendered (refitSoon).
+  refitSoon();
 };

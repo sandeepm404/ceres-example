@@ -16,7 +16,20 @@
  * document's text scale (--mm-text-scale).
  */
 
+/*
+ * Lydia's "Change Color & Font" (applied by the renderer as root variables, live too): only
+ * the colour picked there changes, and only what is blue in the design (banner, table header,
+ * box titles, grand total bar, UPI note, words label, header dividers). The page stays white,
+ * the text and boxes keep their own colours: Refrens fills the secondary colour and both
+ * backgrounds from the same pick, which turned the whole page that colour (user, 2026-11-01).
+ */
 .mm-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
   --mm-accent: var(--mm-theme, var(--primary-color, #013d7f));
   --mm-accent-200: var(--mm-theme-tint, #bddcff);
   --mm-ink: #1a2130;
@@ -30,7 +43,10 @@
   --mm-signature-ink: #1e293b;
   --mm-signature-muted: #64748b;
   --mm-on-accent: #fff;
-  --mm-font: var(--subtitle-font, "Inter", sans-serif);
+  --mm-accent-text: var(--mm-accent);
+
+  /* The script's face (Lydia's "Change Script") follows the body font, for the glyphs it lacks. */
+  --mm-font: var(--subtitle-font, "Inter", sans-serif), var(--mm-script-font, sans-serif);
 
   /*
    * Type scale (design-to-template §4a): six steps, 13 px base pinned on screen and in print,
@@ -39,14 +55,14 @@
   --mm-font-size-xs: 10px;
   --mm-font-size-s: 11px;
   --mm-font-size-base: 13px;
-  --mm-font-size-m: 14px;
+  --mm-font-size-m: 16px;
   --mm-font-size-lg: 18px;
-  --mm-font-size-xl: 20px;
-  --mm-title-font: var(--title-font, var(--mm-font));
+  --mm-font-size-xl: 20px; /* the banner title (user, 2026-10-28) */
+  --mm-title-font: var(--title-font, var(--mm-font)), var(--mm-script-font, sans-serif);
 
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 16px; /* between sections (user request) */
 
   /*
    * The host body is a flex row, so #documentOutput shrinks to its content: a width taken
@@ -71,6 +87,19 @@
   print-color-adjust: exact;
 }
 
+/* A very light pick (white, pale yellow): text on it and the titles use the ink colour. */
+.mm-doc[data-mm-light-theme] {
+  --mm-on-accent: var(--mm-ink);
+  --mm-accent-text: var(--mm-ink);
+}
+
+/* The heaviest weight is 600 (user request): text the browser makes bold by default, such as
+   <strong> in notes and the shared tables' totals, and table headings, is 600 as well. */
+.mm-doc :is(strong, b, th),
+.mm-doc .toastui-editor-contents :is(strong, b) {
+  font-weight: 600;
+}
+
 .mm-doc,
 .mm-doc *,
 .mm-doc *::before,
@@ -88,15 +117,23 @@
  * The print frame (see template.hbs) is transparent on screen: its sections lay out as the
  * document's own flex items, and the footer spacer is not drawn.
  */
+
+/* :where() keeps these as weak as the print rules that turn the frame back into a table. */
 .mm-page-frame,
-.mm-page-frame > tbody,
-.mm-page-frame > tbody > tr,
+.mm-page-frame > :where(thead, tbody),
+.mm-page-frame > :where(thead, tbody) > tr,
+.mm-page-frame-header > :where(tr) > td,
 .mm-page-frame-cell,
 .mm-page-body {
   display: contents;
 }
 
 .mm-page-frame-footer {
+  display: none;
+}
+
+/* The page margin rows of a browser's own print only (print rules below). */
+.mm-page-frame > * > tr.mm-page-margin {
   display: none;
 }
 
@@ -113,6 +150,7 @@
 .mm-num {
   white-space: nowrap;
 }
+
 
 /* ------------------------------------------------------------ letterhead */
 
@@ -143,7 +181,7 @@
   margin-left: calc(-1 * var(--mm-gutter));
 }
 
-.mm-doc:has(> .mm-letterhead.is-empty) {
+.mm-doc:has(.mm-letterhead.is-empty) {
   padding-top: var(--mm-gutter);
 }
 
@@ -168,9 +206,9 @@
 }
 
 .mm-section-title {
-  color: var(--mm-accent);
+  color: var(--mm-accent-text);
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.5385;
 }
 
@@ -181,41 +219,61 @@
  */
 .mm-section-title,
 .mm-party-label,
-.mm-copy,
 .mm-items thead th,
 .mm-hsn-table thead th,
 .mm-widget-table .ceres-table thead th,
 .mm-widget-table .ceres-table-heading,
+.mm-hsn .ceres-table-heading,
 .mm-totals .ceres-subtotal-row-grand > * {
   font-family: var(--mm-title-font);
 }
 
+/*
+ * The Saudi riyal sign, drawn (helpers.ts drawRiyalSigns): no font in the document has it yet,
+ * and the renderer's font policy blocks an embedded one. Digit height, in the text's colour.
+ */
+.mm-riyal {
+  display: inline-block;
+  width: 0.67em;
+  height: 0.75em;
+  vertical-align: -0.04em;
+  fill: currentcolor;
+}
+
 /* ------------------------------------------------------------ 1. header */
 
+/* Brand | seller details, 20 px apart (Figma header auto layout). */
 .mm-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
 }
 
 /*
- * Logo and company name side by side; when the name cannot keep a readable width beside the
- * logo (a wide logo, long seller details), it moves below the logo instead of breaking up.
+ * The logo, then the company and its details beside it, left-aligned, both from the top
+ * (user, 2026-10-20). Where there is no room beside the logo, the details go under it.
  */
 .mm-brand {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px 14px;
+  align-items: flex-start;
+  gap: 14px;
   min-width: 0;
 }
 
+/* The logo shrinks only when the brand is narrower than the logo itself. */
 .mm-logo {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
-/* The business logo: up to 120 px tall (user request), up to 240 px wide for a wide mark. */
+/* The business logo: up to 120 px tall (user request), up to 240 px wide for a wide mark. A
+   plain 240 px cap, not min(240px, 100%): sizing the box, Chrome drops a percentage cap, so a
+   wide logo's box kept the picture's own width and pushed the seller details far from it
+   (user, 2026-11-04). The box hugs the logo; the details follow 14 px after it. */
 .mm-logo .mm-logo-image {
   display: block;
   max-width: 240px;
@@ -223,9 +281,38 @@
   object-fit: contain;
 }
 
+/* A logo that failed to load (helpers.ts marks it) gives up its box: the seller block moves up
+   to the edge, as with no logo. */
+.mm-logo:has(.is-broken) {
+  display: none;
+}
+
+/* Any other image that failed to load keeps its box, so nothing moves, but shows no
+   broken-image mark or alt text. */
+.mm-doc img.is-broken {
+  visibility: hidden;
+}
+
+/*
+ * An item's or group's images that failed to load (an expired or deleted file) take no room
+ * at all: the thumbnail, each image below the name, and each original image; a gallery or
+ * an original-images row left with nothing in it goes too (user, 2026-12-02: a blank strip
+ * in the item and an empty row under it on proforma A00003, all three images 404).
+ */
+.mm-items :is(.mm-item-thumbnail, .ceres-image-link):has(> img.is-broken),
+.mm-items .ceres-image-gallery > img.is-broken,
+.mm-items img.mm-large-image.is-broken {
+  display: none;
+}
+
+.mm-items .ceres-image-gallery:not(:has(img:not(.is-broken))),
+.mm-items .mm-image-row:not(:has(img:not(.is-broken))) {
+  display: none;
+}
+
+/* The company name, first in the seller block. */
 .mm-brand-name {
-  flex: 1 1 160px;
-  min-width: min(160px, 100%);
+  max-width: 100%;
   color: var(--mm-strong);
   font-family: var(--mm-title-font);
   font-size: calc(var(--mm-font-size-lg) * var(--mm-text-scale, 1));
@@ -234,7 +321,7 @@
   overflow-wrap: break-word;
 }
 
-/* The seller block (342 px) and the document QR beside it, 12 px apart. */
+/* The document QR, alone on the right. */
 .mm-header-end {
   display: flex;
   flex: none;
@@ -244,33 +331,29 @@
 }
 
 /*
- * 342 px wide (spec), growing only as far as its widest identifier line needs (labelled
- * "Phone: …  Email: …" stays on one line); the address keeps to 342 px and wraps.
+ * The seller block beside the logo, left-aligned: it takes the room up to the QR, and goes
+ * under the logo when less than 260 px is left there.
  */
 .mm-seller {
   display: flex;
-  flex: none;
+  flex: 1 1 260px;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 8px;
-  width: max-content;
-  min-width: 342px;
-  max-width: 100%;
-  text-align: right;
+  min-width: 0;
 }
 
-/* The seller's full address, one grey paragraph (street, city, state, country). */
-
-/* The street in bold on the first line, then city, state and country in grey (user request). */
+/* The seller's address under the company name: street, city, state and country, all grey. */
 .mm-seller-address {
   max-width: 342px;
   color: var(--mm-muted);
   overflow-wrap: break-word;
 }
 
+/* The whole address in grey, the street too (user, 2026-10-20). */
 .mm-seller-street {
-  color: var(--mm-strong);
-  font-weight: 600;
+  color: var(--mm-muted);
+  font-weight: 400;
 }
 
 .mm-header-qr {
@@ -284,72 +367,82 @@
   border-radius: 8px;
 }
 
-/* GSTIN / PAN / phone / email: 12/500, 8 px between items. */
+/* GSTIN / PAN / phone / email: the value 500 in ink, its name 400 in grey, as in the details
+   box (user, 2026-10-27); 8 px between items. */
 .mm-id-line {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 8px;
-  color: var(--mm-strong);
+  color: var(--mm-ink);
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
   font-weight: 500;
 }
 
-/*
- * The seller's identifier lines: the same aligned grid as the party boxes, set from the right
- * (each column's text against its right edge, the grid flush right).
- */
-.mm-seller .mm-id-grid {
-  justify-content: end;
-  text-align: right;
-}
-
-/*
- * Lines fill from the right: a line with one field puts it in the right-hand column. A field
- * that wraps from a fuller line (VAT Number after GSTIN | PAN) stays in the left one.
- */
-.mm-seller .mm-id-grid > .mm-id-line > .mm-id:only-child {
-  grid-column: -2 / -1;
-}
-
 /* ------------------------------------------------------------ 2. banner */
 
+/* Title, copy tag and status together at the start; the subtitle at the end (its own auto
+   margin), also when it has to go under them on a narrow screen. */
 .mm-banner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 16px;
-  border-radius: 4px;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
   background: var(--mm-accent);
   color: var(--mm-on-accent);
 }
 
-/* .mm-banner .mm-banner-title outranks the h2 margin reset: the title takes the free space. */
-.mm-banner .mm-banner-title {
-  min-width: 0;
-  margin-right: auto;
-  font-family: var(--mm-title-font);
-  font-size: calc(var(--mm-font-size-m) * var(--mm-text-scale, 1));
-  line-height: 1.4286;
-  font-weight: 700;
+/* The status tag on the title bar: the shared invoice-status widget's chip, at the s step,
+   after the title (and the copy tag). */
+.mm-status {
+  flex: none;
 }
 
+.mm-status .invoice-tag {
+  margin: 0;
+  font-size: calc(var(--mm-font-size-s) * var(--mm-text-scale, 1));
+  line-height: 1.4545;
+}
+
+/* .mm-banner .mm-banner-title outranks the h2 margin reset. Title, copy tag and status tag sit
+   together at the start, 12 px apart (the banner's gap); the subtitle takes the free space. */
+
+/* The title 20 px on 24 px lines (user, 2026-10-28). */
+
+/* The title never narrows below its longest word (it ran into the subtitle on a narrow page);
+   when title and subtitle do not fit side by side, the subtitle goes to the next line. */
+.mm-banner .mm-banner-title {
+  min-width: auto;
+  margin-inline-end: 0;
+  font-family: var(--mm-title-font);
+  font-size: calc(var(--mm-font-size-xl) * var(--mm-text-scale, 1));
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+/* The subtitle keeps its place at the end of the title row and wraps in the room left there:
+   only its own long text wraps, never the title or tags (user, 2026-11-04: a long subtitle
+   dropped whole under them). Under the title only when less than 160 px is left beside it. */
 .mm-subtitle {
-  min-width: 0;
+  flex: 1 1 0;
+  min-width: min(160px, 100%);
+  margin-inline-start: auto;
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
   font-weight: 400;
   overflow-wrap: break-word;
-  text-align: right;
+  text-align: end;
 }
 
+/* The copy tag reads like the subtitle: the same body font, size and weight (user request). */
 .mm-copy {
   flex: none;
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
-  font-weight: 600;
-  opacity: 0.8;
+  font-weight: 400;
   white-space: nowrap;
 }
 
@@ -377,7 +470,7 @@
   flex-direction: column;
   gap: 4px;
   min-width: 0;
-  padding: 10px;
+  padding: 12px;
   box-shadow:
     1px 0 0 var(--mm-line),
     0 1px 0 var(--mm-line);
@@ -385,18 +478,20 @@
 
 .mm-detail .mm-value {
   color: var(--mm-ink);
-  font-weight: 600;
+  font-weight: 600; /* user, 2026-10-28 */
   overflow-wrap: break-word;
 }
 
 /* ------------------------------------------------------------ compliance (IRN / QR) */
 
 /* Shown only once there is an IRN or a QR to show — including one posted in live. */
+
+/* The IRN details start at the box's top, beside the QR (user request). */
 .mm-compliance {
   display: none;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   padding: 12px;
 }
 
@@ -406,13 +501,10 @@
   display: flex;
 }
 
+/* It fills the room beside the QR. */
 .mm-compliance-fields {
+  flex: 1 1 0;
   min-width: 0;
-}
-
-/* The IRN is long: it takes a line of its own across both columns and breaks anywhere. */
-.mm-id-grid > .mm-irn-row > .mm-id {
-  grid-column: 1 / -1;
 }
 
 .mm-irn-row:has(.mm-irn-value:empty) {
@@ -464,27 +556,54 @@
 }
 
 .mm-pair-box + .mm-pair-box {
-  border-left: 1px solid var(--mm-line);
+  border-inline-start: 1px solid var(--mm-line);
 }
 
 .mm-pair-box:only-child {
   grid-column: 1 / -1;
 }
 
+/* A text box that may split across pages (terms, notes, additional info, attachments): on
+   screen its edges and wrappers are not there (print draws them, see @media print). */
+.mm-split-edge {
+  display: none;
+}
+
+.mm-split-frame,
+.mm-split-frame > tbody,
+.mm-split-frame > tbody > tr,
+.mm-split-body,
+.mm-split-grid {
+  display: contents;
+}
+
 /* ------------------------------------------------------------ 4–5. parties, dispatch */
 
-/* Bill To | Ship To and Shipped From | Transport: padding 14, 6 px between lines. */
+/* Bill To | Ship To and Shipped From | Transport: padding 12 (user request), 6 px between lines. */
 .mm-parties > .mm-pair-box,
 .mm-dispatch > .mm-pair-box {
   gap: 6px;
-  padding: 14px;
+  padding: 12px;
 }
 
 /* Party and transport box titles (Billed To, Shipped From …) in the theme colour, like the
    other section titles. */
 .mm-party-label {
-  color: var(--mm-accent);
-  font-weight: 500;
+  color: var(--mm-accent-text);
+  font-weight: 600;
+}
+
+/* Party boxes: the title 4 px above the name; name, address and the fields 4 px apart (user,
+   2026-10-28). */
+.mm-parties > .mm-party,
+.mm-dispatch > .mm-party {
+  gap: 4px;
+}
+
+.mm-party-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .mm-party-name {
@@ -500,6 +619,11 @@
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
   overflow-wrap: break-word;
+}
+
+.mm-id-label {
+  color: var(--mm-muted);
+  font-weight: 400;
 }
 
 /*
@@ -530,6 +654,49 @@
   grid-column: 1 / -1;
 }
 
+/*
+ * Party boxes (Billed To, Shipped To, Shipped From), the header and the e-invoice box: one field
+ * a line, in order. The name column is as wide as the box's longest name, the values 16 px after
+ * it, so a short name (GSTIN, PAN) leaves no empty gap (user, 2026-10-31). Once the values reach
+ * the box edge, names and values both wrap, sharing the room.
+ */
+.mm-party-fields {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: start;
+  gap: 4px 16px; /* rows 4 px apart (user, 2026-10-28) */
+  font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
+  line-height: 1.5385;
+}
+
+.mm-field {
+  display: contents;
+}
+
+/* No min-width: 0 here: a number keeps its width and the names wrap first. */
+.mm-field > * {
+  overflow-wrap: break-word;
+}
+
+/*
+ * Name/value fields (header, parties, supply, transport, additional info, bank): the name is
+ * dark at 600, the value grey at 400 (user, 2026-11-01: reversed from grey names, bold values).
+ * The details box (label above value) keeps its own style.
+ */
+.mm-field .mm-label,
+.mm-kv-label,
+.mm-info-label {
+  color: var(--mm-ink);
+  font-weight: 600;
+}
+
+.mm-field .mm-value,
+.mm-kv-value,
+.mm-info-value {
+  color: var(--mm-muted);
+  font-weight: 400;
+}
+
 /* An email has no spaces: it breaks anywhere, and only when its column is too narrow. */
 .mm-email {
   overflow-wrap: anywhere;
@@ -539,47 +706,69 @@
 .mm-kv-row {
   display: grid;
   grid-template-columns: 100px minmax(0, 1fr);
-  column-gap: 24px;
+  column-gap: 16px; /* user, 2026-10-28 */
 }
 
-.mm-kv-label {
-  color: var(--mm-muted);
+/*
+ * Two boxes too wide together for the page (an A5 page: the bank's account number and the
+ * totals' figures, each kept on one line) stack, each the full width, rather than push the
+ * totals off the page (stackCrampedPairs; user rule, 2026-10-20: no room left, move below).
+ */
+.mm-summary-row.is-stacked,
+.mm-dispatch.is-stacked {
+  grid-template-columns: minmax(0, 1fr);
 }
+
+.mm-summary-row.is-stacked > .mm-bank {
+  border-inline-end: 0;
+  border-bottom: 1px solid var(--mm-line);
+}
+
+/* Measured with whole words only: a name or value that cannot fit a word stacks the pair. */
+.mm-notes.is-measuring :is(.mm-info-label, .mm-info-value) {
+  overflow-wrap: normal;
+}
+
+.mm-notes.is-stacked {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.mm-notes.is-stacked .mm-pair-box + .mm-pair-box,
+.mm-dispatch.is-stacked > .mm-pair-box + .mm-pair-box {
+  border-top: 1px solid var(--mm-line);
+  border-inline-start: 0;
+}
+
+/* Shipped From | Transport: a transport number (vehicle, LR, e-way bill) stays on one line, its
+   half widening for it (user rule, 2026-10-20). */
+.mm-transport .mm-kv-row {
+  grid-template-columns: 100px minmax(min-content, 1fr);
+}
+
+.mm-dispatch {
+  grid-template-columns: repeat(2, minmax(min-content, 1fr));
+}
+
+
 
 .mm-kv-value {
-  color: var(--mm-strong);
-  font-weight: 600;
   overflow-wrap: break-word;
 }
 
-.mm-transport {
-  gap: 8px;
+/* Rows 4 px apart (user, 2026-10-28); the title stays 6 px above them. */
+.mm-dispatch > .mm-transport {
+  gap: 4px;
 }
 
-/* ------------------------------------------------------------ supply row */
-
-/*
- * Country of Supply | Place of Supply above the items table: each centred in its half. A row
- * whose cells are all hidden (also when the host's live toggle hides them) takes no space.
- */
-.mm-supply-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  text-align: center;
+.mm-transport > .mm-party-label {
+  margin-bottom: 2px;
 }
 
-.mm-supply-row:not(:has(> .mm-supply-cell:not([style*="none"]))) {
-  display: none;
-}
+/* ------------------------------------------------------------ supply */
 
-.mm-supply-label {
-  color: var(--mm-muted);
-}
-
-.mm-supply-value {
-  color: var(--mm-ink);
-  font-weight: 600;
+/* Place / Country of Supply under Shipped To: cells of its field grid, after its other fields. */
+.mm-party-supply {
+  display: contents;
 }
 
 /* ------------------------------------------------------------ 6. items table */
@@ -598,6 +787,7 @@
   width: 100%;
   table-layout: auto;
   border: 1px solid var(--mm-table-outline);
+  border-top: 0; /* no grey line above the coloured header, as in print (user, 2026-10-31) */
   border-radius: 6px;
   border-collapse: separate;
   border-spacing: 0;
@@ -605,67 +795,58 @@
   line-height: 1.5385;
 }
 
+/* Every header and cell: 6 px on each side (user request). */
 .mm-items th,
 .mm-items td {
-  padding: 8px 6px;
+  padding: 6px;
   color: var(--mm-ink);
   text-align: center;
   vertical-align: middle;
 }
 
-/*
- * The row's 8 px at each end is split evenly across its first and last cells, so their text
- * sits centred like every other cell: the last column 10 px each side (6 + 14), Sr (30 + 8 px
- * wide) 8 px each side, which also leaves room for the bold "SR." (20 px at 12 px).
- */
-.mm-items tr > :first-child,
-.mm-items tr > :last-child {
-  padding-right: 10px;
-  padding-left: 10px;
-}
-
-.mm-items tr > .mm-col-serial {
-  padding-right: 8px;
-  padding-left: 8px;
-}
-
 .mm-items thead th {
   background: var(--mm-accent);
   color: var(--mm-on-accent);
-  font-weight: 700;
-  border-right: 1px solid var(--mm-accent-200);
+  font-weight: 600;
+  border-inline-end: 1px solid var(--mm-accent-200);
 
   /* Headers wrap between words and after "/" only — never mid-word. */
   overflow-wrap: normal;
   word-break: normal;
 }
 
-.mm-items thead th:first-child {
-  border-top-left-radius: 5px;
+/* The header's top corners follow the table's 6 px radius (no top border inside them). */
+.mm-items > thead > tr > th:first-child {
+  border-start-start-radius: 6px;
 }
 
-.mm-items thead th:last-child {
-  border-right: 0;
-  border-top-right-radius: 5px;
+.mm-items > thead > tr > th:last-child {
+  border-inline-end: 0;
+  border-start-end-radius: 6px;
 }
 
 .mm-items tbody td,
 .mm-items tfoot td {
   border-top: 1px solid var(--mm-line);
-  border-right: 1px solid var(--mm-cell-line);
+  border-inline-end: 1px solid var(--mm-cell-line);
 }
 
 .mm-items tbody td:last-child,
 .mm-items tfoot td:last-child {
-  border-right: 0;
+  border-inline-end: 0;
 }
 
 .mm-items > :last-child > tr:last-child > td:first-child {
-  border-bottom-left-radius: 5px;
+  border-end-start-radius: 5px;
 }
 
 .mm-items > :last-child > tr:last-child > td:last-child {
-  border-bottom-right-radius: 5px;
+  border-end-end-radius: 5px;
+}
+
+/* The page-break corners are drawn by Refrens' PDF service only (print, below). */
+.mm-items > tfoot.mm-items-corners {
+  display: none;
 }
 
 .mm-items tr.is-stripe td {
@@ -674,7 +855,7 @@
 
 /* The full-width description row reads as one band: no divider after its empty Sr cell. */
 .mm-items .mm-detail-row > td.mm-col-serial {
-  border-right: 0;
+  border-inline-end: 0;
 }
 
 /* A row with a note or images reads from the top. */
@@ -683,9 +864,15 @@
   vertical-align: top;
 }
 
+/* A stretched last row (helpers.ts: the print stretch, and the preview's A4 sheet) keeps its
+   text at the top; its cells' column rules and tint run down to the Total row. */
+.mm-items > tbody > tr[data-mm-stretched] > td {
+  vertical-align: top;
+}
+
 .mm-items th[data-col="desc"],
 .mm-items td[data-col="desc"] {
-  text-align: left;
+  text-align: start;
 }
 
 /* Holds Description at its minimum share of the table, even when the table scrolls. */
@@ -694,10 +881,10 @@
   height: 0;
 }
 
-/* Item name, amount and the Total row are bold (700); everything else 400. */
+/* Item name, amount and the Total row are bold (600); everything else 400. */
 .mm-items td[data-col="amt"],
 .mm-items tfoot td {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mm-items td.mm-col-batch {
@@ -709,20 +896,26 @@
   white-space: nowrap;
 }
 
-/* Last width fallback: figures 10% smaller. */
-.mm-items.has-small-numbers td .mm-num {
-  font-size: 0.9em;
-}
-
 .mm-items .mm-group-row td {
   background: var(--mm-title-bar);
-  font-weight: 700;
-  text-align: left;
+  text-align: start;
+}
+
+.mm-group-name {
+  display: block;
+  font-weight: 600;
+}
+
+/* A group's description and pictures under its name, spaced as an item's (user, 2026-11-01). */
+.mm-group-row .mm-item-desc,
+.mm-group-row .ceres-image-gallery {
+  margin-top: 8px;
+  font-weight: 400;
 }
 
 .mm-item-name {
   display: block;
-  font-weight: 700;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -746,12 +939,13 @@
  */
 .mm-item-detail {
   display: block;
-  text-align: left;
+  text-align: start;
 }
 
-/* 12 px between the name and codes and the item's description. */
+/* 4 px between the name and codes and the item's description, as between the name and its
+   codes (user, 2026-11-02: 12 px read as too much space). */
 .mm-items td[data-col="desc"] .mm-item-detail {
-  margin-top: 12px;
+  margin-top: 4px;
 }
 
 .mm-item-detail > * + * {
@@ -767,8 +961,17 @@
 
 /* 64 px thumbnail beside the name; the name and note wrap to its left. */
 .mm-item-thumbnail {
-  float: right;
+  float: inline-end;
   margin: 0 0 4px 4px;
+}
+
+/* A column never narrower than the thumbnail and a short word beside it: on a page of many
+   columns it fell to the thumbnail's width and the name broke inside its words ("tes / t"). */
+.mm-items td.mm-col-name:has(> .mm-item-thumbnail)::before {
+  content: "";
+  display: block;
+  width: calc(68px + 4em);
+  height: 0;
 }
 
 /* Item images are square-cornered: thumbnail, large image and the gallery below. */
@@ -821,7 +1024,10 @@
  */
 .mm-summary-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  /* Equal halves, except that a side widens to keep its numbers on one line (user rule,
+     2026-10-20: a bank value "12345678901 / 12345678901" never wraps or overlaps the totals). */
+  grid-template-columns: repeat(2, minmax(min-content, 1fr));
   align-items: stretch;
 }
 
@@ -837,7 +1043,7 @@
   gap: 8px;
   min-width: 0;
   padding: 12px;
-  border-right: 1px solid var(--mm-line);
+  border-inline-end: 1px solid var(--mm-line);
 }
 
 .mm-totals {
@@ -859,10 +1065,11 @@
   gap: 12px;
 }
 
-/* "Scan to Pay" sits centred over the 120 px QR. */
+/* "Scan to pay via UPI" over the 120 px QR, centred, on one line (user request). */
 .mm-scan-title {
   flex: none;
-  width: 120px;
+  min-width: 120px;
+  white-space: nowrap;
   text-align: center;
 }
 
@@ -888,14 +1095,60 @@
 .mm-bank-rows {
   display: grid;
   flex: 1 1 240px;
-  grid-template-columns: minmax(100px, max-content) minmax(0, 1fr);
-  gap: 6px 24px; /* rows 6 px apart (user request) */
+  grid-template-columns: minmax(100px, max-content) minmax(min-content, 1fr);
+  gap: 4px 16px; /* rows 4 px apart, 16 px to the value (user, 2026-10-28) */
   align-content: start;
   min-width: 0;
 }
 
 .mm-bank-rows > .mm-kv-row {
   display: contents;
+}
+
+/*
+ * The seller's GSTIN, PAN, phone, email… in the header: the party boxes' rows, two fields a
+ * line to save height, in order left to right (1 | 2, 3 | 4 …). Names and values keep their
+ * columns, 16 px from name to value and 24 px between the two fields (user, 2026-10-31). When
+ * a field would wrap two across (an A5 page, a phone), one a line (stackCrampedFields).
+ */
+.mm-seller-fields {
+  grid-template-columns: repeat(4, auto);
+  align-self: stretch;
+}
+
+.mm-seller-fields > .mm-field:nth-child(even) > .mm-label {
+  margin-inline-start: 8px;
+}
+
+.mm-seller-fields.is-stacked {
+  grid-template-columns: auto auto;
+}
+
+.mm-seller-fields.is-stacked > .mm-field > .mm-label {
+  margin-inline-start: 0;
+}
+
+/* The QR beside the bank rows, or under them on a narrow box. Under them it takes its "Scan to
+   pay via UPI" label with it, and the heading row's copy gives way (user, 2026-11-04;
+   helpers.ts placeScanTitle). Hidden, not removed: the heading row keeps its size. */
+.mm-upi-qr-box {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.mm-scan-below {
+  display: none;
+}
+
+.mm-bank.is-qr-below .mm-scan-below {
+  display: block;
+}
+
+.mm-bank.is-qr-below .mm-bank-head > .mm-scan-title {
+  visibility: hidden;
 }
 
 .mm-upi-qr {
@@ -907,7 +1160,7 @@
 }
 
 .mm-upi-note {
-  color: var(--mm-accent);
+  color: var(--mm-accent-text);
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
 }
@@ -944,7 +1197,7 @@
 }
 
 /*
- * Grand total: a theme bar edge to edge, 12 × 14, label 18/500 and amount 18/800. The label's
+ * Grand total: a theme bar edge to edge, 12 × 14, label 18/400 and amount 18/600. The label's
  * fill runs 1 px under the amount cell, so a scaled print or PDF shows no seam between them.
  */
 .mm-totals .ceres-subtotal-row-grand > .ceres-subtotal-label,
@@ -959,14 +1212,20 @@
   vertical-align: middle;
 }
 
+/* The label at 400 (user, 2026-11-04), the amount beside it stays bold. */
 .mm-totals .ceres-subtotal-row-grand > .ceres-subtotal-label {
-  font-weight: 500;
+  font-weight: 400;
+}
+
+/* The converted amount under the grand total: 600, not the shared widget's 700. */
+.mm-totals .ceres-subtotal-row-grand > .ceres-subtotal-value {
+  font-weight: 600;
 }
 
 .mm-totals .ceres-subtotal-row-grand [data-role="grand-total"] {
   font-size: calc(var(--mm-font-size-lg) * var(--mm-text-scale, 1));
   line-height: 1.3333;
-  font-weight: 800;
+  font-weight: 600;
 }
 
 .mm-totals .ceres-subtotal-row-due > .ceres-subtotal-label,
@@ -1002,8 +1261,7 @@
   padding-top: 8px;
 }
 
-.mm-totals
-  :is(.ceres-subtotal-table-extra, .ceres-subtotal-table-due):last-child
+.mm-totals :is(.ceres-subtotal-table-extra, .ceres-subtotal-table-due):last-child
   tr:last-child
   > * {
   padding-bottom: 8px;
@@ -1015,7 +1273,7 @@
 }
 
 .mm-words-label {
-  color: var(--mm-accent);
+  color: var(--mm-accent-text);
   font-weight: 600;
 }
 
@@ -1047,90 +1305,145 @@
 .mm-widget-table .ceres-table {
   width: 100%;
   min-width: 560px;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
 }
 
 /*
- * An equal share per column, counted from the first body row. (A fixed table layout cannot be
- * used: the tax summary's words line spans colspan="99", which it would count as 99 columns.)
+ * An equal share per column (user request), counted from the first body row, whatever the
+ * cells hold: the layout is fixed, so the first row's widths decide. A tax heading spans its
+ * Rate and Amount, two shares; the shares add up to the whole width, so the extra columns the
+ * tax summary's words line opens (colspan="99") get none.
  */
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(2):last-child)
   :is(th, td):not([colspan]) {
   width: 50%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(3):last-child)
   :is(th, td):not([colspan]) {
   width: 33.3333%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(4):last-child)
   :is(th, td):not([colspan]) {
   width: 25%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(5):last-child)
   :is(th, td):not([colspan]) {
   width: 20%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(6):last-child)
   :is(th, td):not([colspan]) {
   width: 16.6667%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(7):last-child)
   :is(th, td):not([colspan]) {
   width: 14.2857%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(8):last-child)
   :is(th, td):not([colspan]) {
   width: 12.5%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(9):last-child)
   :is(th, td):not([colspan]) {
   width: 11.1111%;
 }
 
-.mm-widget-table
+.mm-widget-table:not([data-ceres-batch-summary])
   .ceres-table:has(tbody tr:first-child > :nth-child(10):last-child)
   :is(th, td):not([colspan]) {
   width: 10%;
 }
 
-/* Every column but the first is centred; cells 6 × 8 px, the same at the row ends (user request). */
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(3):last-child)
+  [colspan="2"] {
+  width: 66.6667%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(4):last-child)
+  [colspan="2"] {
+  width: 50%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(5):last-child)
+  [colspan="2"] {
+  width: 40%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(6):last-child)
+  [colspan="2"] {
+  width: 33.3333%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(7):last-child)
+  [colspan="2"] {
+  width: 28.5714%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(8):last-child)
+  [colspan="2"] {
+  width: 25%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(9):last-child)
+  [colspan="2"] {
+  width: 22.2222%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])
+  .ceres-table:has(tbody tr:first-child > :nth-child(10):last-child)
+  [colspan="2"] {
+  width: 20%;
+}
+
+/*
+ * Every column but the first is centred; cells 6 px on every side, as in the items table.
+ * The columns are equal, so a long entry wraps in its own cell: between words, and anywhere
+ * only when one word (an email, a long code) is wider than the column.
+ */
 .mm-widget-table .ceres-table th,
 .mm-widget-table .ceres-table td {
-  padding: 6px 8px;
+  padding: 6px;
   border: 0;
   border-bottom: 1px solid var(--mm-line);
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
   text-align: center;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .mm-widget-table .ceres-table th + th,
 .mm-widget-table .ceres-table td + td {
-  border-left: 1px solid var(--mm-line);
+  border-inline-start: 1px solid var(--mm-line);
 }
 
 .mm-widget-table .ceres-table thead th {
   background: var(--mm-title-bar);
-  color: var(--mm-accent);
-  font-weight: 700;
+  color: var(--mm-accent-text);
+  font-weight: 600;
 }
 
 /*
@@ -1146,7 +1459,7 @@
 }
 
 .mm-widget-table .ceres-table tfoot td {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* The box draws the outer edge, so the last row closes without a rule of its own. */
@@ -1157,8 +1470,250 @@
 .mm-widget-table .ceres-table th:first-child,
 .mm-widget-table .ceres-table td:first-child,
 .mm-widget-table .ceres-table-words {
-  text-align: left;
+  text-align: start;
   white-space: normal;
+}
+
+/* A figure or a date (labelSummaryCells) stays on one line; its column widens for it (user rule,
+   2026-10-20: "Sep 15, 2026" and "26-Dec-2025" broke over lines at tablet width). */
+.mm-widget-table .ceres-table td[data-mm-figure] {
+  white-space: nowrap;
+}
+
+/* The tax summary's Total column reads from the right, heading included (user request). */
+
+/*
+ * The tax summary's Tax Rate column as narrow as the HSN summary's HSN column above it (user,
+ * 2026-10-20: one share of the HSN summary's equal columns); each tax's Rate and Amount and the
+ * Total share the rest equally. The layout is fixed, so the first heading row's widths decide.
+ */
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(3):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 25%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(3):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 75%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(3):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 37.5%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(4):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 20%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(4):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 53.3333%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(4):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 26.6667%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(5):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 16.6667%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(5):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 41.6667%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(5):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 20.8333%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(6):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 14.2857%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(6):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 34.2857%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(6):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 17.1429%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(7):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 12.5%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(7):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 29.1667%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(7):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 14.5833%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(8):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 11.1111%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(8):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 25.3968%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(8):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 12.6984%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(9):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 10%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(9):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 22.5%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(9):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 11.25%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(10):last-child)
+  thead
+  tr:first-child
+  > :first-child {
+  width: 9.0909%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(10):last-child)
+  thead
+  tr:first-child
+  > [colspan="2"] {
+  width: 20.202%;
+}
+
+.mm-widget-table:not([data-ceres-batch-summary])[data-ceres-tax-summary]
+  .ceres-table:has(tbody tr:first-child > :nth-child(10):last-child)
+  thead
+  tr:first-child
+  > :not(:first-child, [colspan]) {
+  width: 10.101%;
+}
+
+/*
+ * The Batch Summary keeps columns sized by their content (user request): a long item name
+ * takes the room it needs and wraps between words; a short column (Qty) stays narrow.
+ */
+[data-ceres-batch-summary] .ceres-table {
+  table-layout: auto;
+}
+
+[data-ceres-batch-summary] .ceres-table th,
+[data-ceres-batch-summary] .ceres-table td {
+  overflow-wrap: break-word;
+}
+
+/*
+ * The Payments table keeps its earlier layout (user request): columns sized by their content
+ * around the equal shares, each entry on one line.
+ */
+[data-ceres-payment-table] .ceres-table {
+  table-layout: auto;
+}
+
+[data-ceres-payment-table] .ceres-table th,
+[data-ceres-payment-table] .ceres-table td {
+  overflow-wrap: normal;
+}
+
+/*
+ * Its words (headings, the mode, the account) wrap between them only when the entries need
+ * the room (a tablet, an A5 page: "Transaction Charge" was cut at the page edge), so the table
+ * never runs out of its box; its dates and amounts never wrap (td[data-mm-figure]).
+ */
+
+[data-ceres-tax-summary] .ceres-table thead tr:first-child > :last-child,
+[data-ceres-tax-summary] .ceres-table :is(tbody, tfoot) tr > :last-child:not([colspan]) {
+  text-align: end;
 }
 
 .mm-widget-table .ceres-table .ceres-table-words {
@@ -1166,14 +1721,15 @@
   font-weight: 400;
 }
 
-.mm-widget-table .ceres-table-heading {
+.mm-widget-table .ceres-table-heading,
+.mm-hsn .ceres-table-heading {
   margin: 0;
-  padding: 6px 8px;
+  padding: 6px;
   border-bottom: 1px solid var(--mm-line);
-  color: var(--mm-accent);
+  color: var(--mm-accent-text);
   font-size: calc(var(--mm-font-size-base) * var(--mm-text-scale, 1));
   line-height: 1.5385;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ------------------------------------------------------------ 8–10. terms, notes, info */
@@ -1204,14 +1760,14 @@
 }
 
 /*
- * Running text reads looser than labels and figures (user request): terms, attachments, notes
- * and item descriptions take 22 px lines at 13 px (1.6923), and their points sit 4 px apart.
+ * Running text (terms, attachments, notes, item descriptions) takes the template's own line
+ * height, 20 px at 13 px (user, 2026-11-02: 22 px lines read too loose); points sit 4 px apart.
  */
 .mm-terms,
 .mm-attachments,
 .mm-note-body,
 .mm-item-desc {
-  line-height: 1.6923;
+  line-height: 1.5385;
 }
 
 .mm-terms > li + li,
@@ -1257,14 +1813,10 @@
 
 .mm-info-label {
   min-width: 100px;
-  color: var(--mm-muted);
-  font-weight: 400;
   overflow-wrap: break-word;
 }
 
 .mm-info-value {
-  color: var(--mm-strong);
-  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -1317,14 +1869,18 @@
 .mm-doc .mm-note-body .toastui-editor-contents th {
   border-color: var(--mm-line);
   background: var(--mm-title-bar);
-  color: var(--mm-accent);
-  font-weight: 700;
+  color: var(--mm-accent-text);
+  font-weight: 600;
 }
 
-/* Its headings and cells read from the left (user request), not centred. */
+/*
+ * Its headings and cells read from the left (user request), not centred. A word longer than its
+ * cell breaks there, so the text never pushes the item table past the page (2026-11-01).
+ */
 .mm-doc .mm-item-desc .toastui-editor-contents :is(th, td),
 .mm-doc .mm-note-body .toastui-editor-contents :is(th, td) {
-  text-align: left;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 /* Bullets and list numbers in the text's own colour (user request), not the viewer's grey. */
@@ -1340,7 +1896,7 @@
 
 .mm-doc .mm-item-desc .toastui-editor-contents :is(ul, ol),
 .mm-doc .mm-note-body .toastui-editor-contents :is(ul, ol) {
-  padding-left: 16px;
+  padding-inline-start: 16px;
 }
 
 /* ------------------------------------------------------------ 13. HSN summary */
@@ -1358,7 +1914,7 @@
 /* Every column but the first (HSN/SAC) is centred. */
 .mm-hsn-table th,
 .mm-hsn-table td {
-  padding: 6px 8px;
+  padding: 6px;
   border-bottom: 1px solid var(--mm-line);
   color: var(--mm-ink);
   text-align: center;
@@ -1366,17 +1922,29 @@
 
 .mm-hsn-table th + th,
 .mm-hsn-table td + td {
-  border-left: 1px solid var(--mm-line);
+  border-inline-start: 1px solid var(--mm-line);
+}
+
+/* Each tax's Rate | Amount under its name (refrens.com): the second header row's first cell
+   starts after the two-row HSN and Taxable Value headings, so it draws its own rule. */
+.mm-hsn-table thead tr + tr th {
+  border-inline-start: 1px solid var(--mm-line);
 }
 
 .mm-hsn-table thead th {
   background: var(--mm-title-bar);
-  color: var(--mm-accent);
-  font-weight: 700;
+  color: var(--mm-accent-text);
+  font-weight: 600;
 }
 
 .mm-hsn-table .is-text {
-  text-align: left;
+  text-align: start;
+}
+
+/* The Total column reads from the right, heading included (user request). */
+.mm-hsn-table thead tr:first-child > :last-child,
+.mm-hsn-table :is(tbody, tfoot) tr > :last-child:not([colspan]) {
+  text-align: end;
 }
 
 .mm-hsn-table tbody tr:nth-child(even) td {
@@ -1384,7 +1952,7 @@
 }
 
 .mm-hsn-table tfoot td {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* The tax in words: one muted line across the table, closing it. */
@@ -1392,16 +1960,25 @@
   border-bottom: 0;
   color: var(--mm-muted);
   font-weight: 400;
-  text-align: left;
+  text-align: start;
+}
+
+/* Hide totals / hide total in words, at render or live from Lydia (data-ceres-total-in-words). */
+.mm-words:is(.is-hidden-by-totals, .is-hidden-by-words-setting) {
+  display: none;
+}
+
+/* Every row hidden (hide totals): no empty totals box either. */
+.mm-totals:not(:has(.ceres-subtotal-row:not(.is-hidden-by-totals, .is-hidden-by-taxes), .mm-words:not(.is-hidden-by-totals, .is-hidden-by-words-setting))) {
+  display: none;
 }
 
 /* ------------------------------------------------------------ 14. signature */
 
-/* 32 px below the last section (16 px section gap + 16 px), right-aligned, in the flow. */
+/* The usual 16 px section gap above it (user request: one spacing scale), right-aligned. */
 .mm-signature-section {
   display: flex;
   justify-content: flex-end;
-  margin-top: 16px;
 }
 
 /*
@@ -1416,7 +1993,7 @@
   width: max-content;
   min-width: min(240px, 100%);
   max-width: 100%;
-  text-align: right;
+  text-align: end;
 }
 
 .mm-signature-mark {
@@ -1426,10 +2003,17 @@
   margin-bottom: 8px;
 }
 
-.mm-signature-image {
+/* As refrens.com's own Professional template signs (user, 2026-11-03): up to 110 px tall and
+   220 px wide in proportion; a wide signature no longer shrinks into a 100 px square. A square
+   one prints 110 × 110, a wide one 220 px across. Under .mm-signature: the image widget's own
+   .ceres-image { max-width: 100% } loads after this sheet and undid the 220 px cap (user,
+   2026-11-04: a wide signature printed twice that, across half the page). */
+.mm-signature .mm-signature-image {
   display: block;
-  width: 100px;
-  height: 100px;
+  width: auto;
+  max-width: min(220px, 100%);
+  height: auto;
+  max-height: 110px;
   object-fit: contain;
 }
 
@@ -1441,7 +2025,7 @@
 }
 
 .mm-signature-banner {
-  color: var(--mm-accent);
+  color: var(--mm-accent-text);
   font-weight: 600;
 }
 
@@ -1451,14 +2035,15 @@
   border-top: 1px solid var(--mm-line);
 }
 
-/* Company 12/700 #1e293b, designation 12/400 #64748b, 2 px apart. */
+/* "For <company>" heads the block, the signature 8 px under it; the designation sits under
+   the line (user, 2026-12-02). Company #1e293b 600, designation #64748b 400. */
 .mm-signature-for {
+  margin-bottom: 8px;
   color: var(--mm-signature-ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mm-signature-label {
-  margin-top: 2px;
   color: var(--mm-signature-muted);
 }
 
@@ -1468,6 +2053,32 @@
 .mm-contact {
   color: var(--mm-ink);
   text-align: center;
+}
+
+/* ------------------------------------------------------------ right to left */
+
+/*
+ * Lydia's "Change Script" with right-to-left on (dir="rtl" on the page): the layout mirrors
+ * through the logical properties above. Figures, dates, codes, emails and phone numbers keep
+ * their left-to-right order ("15-Sep-2026", not "Sep-2026-15"). Field labels take the
+ * direction of their own text, so an English label keeps its full stop at its end ("Invoice
+ * No.") and an Arabic one reads right to left; both sit on the right, the start of the line.
+ */
+.mm-doc[dir="rtl"] :is(.mm-num, .mm-email) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.mm-doc[dir="rtl"] :is(.mm-detail > .mm-value, .mm-detail > .mm-label, .mm-field > .mm-value, .mm-field > .mm-label, .mm-kv-label, .mm-kv-value, .mm-info-label, .mm-info-value) {
+  text-align: right;
+}
+
+/*
+ * "PAN: AAVFV1234H" reads as one line in the direction of its own label, as do the labels and
+ * the centred Sr. heading ("Sr.", not ".Sr").
+ */
+.mm-doc[dir="rtl"] :is(.mm-detail > .mm-label, .mm-field > .mm-label, .mm-kv-label, .mm-info-label, .mm-id, .mm-items th.mm-col-serial) {
+  unicode-bidi: plaintext;
 }
 
 /* ------------------------------------------------------------ narrow previews */
@@ -1491,16 +2102,11 @@
     align-items: flex-start;
     width: auto;
     min-width: 0;
-    text-align: left;
+    text-align: start;
   }
-
 
   .mm-details {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .mm-seller .mm-id-grid {
-    text-align: left;
   }
 
   /* Too narrow for aligned columns: each line wraps on its own. */
@@ -1516,24 +2122,23 @@
   }
 
   .mm-pair,
-  .mm-summary-row,
-  .mm-supply-row {
+  .mm-summary-row {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  /* Stacked, the two boxes of a pair still match in height (spec K2). */
+  /* Stacked, each box of a pair hugs its own content (user request; spec K2 matched them). */
   .mm-pair {
-    grid-auto-rows: 1fr;
+    grid-auto-rows: auto;
   }
 
   .mm-pair-box + .mm-pair-box {
     border-top: 1px solid var(--mm-line);
-    border-left: 0;
+    border-inline-start: 0;
   }
 
   /* Bank above totals, in the same box. */
   .mm-bank {
-    border-right: 0;
+    border-inline-end: 0;
     border-bottom: 1px solid var(--mm-line);
   }
 
@@ -1543,10 +2148,11 @@
 }
 
 /*
- * Phone previews: five columns of unbroken figures cannot fit, and nothing outside the items
- * table may scroll (spec K6), so each HSN row becomes a small card of label / value lines.
+ * Narrow previews: up to nine columns of unbroken figures (each tax's Rate and Amount) cannot
+ * fit, and nothing outside the items table may scroll (spec K6), so each HSN row becomes a
+ * small card of label / value lines.
  */
-@media screen and (width <= 480px) {
+@media screen and (width <= 640px) {
   .mm-hsn-table thead {
     display: none;
   }
@@ -1581,14 +2187,14 @@
     padding: 2px 0;
     border: 0;
     background: none;
-    text-align: right;
+    text-align: end;
   }
 
   .mm-hsn-table td[data-label]::before {
     color: var(--mm-muted);
     font-weight: 400;
     content: attr(data-label);
-    text-align: left;
+    text-align: start;
   }
 
   .mm-hsn-table tbody tr:nth-child(even) {
@@ -1597,7 +2203,73 @@
 
   .mm-hsn-table .mm-hsn-words td {
     display: block;
-    text-align: left;
+    text-align: start;
+  }
+
+  /* The Total row's empty Rate cells: nothing to read on a card. */
+  .mm-hsn-table td.mm-hsn-rate {
+    display: none;
+  }
+
+  /*
+   * Tax Summary, Batch Summary and Payments the same way (user, 2026-10-20): a card per row,
+   * each value beside its column's heading (labelSummaryCells), the Total row titled by its
+   * first cell, empty cells left off.
+   */
+  .mm-doc .mm-widget-table .ceres-table thead {
+    display: none;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table,
+  .mm-doc .mm-widget-table .ceres-table tbody,
+  .mm-doc .mm-widget-table .ceres-table tfoot,
+  .mm-doc .mm-widget-table .ceres-table tr {
+    display: block;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table tr {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--mm-line);
+  }
+
+  .mm-doc .mm-widget-table .ceres-table > :last-child > tr:last-child {
+    border-bottom: 0;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table td,
+  .mm-doc .mm-widget-table .ceres-table td + td,
+  .mm-doc .mm-widget-table .ceres-table td:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100% !important; /* over the equal column shares, whose :has() outranks this */
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    text-align: end;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table td[data-label]::before {
+    flex: 0 1 auto;
+    max-width: 50%;
+    color: var(--mm-muted);
+    font-weight: 400;
+    content: attr(data-label);
+    text-align: start;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table td:not([data-label]),
+  .mm-doc .mm-widget-table .ceres-table .ceres-table-words {
+    display: block;
+    text-align: start;
+  }
+
+  .mm-doc .mm-widget-table .ceres-table td[data-mm-empty] {
+    display: none;
   }
 }
 
@@ -1611,48 +2283,44 @@
  */
 @media print {
   .mm-doc {
-    /* Density comes from the steps above base only; base and the small steps stay. */
-    --mm-font-size-xs: 10px;
-    --mm-font-size-s: 11px;
-    --mm-font-size-base: 13px;
-    --mm-font-size-m: 14px;
-    --mm-font-size-lg: 16px;
-    --mm-font-size-xl: 18px;
+    /* Every text size prints as on screen, headings too (user, 2026-10-21: print 1:1). */
 
     /* The paper's margins give the space on paper: no gutter of the page's own. */
     --mm-gutter: 0px;
 
     width: 100%;
-    max-width: none;
-    margin: 0;
+
+    /* Never wider than the paper's printable width (helpers.ts printWidth): Refrens' PDF
+       service lays the page out in a window wider than the paper before it prints, and the
+       table fitted there was clipped on the page (user report). */
+    max-width: var(--mm-print-width, none);
+
+    /* Centred: a browser's own print keeps 1 cm margins, so a document set to wider ones
+       (xMargins 2) sits in the middle of the page rather than against its left edge. */
+    margin: 0 auto;
   }
 
   /*
-   * The planner's column widths are for the 1000 px screen canvas: on paper the table sizes
-   * itself to the page, never wider than its content needs.
+   * On paper the columns keep the preview's widths, the item column taking the rest, as long
+   * as they fit the page (helpers.ts planPrintColumns marks the table is-planned; user,
+   * 2026-11-04: the PDF spread the spare width over every column, a wide Sr. column under
+   * short item names, unlike the preview). A table too wide for the page sizes itself to it.
    */
-  .mm-doc .mm-items th[style] {
+  .mm-doc .mm-items:not(.is-planned) th[style] {
     width: auto !important;
   }
 
-  .mm-desc-min {
+  /* With the preview's widths the item column keeps the preview's floor too (the hidden
+     spacer in its heading): without it, many columns squeezed it to a word's width and the
+     names broke mid-word, each item a third of a page (user, 2026-11-04). */
+  .mm-items:not(.is-planned) .mm-desc-min {
     display: none;
   }
 
-  /*
-   * A table whose columns cannot fit the page at 13 px (helpers.ts decides it from the
-   * planner's minimum widths and the paper format) prints compact, as Solvin does: the small
-   * step (11 px) and 4 px side padding, row ends included.
-   */
-  .mm-items.is-print-compact {
-    font-size: calc(var(--mm-font-size-s) * var(--mm-text-scale, 1));
-    line-height: 1.4545;
-  }
-
-  .mm-items.is-print-compact :is(th, td) {
-    padding-right: 4px;
-    padding-left: 4px;
-    font-size: inherit;
+  /* The summary tables (HSN, Tax, Batch, Payments) take the page's width, not their 560 px
+     screen minimum; their text stays at the document's size (never scaled to fit). */
+  .mm-widget-table .ceres-table {
+    min-width: 0;
   }
 
   /* clip is not a scroll container, so a preview scroll offset cannot shift the printout. */
@@ -1679,6 +2347,42 @@
     break-inside: avoid;
   }
 
+  /* A group heading (and its pictures) never ends a page: it moves on with its first item. */
+  .mm-items :is(.mm-group-row, .mm-group-image-row) {
+    break-after: avoid;
+  }
+
+  /* Each line item prints whole: its description and image rows move to the next page with
+     it (user rule, 2026-10-19). */
+  .mm-items .mm-detail-row,
+  .mm-items .mm-image-row {
+    break-before: avoid;
+  }
+
+  /* An item's original images never taller than 55 % of a page, in proportion, so an item
+     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  .mm-large-image {
+    max-height: var(--mm-photo-cap, 600px); /* 55 % of the paper (helpers photoCap), never vh */
+    object-fit: contain;
+
+    /* Capped by height, it starts at the row's start, not its middle (user, 2026-12-02). */
+    object-position: left top;
+  }
+
+  .mm-doc[dir="rtl"] .mm-large-image {
+    object-position: right top;
+  }
+
+  /* A table in a description or note breaks between its rows, its headings repeated at the top
+     of every page it spans (user, 2026-10-19). */
+  .mm-doc :is(.mm-item-desc, .mm-note-body) .toastui-editor-contents thead {
+    display: table-header-group;
+  }
+
+  .mm-doc :is(.mm-item-desc, .mm-note-body) .toastui-editor-contents tr {
+    break-inside: avoid;
+  }
+
   /*
    * A table split across pages would draw its outline down to the foot of the page. The
    * cells draw it instead, and every row closes with its own bottom rule, so each page's
@@ -1690,12 +2394,12 @@
 
   .mm-items tr > th:first-child,
   .mm-items tr > td:first-child {
-    border-left: 1px solid var(--mm-table-outline);
+    border-inline-start: 1px solid var(--mm-table-outline);
   }
 
   .mm-items tr > th:last-child,
   .mm-items tr > td:last-child {
-    border-right: 1px solid var(--mm-table-outline);
+    border-inline-end: 1px solid var(--mm-table-outline);
   }
 
   .mm-items tbody td,
@@ -1708,6 +2412,166 @@
     border-bottom-color: var(--mm-table-outline);
   }
 
+  /*
+   * Every page's piece of the table closes with rounded corners (user rules: 2026-10-20 a piece
+   * closes at the page's foot; 2026-11-02 "at the end curves hone chahiye", a rule alone at the
+   * foot under a short table). A browser's own print draws the outline on the items' wrapper,
+   * repeated on each page's piece (box-decoration-break: clone), sides, foot and rounded
+   * corners, so a row cut by the break closes too; the cells then draw no outline of their own.
+   * Refrens' PDF service (Chrome 122) repeats no block border: there the cells draw it, the
+   * row that ends a page (helpers.ts itemsFillRules) and the table's last row with rounded
+   * bottom corners.
+   */
+  .mm-doc.is-browser-print .mm-items-scroll {
+    border: 1px solid var(--mm-table-outline);
+    border-top: 0;
+    border-radius: 6px;
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .mm-doc.is-browser-print .mm-items tr > :is(th, td):first-child {
+    border-inline-start: 0;
+  }
+
+  .mm-doc.is-browser-print .mm-items tr > :is(th, td):last-child {
+    border-inline-end: 0;
+  }
+
+  .mm-doc.is-browser-print
+    .mm-items-scroll
+    > .mm-items:last-child
+    > :last-child
+    > tr:last-child
+    > td {
+    border-bottom-color: transparent;
+  }
+
+  /*
+   * Corners at a page break in Refrens' PDF service, as the Professional template draws them
+   * (user, 2026-11-04: a tall item cut by the break left the table open at the page's foot).
+   * Chrome 122 repeats no block border, but it repeats a table's footer on every page: an
+   * empty footer row draws the closing rule under the page's last row, cut or whole, and its
+   * end cells draw the rounded corners over the rows' square ones, the curve in the rule's
+   * colour and the paper outside it. Shapes, not a gradient: a PDF stores a gradient as a
+   * small picture that a zoomed viewer shows with square edges.
+   */
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners {
+    display: table-footer-group;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: 0 -0.5px 0 0.5px var(--mm-table-outline);
+    line-height: 0;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td:is(:first-child, :last-child) {
+    position: relative;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td:first-child::before,
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td:last-child::after {
+    position: absolute;
+
+    /* Above the rows: the footer comes first in the table, so positioned cells after it in the
+       rows would paint over a piece with no z-index of its own. */
+    z-index: 1;
+    bottom: 0;
+    box-sizing: border-box;
+    width: 6px;
+    height: 8px; /* its side line starts above the curve, over the table's own */
+    border: 0 solid var(--mm-table-outline);
+    border-bottom-width: 1px;
+    background: none;
+    box-shadow: 0 0 0 6px #fff;
+    content: "";
+    pointer-events: none;
+  }
+
+  /* The paper reaches 2 px past the table's box, over the side and closing rules' soft edges there
+     (a faint square tick showed outside the curve), and no further (a mark past a cropped
+     table's edge made the PDF service shrink the page, Professional 2026-11-01); 2 px off the
+     top, where a white tick showed on the side line. */
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td:first-child::before,
+  body[class~="isDibella"] .mm-doc[dir="rtl"] .mm-items > .mm-items-corners td:last-child::after {
+    right: auto;
+    left: 0;
+    border-right-width: 0;
+    border-left-width: 1px;
+    border-radius: 0 0 0 6px;
+    clip-path: inset(2px 0 -2px -2px);
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items > .mm-items-corners td:last-child::after,
+  body[class~="isDibella"] .mm-doc[dir="rtl"] .mm-items > .mm-items-corners td:first-child::before {
+    right: 0;
+    left: auto;
+    border-right-width: 1px;
+    border-left-width: 0;
+    border-radius: 0 0 6px;
+    clip-path: inset(2px -2px -2px 0);
+  }
+
+  /* A table cut off at the wrapper's edge draws no corner at its cut end (helpers.ts
+     splitTotals marks it is-cropped): off the paper, such a mark made the PDF service shrink
+     the whole page (2026-11-04). */
+  body[class~="isDibella"] .mm-doc .mm-items.is-cropped > .mm-items-corners td:last-child::after,
+  body[class~="isDibella"] .mm-doc:not([dir="rtl"]) .mm-items[data-mm-totals-split].is-cropped::after,
+  body[class~="isDibella"] .mm-doc[dir="rtl"] .mm-items[data-mm-totals-split].is-cropped::before {
+    content: none;
+  }
+
+  /* The totals follow on the last page: two pieces hung from their top corners cover the
+     curves above, in the last row's ground with the table's side rule (helpers.ts
+     splitTotals), down to the rule the two tables share. */
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split] {
+    position: relative;
+
+    /* Over the corner pieces (z-index 1) where the two tables meet: the curve's paper reached
+       into the totals' own top rule and side, a notch at the joint. */
+    z-index: 1;
+  }
+
+  /* Two rules up, as in the Professional template: their white ground covers the item table's
+     last rule and the corner row's (laid a hair apart, the two printed as one darker line, and
+     lighter where the corner covered them), and their own top rule is the one line drawn. */
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split] {
+    margin-top: -2px;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split]::before,
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split]::after {
+    position: absolute;
+    z-index: 1;
+    top: -8px;
+    box-sizing: border-box;
+    width: 8px;
+
+    /* Down over the totals' own top rule, drawn again as its bottom border: ending where the rule
+       starts, the piece took a hair off it at the corner (a thinner line there). */
+    height: 9px;
+    border: 0 solid var(--mm-table-outline);
+    border-bottom-width: 1px;
+    background: var(--mm-joint-bg, #fff);
+    content: "";
+    pointer-events: none;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split]::before {
+    left: 0;
+    border-left-width: 1px;
+  }
+
+  body[class~="isDibella"] .mm-doc .mm-items[data-mm-totals-split]::after {
+    right: 0;
+    border-right-width: 1px;
+  }
+
   /* Boxes and short sections never split across pages; a heading stays with its content. */
   .mm-header,
   .mm-banner,
@@ -1715,17 +2579,162 @@
   .mm-box,
   .mm-pair,
   .mm-summary-row,
-  /* The footer moves to a page whole (helpers.ts sets it on the last page's bottom edge). */
   .mm-doc > .mm-letterhead-footer {
+    /* Boxes move to a page whole; so does the footer (helpers.ts sets it on the edge). */
     break-inside: avoid;
+  }
+
+  /* The status tag prints only when the document asks for it (showStatusTagInPrint). */
+  .mm-status.no-print {
+    display: none;
   }
 
   .mm-signature-section {
     break-inside: avoid;
   }
 
-  .mm-section-title {
+  /*
+   * Terms, notes, additional info and attachments break line by line, as in the E-commerce
+   * template (user, 2026-11-02: a box moved whole left most of a page empty). Each page's piece
+   * of the box closes with its own rounded edge (user rule: a split box closes at the page
+   * foot; Chrome 122 cannot clone a block's border): the box prints as a one-column table
+   * whose header and footer rows are the box's top and bottom edges, repeated on every page
+   * it spans, and whose one cell draws the sides around the content.
+   */
+  .mm-pair.mm-split,
+  .mm-box.mm-split {
+    display: block;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    break-inside: auto;
+  }
+
+  /* A real table: Chrome 122 repeats a <thead>/<tfoot> on every page, not a CSS table's. */
+  .mm-split-frame {
+    display: table;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    table-layout: fixed;
+  }
+
+  .mm-split-frame > tbody {
+    display: table-row-group;
+  }
+
+  .mm-split-frame > * > tr {
+    display: table-row;
+  }
+
+  .mm-split-frame > .mm-split-edge.is-top {
+    display: table-header-group;
+  }
+
+  .mm-split-frame > .mm-split-edge.is-bottom {
+    display: table-footer-group;
+  }
+
+  .mm-split-cap {
+    display: table-cell;
+    height: 6px;
+    padding: 0;
+    border: 1px solid var(--mm-line);
+  }
+
+  .mm-split-edge.is-top .mm-split-cap {
+    border-bottom: 0;
+    border-radius: 6px 6px 0 0;
+  }
+
+  .mm-split-edge.is-bottom .mm-split-cap {
+    border-top: 0;
+    border-radius: 0 0 6px 6px;
+  }
+
+  /*
+   * 2 px of nothing under the closing edge. At a page foot Chrome sets the repeated edge up to
+   * a pixel past the page's printable area (its height is not a whole pixel: A00004 on staging,
+   * area ends 773.43 pt, edge drawn 773.25-774 pt), and the PDF cut the line to a faint sliver
+   * with fading corners (user, 2026-12-02: "even and consistent border, not cropped"). The
+   * frame gives the 2 px back below, so the gap after the box is unchanged.
+   */
+  .mm-split-gap {
+    display: table-cell;
+    height: 2px;
+    padding: 0;
+    border: 0;
+  }
+
+  .mm-split-frame {
+    margin-bottom: -2px;
+  }
+
+  /* Two boxes side by side: the line between them runs through the edges too, from the top
+     border to the bottom one on every page (user, 2026-11-02: it stopped short of both). It
+     lies on the second box's own line, at the middle of the frame. */
+
+  /* The body cell draws it too, not the second box's border: at a page break the box's text
+     ends above the page's bottom edge, and the line stopped with it, a gap above the edge
+     (user, 2026-11-02). The cell runs to the edge on every page. */
+  .mm-pair.mm-split:not(.is-stacked):has(.mm-pair-box + .mm-pair-box)
+    :is(.mm-split-cap, .mm-split-body) {
+    background: linear-gradient(var(--mm-line), var(--mm-line)) no-repeat
+      calc(50% + 0.5px) 0 / 1px 100%;
+  }
+
+  .mm-pair.mm-split .mm-split-grid > .mm-pair-box + .mm-pair-box {
+    border-inline-start-color: transparent;
+  }
+
+  .mm-split-body {
+    display: table-cell;
+    padding: 0;
+    border-inline: 1px solid var(--mm-line);
+    vertical-align: top;
+  }
+
+  /* The edges stand in for the box's border and 5 px of its padding: the text sits where it
+     does on screen, and the line between two boxes runs down to the bottom edge. */
+  .mm-split-grid {
+    margin-top: -5px;
+  }
+
+  .mm-split .mm-pair-box {
+    padding-bottom: 7px;
+  }
+
+  .mm-pair.mm-split .mm-split-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+
+  .mm-notes.is-stacked .mm-split-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mm-box.mm-split .mm-split-grid {
+    display: flex;
+    flex-direction: column;
+    padding: 12px 12px 7px;
+  }
+
+  /* A point, an info line or a file name is never cut across two pages. */
+  .mm-split :is(.mm-terms > li, .mm-attachments > li, .mm-info-row) {
+    break-inside: avoid;
+  }
+
+  .mm-section-title,
+  .mm-widget-box .ceres-table-heading {
     break-after: avoid-page;
+  }
+
+  /* A summary table box (tax summary, payments, batches) moves to a page whole, so its heading
+     never sits alone in an empty box at a page foot (A00052-E, 2026-11-01). */
+  .mm-widget-box {
+    break-inside: avoid;
   }
 
   /*
@@ -1748,8 +2757,37 @@
     display: table-footer-group;
   }
 
-  .mm-page-frame > * > tr {
+  /* The letterhead on every page, 16 px above that page's content. */
+  .mm-page-frame-header {
+    display: table-header-group;
+  }
+
+  .mm-page-frame > .mm-page-frame-header > tr:not(.mm-page-margin) > td {
+    padding-bottom: 16px;
+  }
+
+  .mm-page-frame > * > tr:not(.mm-page-margin) {
     display: table-row;
+  }
+
+  /*
+   * A browser's own print (Refrens' Print button, Ctrl+P): the page's top and bottom margins
+   * are 0 (helpers.ts startBrowserPage), which keeps Chrome from printing its date, title, URL
+   * and page-number stamps there (user, 2026-11-02). The frame's margin rows give every page its
+   * 1 cm back, and the footer fixed to each page's foot sits 1 cm up.
+   */
+  .mm-doc.is-browser-print .mm-page-frame > * > tr.mm-page-margin {
+    display: table-row;
+  }
+
+  /* 1 cm of paper under the page's print zoom (--mm-print-zoom, the text scale). */
+  .mm-doc.is-browser-print .mm-page-frame > * > tr.mm-page-margin > td {
+    height: calc(1cm / var(--mm-print-zoom, 1));
+    padding: 0;
+  }
+
+  .mm-doc.is-browser-print .mm-letterhead-footer.mm-footer-fixed {
+    bottom: calc(1cm / var(--mm-print-zoom, 1));
   }
 
   .mm-page-frame > * > tr > td {
@@ -1785,10 +2823,548 @@
     width: 100%;
   }
 
+  /* Under a quarter of the page each (helpers repeatedBandCap), or Chrome stops repeating the
+     frame's copies and the fixed footer prints over the content: a taller image keeps its
+     proportions, centred. */
+  .mm-doc :is(.mm-page-frame-header .mm-letterhead, .mm-footer-spacer, .mm-footer-fixed) img {
+    max-height: var(--mm-band-cap, none);
+    object-fit: contain;
+  }
+
   /* The PDF service draws the letterhead and footer itself. */
   body[class~="isDibella"]
     .mm-doc
     .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
     display: none;
   }
+
+  /*
+   * The PDF service's stamped letterhead and footer, taller than their margins on a page wider
+   * than A4 portrait (landscape, A3): the page keeps that much more room at its top and foot,
+   * a hidden copy of the image as wide as the reach (--mm-stamp-width, helpers.ts mapPrint),
+   * and the document's white ground does not paint over them (user, 2026-11-03).
+   */
+  body[class~="isDibella"] .mm-doc:not([data-mm-pageless]) .mm-page-frame > * > tr.mm-stamp-room {
+    display: table-row;
+  }
+
+  .mm-page-frame > * > tr.mm-stamp-room > td {
+    padding: 0;
+    border: 0;
+  }
+
+  .mm-page-frame > * > tr.mm-stamp-room .mm-stamp-image {
+    display: block;
+    width: var(--mm-stamp-width, 0);
+    max-width: none;
+    height: auto;
+    visibility: hidden;
+  }
+
+  body[class~="isDibella"] .mm-doc {
+    background: transparent;
+  }
+
+  /* The watermark keeps to the room between them (helpers.ts placeStampRoom). */
+  :root[data-mm-stamp-room] body[class~="isDibella"]::after {
+    --mm-mark-room: calc(100% - var(--mm-stamp-page-top, 0px) - var(--mm-stamp-page-bottom, 0px));
+
+    /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
+    --mm-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
+    --mm-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --mm-mark-turn: calc(var(--mm-mark-cos) + var(--mm-mark-sin));
+    --mm-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--mm-mark-turn)));
+    --mm-mark-gap: calc((var(--mm-mark-room) - var(--mm-mark-room) / var(--mm-mark-shrink)) / 2);
+
+    top: calc(var(--mm-stamp-page-top, 0px) + var(--mm-mark-gap));
+    height: calc(var(--mm-mark-room) / var(--mm-mark-shrink));
+  }
+
+  /* The PDF service's own "electronically generated" line where it leaves its footer out
+     (footer on the last page only): centred at the foot of every page (helpers.ts
+     ownSignatureNote), at the template's smallest text size. */
+  body[class~="isDibella"] .mm-doc:not([data-mm-pageless]) .mm-page-frame > * > tr.mm-signature-note {
+    display: table-row;
+  }
+
+  .mm-page-frame > * > tr.mm-signature-note > td {
+    padding: 0;
+    border: 0;
+  }
+
+  .mm-page-frame > * > tr.mm-signature-note > td > p {
+    margin: 0;
+    padding-top: 12px;
+    color: var(--mm-ink);
+    font-size: calc(var(--mm-font-size-s) * var(--mm-text-scale, 1));
+    line-height: 1.4545;
+    text-align: center;
+  }
+
+  /* A group's Sub total stays with its last item: the page's room goes above it, under the
+     item (user, 2026-11-02: the summary rows never stretch). */
+  .mm-items tr + .mm-group-total-row {
+    break-before: avoid;
+  }
+}
+
+/* The stamp room and the signature note print in Refrens' PDF only (print rules above). */
+.mm-page-frame > * > tr:is(.mm-stamp-room, .mm-signature-note) {
+  display: none;
+}
+
+/*
+ * A box split by a page break closes at the foot of the page and opens again at the top of the
+ * next: its border, corners and padding are drawn on each piece (user, 2026-10-19).
+ */
+@media print {
+  :is(.mm-box, .mm-pair, .mm-pair-box, .mm-bank, .mm-summary-row, .mm-widget-box) {
+    box-decoration-break: clone;
+  }
+}
+
+/*
+ * In print the totals sit in a table of their own under the items (helpers.ts splitTotals), so a
+ * page holding only them repeats no item headings. It overlaps the item table by one rule, so
+ * the two meet on a single line.
+ */
+@media print {
+  .mm-items[data-mm-totals-split] {
+    margin-top: calc(-1 * 1px);
+
+    /* The Total row stays with the last item (user, 2026-11-02: it printed alone at the top of
+       a page, open above): where the two do not fit, the item moves on with it. */
+    break-before: avoid;
+  }
+
+  /* Its own rule above, lying over the last item's closing rule where they meet. Its first
+     child is the <colgroup> splitTotals locks the columns with, so the row group is named
+     (user, 2026-11-04: no rule above the Total row in the PDF; the table's white ground hid
+     the item's own rule under it). */
+  .mm-items[data-mm-totals-split]
+    > :is(thead, tbody, tfoot):first-of-type
+    > tr:first-child
+    > td {
+    border-top: 1px solid var(--mm-table-outline);
+  }
+
+  /*
+   * The Total row's own table has no rounded corners of its own (user, 2026-11-02: a notch
+   * above the Total row, between it and the last item): the table ends on its last row's
+   * rounded corners (the cells' in the PDF service, the wrapper's in a browser's print), the
+   * last item above the Total row keeps square ones, and no second line runs under them.
+   */
+  .mm-items[data-mm-totals-split] {
+    border-radius: 0;
+  }
+
+  .mm-items > :last-child > tr:last-child > td:is(:first-child, :last-child) {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+
+  .mm-items-scroll
+    > .mm-items:last-child
+    > :last-child
+    > tr:last-child
+    > td:first-child {
+    border-end-start-radius: 6px;
+  }
+
+  .mm-items-scroll
+    > .mm-items:last-child
+    > :last-child
+    > tr:last-child
+    > td:last-child {
+    border-end-end-radius: 6px;
+  }
+
+  /* One solid ground under the totals, so no hairline seams show between their empty cells. */
+  .mm-items[data-mm-totals-split] {
+    background-color: #fff;
+  }
+}
+
+/* ------------------------------------------------------------ phones and tablets */
+
+/*
+ * On a phone or tablet screen the item table no longer scrolls sideways (user request,
+ * 2026-10-20, after Refrens' own invoice pages). fitItemsToScreen (helpers.ts) chooses: on a
+ * screen up to 640 px each item reads as a card (is-cards), like the HSN rows above: its
+ * number and name across the top, its codes and description under them, then each column's
+ * figure on a line of its own beside the column's heading, the last one (the amount) bold,
+ * every other card striped. Narrower than an A4 page (794 px) the table stays as on paper
+ * while it fits; one that would scroll keeps its headings in a row with each item's name and
+ * description across the full width above its figures (is-grid), or reads as cards when it has
+ * more than eight figure columns. Print keeps the table as it is. The rules start at
+ * .mm-items-scroll so they outrank the table's own.
+ */
+@media screen {
+  .mm-doc .mm-items-scroll:has(> .mm-items:is(.is-cards, .is-grid)) {
+    overflow-x: visible;
+  }
+
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid),
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody, tfoot),
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody, tfoot)
+    > tr,
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    display: block;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    border: 0;
+    border-radius: 0;
+    background: none;
+    text-align: start;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(tbody, tfoot)
+    > tr
+    + tr,
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > tbody
+    + tfoot
+    > tr:first-child {
+    border-top: 1px solid var(--mm-line);
+  }
+
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid) .mm-desc-min {
+    display: none;
+  }
+
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid) tr.is-stripe {
+    background: var(--mm-stripe);
+  }
+
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid) .mm-group-row {
+    background: var(--mm-title-bar);
+    font-weight: 600;
+  }
+
+  /* An item card: number and name, codes and description, then a line per figure. */
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid) > thead {
+    display: none;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    > :is(tbody, tfoot)
+    > tr {
+    padding: 8px 12px;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row)
+    > td {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    .mm-item-row
+    > .mm-col-serial {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    .mm-item-row
+    > .mm-col-serial
+    .mm-num::after {
+    content: ".";
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    .mm-item-row
+    > [data-col="desc"] {
+    grid-column: 2;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label] {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    text-align: end;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label]::before {
+    color: var(--mm-muted);
+    font-weight: 400;
+    content: attr(data-label);
+    text-align: start;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label]:empty {
+    display: none;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label]:last-child {
+    font-weight: 600;
+  }
+
+  /* The description and the large images under an item: the same card, no rule between. */
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    :is(.mm-item-row, .mm-detail-row)
+    + :is(.mm-detail-row, .mm-image-row) {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    .mm-detail-row
+    > .mm-col-serial,
+  .mm-doc
+    .mm-items-scroll
+    .mm-items:is(.is-cards, .is-grid)
+    .mm-total-row
+    > .mm-col-serial:empty {
+    display: none;
+  }
+
+  .mm-doc .mm-items-scroll .mm-items:is(.is-cards, .is-grid) .mm-total-row {
+    background: var(--mm-title-bar);
+    font-weight: 600;
+  }
+}
+
+/* is-grid: the headings in a row, each item's name and description across the full width
+   above its figures. */
+@media screen {
+  .mm-doc .mm-items-scroll .mm-items.is-grid > thead {
+    display: block;
+    background: var(--mm-accent);
+  }
+
+  .mm-doc .mm-items-scroll .mm-items.is-grid > thead > tr,
+  .mm-doc .mm-items-scroll .mm-items.is-grid :is(.mm-item-row, .mm-total-row) {
+    display: grid;
+    grid-template-columns: var(--mm-serial-width, 34px) repeat(
+        var(--mm-figures, 1),
+        minmax(0, 1fr)
+      );
+    gap: 4px 0;
+    padding: 0;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    > :is(thead, tbody, tfoot)
+    > tr
+    > :is(th, td) {
+    grid-column: auto;
+    padding: 6px;
+    text-align: center;
+  }
+
+  /* The headings' widths are set on each heading for the table's own layout; in the row of
+     equal tracks each heading takes its track instead. */
+  .mm-doc .mm-items-scroll .mm-items.is-grid > thead > tr > th {
+    width: auto !important;
+    color: var(--mm-on-accent);
+  }
+
+  .mm-doc .mm-items-scroll .mm-items.is-grid > thead > tr > [data-col="desc"] {
+    display: none;
+  }
+
+  .mm-doc .mm-items-scroll .mm-items.is-grid tr > .mm-col-serial {
+    grid-column: 1;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    :is(.mm-item-row, .mm-total-row)
+    > [data-col="desc"] {
+    grid-column: 2 / -1;
+    text-align: start;
+  }
+
+  /* The first figure under the first heading; the rest follow in order. */
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    tr
+    > :nth-child(1 of [data-label]) {
+    grid-column-start: 2;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label] {
+    display: block;
+    text-align: center;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label]::before {
+    content: none;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    :is(.mm-item-row, .mm-total-row)
+    > td[data-label]:empty,
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    .mm-total-row
+    > .mm-col-serial:empty {
+    display: block;
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    :is(.mm-detail-row, .mm-image-row, .mm-group-row)
+    > td {
+    padding: 6px 6px 6px calc(var(--mm-serial-width, 34px) + 6px);
+  }
+
+  .mm-doc
+    .mm-items-scroll
+    .mm-items.is-grid
+    > tbody
+    > tr:is(.mm-detail-row, .mm-image-row, .mm-group-row) {
+    padding: 0;
+  }
+}
+
+/* A Long PDF is not laid out in print media: the PDF service still stamps an every-page
+   letterhead and footer at the top and foot of its one page, so the template's copies hide
+   there too (user, 2026-11-02: printed twice). */
+body[class~="isDibella"] .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
+/*
+ * Cell by cell, fractional column widths left faint vertical lines across a filled row in the
+ * PDF and the preview (user, 2026-11-04, as in the Professional template): each filled cell's
+ * colour runs 1px under its neighbour. The rules between cells, drawn over it, stay as they are.
+ */
+.mm-items thead th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--mm-accent);
+}
+
+.mm-items tr.is-stripe td:not(:last-child),
+.mm-hsn-table tbody tr:nth-child(even) td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--mm-stripe);
+}
+
+.mm-items .mm-group-row td:not(:last-child),
+.mm-widget-table .ceres-table thead th:not(:last-child),
+.mm-hsn-table thead th:not(:last-child),
+.mm-doc :is(.mm-item-desc, .mm-note-body) .toastui-editor-contents th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--mm-title-bar);
+}
+
+.mm-doc[dir="rtl"] .mm-items thead th:not(:last-child) {
+  box-shadow: -1px 0 0 var(--mm-accent);
+}
+
+.mm-doc[dir="rtl"] :is(.mm-items tr.is-stripe, .mm-hsn-table tbody tr:nth-child(even)) td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--mm-stripe);
+}
+
+.mm-doc[dir="rtl"] :is(.mm-items .mm-group-row td, .mm-widget-table .ceres-table thead th, .mm-hsn-table thead th, .mm-item-desc .toastui-editor-contents th, .mm-note-body .toastui-editor-contents th):not(:last-child) {
+  box-shadow: -1px 0 0 var(--mm-title-bar);
+}
+
+/*
+ * The grey outline rounded up beside the coloured header: at its top corners a grey crescent
+ * showed past the header's own curve (user, 2026-11-04, as fixed in the Professional template).
+ * A sliver of the header's colour, over the outline beside the header row and along the same
+ * 6 px curve, covers it; the outline shows beside the rows only. In every mode: on screen the
+ * table draws the outline, in a browser's print the wrapper, in the PDF the edge cells.
+ */
+.mm-items > thead > tr:first-child > th:is(:first-child, :last-child) {
+  position: relative;
+}
+
+.mm-items > thead > tr:first-child > th:first-child::before,
+.mm-items > thead > tr:first-child > th:last-child::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 7px;
+  background: var(--mm-accent);
+  content: "";
+  pointer-events: none;
+}
+
+.mm-items > thead > tr:first-child > th:first-child::before {
+  inset-inline-start: -1px;
+  border-start-start-radius: 6px;
+}
+
+.mm-items > thead > tr:first-child > th:last-child::after {
+  inset-inline-end: -1px;
+  border-start-end-radius: 6px;
 }
