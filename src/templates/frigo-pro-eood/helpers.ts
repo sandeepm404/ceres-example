@@ -585,9 +585,17 @@ export const settlementFigures = (
 
 // The totals' first tax row (IGST, or CGST under a split), rate dropped:
 // "ДДС (18%)" → "ДДС".
-const vatLabel = (totals: any): string => {
+// With no tax row (every item at 0%) the document's own tax name, then "ДДС":
+// the row never prints a bare ":".
+export const VAT_LABEL = "ДДС";
+const vatLabel = (totals: any, invoice?: any): string => {
   const row = asArray(totals?.groups?.main).find((r: any) => r?.isTaxRow);
-  return asText(row?.label).replace(/\s*\([^)]*%\)\s*$/, "");
+  return (
+    asText(row?.label).replace(/\s*\([^)]*%\)\s*$/, "") ||
+    asText(invoice?.customLabels?.taxName) ||
+    asText(invoice?.taxName) ||
+    VAT_LABEL
+  );
 };
 
 // Formatted as the Subtotal widget formats its rows (document currency and
@@ -649,7 +657,7 @@ export const settlementTotals = (
       invoice?.advanceOptions?.hideTotals === true,
     rows: [
       row("taxBase", TAX_BASE_LABEL, figures.taxBase),
-      row("vat", vatLabel(totals), figures.vat),
+      row("vat", vatLabel(totals, invoice), figures.vat),
       row("due", DUE_LABEL, figures.due),
     ],
   };
