@@ -1,0 +1,4208 @@
+@import "https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap";
+
+/* Currency symbols Open Sans has no glyph for (₹ ₱ ₩ ₦ ₽ ₺ ₴ ₸ ₿ …; ฿ ৳ ៛): Noto Sans, the same
+   design family, instead of a heavier system face that read too dark (user, 2026-11-25, ₱).
+   Google serves them by unicode-range, so only the subsets a page uses download. */
+@import "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Khmer:wght@400;600&display=swap";
+
+/*
+ * AiSensy Template: Refrens' AiSensy layout, measured on the user's classic.pdf (2026-11-19, an
+ * A4 print at text scale 0.8, so every size here is the PDF's ÷ 0.8): 24 px page gutters, 10 px
+ * text on 16.25 px lines, 11 px captions in the theme colour, 12 px names, a 20 px title, three
+ * columns, #313844 text, the item table ruled both ways in #1c2f34 under a theme-tinted heading
+ * row, the totals in a ruled two-column box with the grand total on a theme bar, the amount in
+ * words boxed under it and the signature on a #f6f8f9 panel.
+ * Built on the Modern template's print engine (stretch, page-break closing, split totals,
+ * literal text scale, stamp room).
+ *
+ * Every rule is scoped to .as-doc; the page box and margins belong to the browser or the PDF
+ * service (no @page: it would break Lydia's Pageless PDF). Headings, labels and table headers
+ * are the business's own editable text, so no rule changes their case. Text sizes follow the
+ * document's text scale (--as-text-scale).
+ */
+
+/* Antialiased text everywhere on the page, the host's wrappers included (user, 2026-11-26:
+   "apply font smoothing: antialiased", a rule for every template). */
+:root:has(.as-doc),
+:root:has(.as-doc) body {
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.as-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
+  /* The host's live colour (Lydia's theme picker sets --primary-color on <html>) wins over the
+     document's colour as rendered, so a change shows without a re-render. Only the grand
+     total's bar carries it (Refrens' AiSensy). */
+  --as-accent: var(--primary-color, var(--as-theme, #16a9e0));
+  --as-on-accent: #fff;
+
+  /* The theme colour as text on the paper; a light theme colour takes the ink instead
+     (helpers.ts mapSettings accentText / syncThemeContrast). */
+  --as-accent-text: var(--as-accent);
+  --as-tint: color-mix(in srgb, var(--as-accent) 10%, var(--as-paper));
+
+  /* No zebra rows in Refrens' AiSensy. */
+  --as-zebra: var(--as-paper);
+
+  /* The item table's heading row: a light tint of the theme colour (#e4f9ff on #15a8df). */
+  --as-head-tint: color-mix(in srgb, var(--as-accent) 11%, var(--as-paper));
+
+  /* Text colours measured on the reference: #313844 text and field names, the totals
+     labels and item descriptions. */
+
+  /* Refrens' native AiSensy (invoice 0029, 2026-11-25): rgb(22,28,38) text, #2b2b2b headings,
+     black table text and rules, #222 descriptions, rgb(102,102,112) codes. */
+  --as-ink: #161c26;
+  --as-strong: #161c26; /* the grand total */
+  --as-muted: rgb(0 0 0 / 50%); /* the subtitle */
+  --as-caption: #000; /* section headings: Billed To, Terms and Conditions, Bank Details (darker than native #2b2b2b, user 2026-11-25) */
+  --as-code: #666670; /* SKU, HSN/SAC and the other codes under an item's name */
+  --as-desc: #222; /* an item's description under its name */
+  --as-label: #000; /* field names (darker, user 2026-11-25) */
+  --as-table-ink: #000; /* the item table's text */
+  --as-rule: #000; /* the item table's and the totals' rules */
+  --as-paper: #fff;
+  --as-card: var(--as-paper);
+  --as-fill: #f0f2f5; /* group rows */
+  --as-line: #000; /* the table's rules */
+
+  /* 13 px text on 20 px lines (native AiSensy); every line height a ratio, so it follows the
+     text scale. */
+  --as-lh: 1.5385;
+
+  /*
+   * --as-script-font is the Noto face for the document's Language/Script setting (set inline
+   * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
+   */
+  --as-symbol-fonts: "Noto Sans", "Noto Sans Thai", "Noto Sans Bengali", "Noto Sans Khmer";
+  --as-font: var(--subtitle-font, "Open Sans"), var(--as-script-font, "Open Sans"), var(--as-symbol-fonts), sans-serif;
+  --as-title-font: var(--title-font, "Open Sans"), var(--as-script-font, "Open Sans"), var(--as-symbol-fonts), sans-serif;
+  --as-table-font: var(--as-font);
+  --as-label-font: var(--as-font);
+
+  /* Type scale (Refrens' native AiSensy, measured on its own render of invoice 0029,
+     2026-11-25): 13 px text, 16 px bold names, 28 px title, 12 px tag and UPI lines, 10 px item
+     codes. Print uses the same sizes times the text scale (user, 2026-10-21: print 1:1). */
+  --as-font-size-code: 10px;
+  --as-font-size-xs: 13px;
+  --as-font-size-sm: 13px;
+  --as-font-size-s: 13px;
+  --as-font-size-base: 13px;
+  --as-font-size-m: 13px;
+  --as-font-size-l: 13px;
+  --as-font-size-lg: 13px;
+  --as-font-size-xl: 28px; /* the title */
+  --as-font-size-heading: 13px; /* section headings */
+  --as-font-size-subheading: 13px;
+  --as-font-size-grand: 13px; /* the grand total, label and figure */
+  --as-font-size-name: 13px; /* party names (user, 2026-11-25; native 16) */
+  --as-font-size-brand: 16px;
+  --as-font-size-section: 13px; /* headings under the items */
+  --as-font-size-label: 12px; /* Scan to pay via UPI, the UPI ID */
+  --as-font-size-status: 12px; /* the status tag */
+  --as-font-size-words: 13px;
+  --as-font-size-grand-figure: 13px;
+  --as-font-size-caption: 13px; /* the summary tables' titles */
+  --as-font-size-thead: 13px; /* the item table's headings */
+  --as-font-size-for: 16px; /* "For <business>" under the signature */
+
+  /* 24 px in from the page's sides; the letterhead and footer run to the edges. */
+  --as-gutter: 24px;
+  --as-section-gap: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--as-section-gap);
+  width: min(100vw, 1000px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--as-gutter);
+  background: var(--as-paper);
+  color: var(--as-ink);
+  font-family: var(--as-font);
+  font-size: calc(var(--as-font-size-base) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--as-lh);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+
+  /* Even glyph shapes and kerning (user, 2026-11-25; the smoothing is set at the top). */
+  text-rendering: optimizelegibility;
+}
+
+.as-doc,
+.as-doc *,
+.as-doc *::before,
+.as-doc *::after {
+  box-sizing: border-box;
+}
+
+/* Flex children default to min-width:auto, which would let a wide table stretch the page. */
+.as-doc > *,
+.as-page-body > * {
+  min-width: 0;
+}
+
+/* The print frame (template.hbs) is transparent on screen. */
+.as-page-frame,
+.as-page-frame > tbody,
+.as-page-frame > tbody > tr,
+.as-page-frame-cell,
+.as-page-frame-header,
+.as-page-frame-header > tr,
+.as-page-frame-header > tr > td,
+.as-page-body {
+  display: contents;
+}
+
+.as-page-frame-footer {
+  display: none;
+}
+
+/* The page margin rows of a browser's own print only (print rules below); the signature note
+   in Refrens' PDF only. */
+.as-page-frame > * > tr.as-signature-note,
+.as-page-frame > * > tr.as-page-margin,
+.as-page-frame > * > tr.as-stamp-room {
+  display: none;
+}
+
+.as-doc p,
+.as-doc h1,
+.as-doc h2,
+.as-doc h3,
+.as-doc ol,
+.as-doc ul,
+.as-doc figure {
+  margin: 0;
+}
+
+/*
+ * Figures, codes, dates, IDs and phone numbers never wrap (user request): the box holding
+ * one widens to fit it instead — columns, cards and table cells alike.
+ */
+.as-num {
+  white-space: nowrap;
+}
+
+/* An email stays on one line while it fits and breaks only when its box is too narrow. */
+.as-email {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ letterhead */
+
+.as-doc .invoice-letterhead,
+.as-doc .invoice-letterhead-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.as-doc .invoice-letterhead img,
+.as-doc .invoice-letterhead-footer img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.as-doc .invoice-letterhead.is-empty,
+.as-doc .invoice-letterhead-footer.is-empty {
+  display: none;
+}
+
+.as-doc .as-letterhead,
+.as-doc .as-letterhead-footer {
+  width: auto;
+  margin-inline: calc(-1 * var(--as-gutter));
+}
+
+/*
+ * 24 px between the letterhead and the content, and between the content and the footer, in
+ * the preview, a browser's print and the PDF alike (user, 2026-11-25, Refrens' native AiSensy
+ * keeps that gap; replaces the 2026-11-12 "no gap" rule). Padding, not margin: the footer's
+ * page-edge placement sets its own margin (helpers.ts placeFootersOnPageEdge), and the first
+ * page's letterhead meets a negative frame margin in a browser's print.
+ */
+.as-doc {
+  --as-letterhead-gap: 24px;
+}
+
+.as-doc .as-letterhead:not(.is-empty) {
+  padding-bottom: var(--as-letterhead-gap);
+}
+
+.as-doc .as-letterhead-footer:not(.is-empty) {
+  padding-top: var(--as-letterhead-gap);
+}
+
+/* On screen the document's 16 px flex gap already sits there: the padding makes up the rest,
+   so the preview shows the same 24 px as the print. */
+@media screen {
+  .as-doc .as-letterhead:not(.is-empty) {
+    padding-bottom: calc(var(--as-letterhead-gap) - var(--as-section-gap));
+  }
+
+  .as-doc .as-letterhead-footer:not(.is-empty) {
+    padding-top: calc(var(--as-letterhead-gap) - var(--as-section-gap));
+  }
+}
+
+/* The letterhead sits in the flow or in the print frame's header: either way, none, gutter. */
+.as-doc:has(.as-letterhead.is-empty) {
+  padding-top: var(--as-gutter);
+}
+
+.as-doc:has(.as-letterhead-footer.is-empty:not(.as-footer-spacer)) {
+  padding-bottom: var(--as-gutter);
+}
+
+
+/* An image that failed to load prints nothing (helpers.ts registerAiSensyImages). */
+.as-doc img.is-broken,
+.as-logo:has(> .is-broken, .as-logo-image.is-broken) {
+  display: none;
+}
+
+/* ------------------------------------------------------------ header */
+
+/*
+ * Refrens' AiSensy (user's "AiSensy - Web View" PDF, 2026-11-19): everything above the item
+ * table on the white paper. Logo on the left, the title with its status tag, the subtitle and
+ * the business address on the right; then Billed By | Billed To | <Document> Details and
+ * Shipped From | Shipped To | Transport Details in three equal columns, 24 px apart. Captions in
+ * the ink colour, names medium, field names grey with their values beside them.
+ */
+.as-band {
+  --as-band-ink: var(--as-ink);
+  --as-band-soft: var(--as-muted);
+
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: var(--as-band-ink);
+}
+
+.as-band-row {
+  min-width: 0;
+}
+
+/* 16 px from the header to the table, and from the table to the bottom part (classic.pdf). */
+.as-doc .as-band {
+  margin-bottom: calc(16px - var(--as-section-gap));
+}
+
+.as-doc .as-bottom {
+  margin-top: calc(16px - var(--as-section-gap));
+}
+
+/* 24 px under the title block (classic.pdf). */
+.as-band > .as-title-block {
+  margin-bottom: 4px;
+}
+
+/* Logo | title side. The title side keeps to the right (the start side in RTL). */
+.as-band > .as-title-block {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.as-title-side {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 60%;
+  margin-inline-start: auto; /* on the right edge, with or without a logo (or a broken one) */
+  text-align: start;
+}
+
+.as-title-block.has-no-logo .as-title-side {
+  max-width: none;
+}
+
+/* The title with its status tag and the subtitle under it on the right, logo or not (Refrens'
+   native AiSensy; user, 2026-11-25, replacing the centred block). */
+.as-band > .as-title-block > .as-title-side {
+  flex: 0 1 auto;
+  align-items: flex-end;
+  max-width: none; /* a long title takes the room beside the logo, as native AiSensy */
+  margin-inline-start: auto;
+  text-align: end;
+}
+
+/* The status tag stays beside the title's first line; a long title wraps before it (native
+   AiSensy, LTG3443's two-line title). */
+.as-band > .as-title-block .as-title-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  justify-content: flex-end;
+}
+
+.as-band > .as-title-block .as-title {
+  min-width: 0;
+}
+
+.as-band > .as-title-block .as-status {
+  flex: none;
+  margin-top: max(0px, calc(var(--as-font-size-xl) * 1.4 * var(--as-text-scale, 1) / 2 - 12px)); /* centred on the first line */
+}
+
+.as-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+.as-title {
+  color: var(--as-ink);
+  font-family: var(--as-title-font);
+  font-size: calc(var(--as-font-size-xl) * var(--as-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The status tag: Refrens' own tag colours (refrens-status-tags). */
+.as-status {
+  line-height: 0;
+}
+
+/* Refrens' native tag: a solid Ant Design fill, white Title Case text; 28 px tall with 14 px
+   text, 8 px either side (Refrens' AiSensy). */
+.as-doc .as-status .invoice-tag {
+  --as-status-fill: #52c41a;
+
+  margin: 0;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--as-status-fill);
+  color: var(--as-paper);
+  font-size: calc(var(--as-font-size-status) * var(--as-text-scale, 1));
+  font-weight: 500;
+  line-height: 1.4286;
+}
+
+.as-doc .as-status .invoice-tag.danger {
+  --as-status-fill: #f5222d;
+}
+
+.as-doc .as-status .invoice-tag.warning {
+  --as-status-fill: #faad14;
+}
+
+.as-doc .as-status .invoice-tag.info {
+  --as-status-fill: #1890ff;
+}
+
+.as-doc .as-status .invoice-tag.devider {
+  --as-status-fill: #8c8c8c;
+}
+
+.as-doc .as-status .invoice-tag.magenta {
+  --as-status-fill: #eb2f96;
+}
+
+.as-doc .as-subtitle,
+.as-doc .as-copy {
+  color: var(--as-muted);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* Under the title, wrapping at about 180 px as classic.pdf does. */
+.as-doc .as-header-address {
+  max-width: 180px;
+  margin-top: 8px;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  overflow-wrap: break-word;
+}
+
+/* The logo as refrens.com sizes it: its own size, down to 200 x 96, square corners. */
+.as-logo {
+  flex: none;
+  max-width: 40%;
+  line-height: 0;
+}
+
+.as-doc .as-logo .as-logo-image {
+  display: block;
+  width: auto;
+  max-width: 133px; /* Refrens' native AiSensy: up to 133 x 80 */
+  height: auto;
+  max-height: 80px; /* Refrens' AiSensy: 80 px tall */
+  border: 0;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+/* Billed By | Billed To | Details and Shipped From | Shipped To | Transport: three equal
+   columns; a missing block leaves its column empty, so the columns line up row to row. */
+.as-band-parties,
+.as-band-logistics {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px 24px;
+  align-items: start;
+}
+
+.as-band-logistics:not(:has(> :not(.is-empty))) {
+  display: none;
+}
+
+.as-band-logistics > .is-empty {
+  display: none;
+}
+
+/* Details sit in the third column even when a party is missing. */
+.as-band-parties > .as-doc-details,
+.as-band-logistics > .as-transport {
+  grid-column: 3;
+}
+
+.as-party {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* "Billed by", "Shipped To", "Transport Details": the block's caption, 11 px in the theme
+   colour (classic.pdf). */
+.as-band-caption {
+  color: var(--as-accent-text);
+  font-family: var(--as-label-font);
+  font-size: calc(var(--as-font-size-heading) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.as-party-name {
+  color: var(--as-ink);
+  font-family: var(--as-label-font);
+  margin-bottom: 4px;
+  font-size: calc(var(--as-font-size-name) * var(--as-text-scale, 1));
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.as-party-address {
+  margin-bottom: 4px;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+/* Field names and values in the text colour, the values 48 px in (classic.pdf). */
+.as-fields {
+  display: grid;
+  grid-template-columns: minmax(min(40px, 30%), max-content) minmax(0, 1fr);
+  gap: 1px 8px;
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+}
+
+.as-field {
+  display: contents;
+}
+
+.as-field-label {
+  color: var(--as-label);
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.as-field-value {
+  min-width: 0;
+  color: var(--as-ink);
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.as-field-value.as-break:not(.as-num) {
+  overflow-wrap: anywhere;
+}
+
+/* Transport and the document details: a value keeps its unbreakable width (a document
+   number, a Transporter ID, an Ack No.): the label column gives way first. */
+:is(.as-band-logistics, .as-doc-details) .as-fields {
+  grid-template-columns: fit-content(55%) minmax(min-content, 1fr);
+}
+
+/* The document details: names on the left, values on the column's right edge (classic.pdf). */
+.as-doc-details .as-fields {
+  grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+  gap: 0 16px;
+}
+
+.as-doc-details .as-detail-value {
+  text-align: end;
+}
+
+.as-meta-list > :is(.as-details-compliance, .as-supply) {
+  display: contents;
+}
+
+.as-doc-details .as-detail-value.as-num,
+.as-band-logistics .as-field-value.as-num {
+  overflow-wrap: normal;
+}
+
+/* The IRN, 64 characters that break anywhere. */
+.as-doc-details .as-irn-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The amount due on its row in bold (Refrens' AiSensy: "Due Amount ₹94,240"). */
+.as-doc-details .as-detail[class~="as-meta-dueAmount"] .as-detail-value {
+  font-weight: 600;
+}
+
+/* The QR under the details; none, no space kept. */
+.as-details-qrs {
+  margin-top: 8px;
+}
+
+/* In print the QR goes over with the details' last line, never onto a page alone (A5
+   quotation, 2026-11-19). */
+@media print {
+  .as-details-qrs {
+    break-before: avoid;
+    break-inside: avoid;
+  }
+}
+
+.as-details-qrs:not(:has(.as-qr:not(.is-empty))) {
+  display: none;
+}
+
+/* The amount due goes with the totals: hidden while they are (Hide Totals, live too). */
+.as-doc:has(.as-grand-row.is-hidden-by-totals) .as-detail[class~="as-meta-dueAmount"] {
+  display: none;
+}
+
+.as-compliance .as-qr-list {
+  margin-top: 8px;
+}
+
+.as-band .as-qr:not(.is-empty) {
+  flex: none;
+  line-height: 0;
+}
+
+/* ------------------------------------------------------------ cards */
+
+.as-card {
+  grid-column: auto;
+}
+
+.as-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--as-line);
+  border-radius: 0;
+  background: var(--as-card);
+}
+
+/* Under the items the sections sit on the paper, no box (AiSensy design): Bank and UPI, terms,
+   notes, additional information, attachments, the summaries. */
+.as-bottom .as-card,
+.as-bank-part .as-card,
+.as-card.as-widget-table,
+[data-section="logistics-below"] .as-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Under the items a heading sits just over its text: "Terms and Conditions" 20 px above its
+   first line (classic.pdf). */
+.as-bottom-main > .as-card {
+  gap: 2px;
+}
+
+/* Section headings in the ink colour, medium, as the text (Refrens' AiSensy). */
+.as-card-title {
+  color: var(--as-ink);
+  font-family: var(--as-label-font);
+  font-size: calc(var(--as-font-size-heading) * var(--as-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--as-lh);
+}
+
+/*
+ * Every card heading medium in the theme colour (user request, 2026-10-24): 16 px above the
+ * item table (Billed / Shipped, Transport, E-Invoice), 14 px under it (Bank Details, Scan to
+ * pay via UPI, Terms, Notes, Additional Information, Attachments, an E-Invoice card placed
+ * under the items). No weight above 600 anywhere (user request, 2026-10-24).
+ */
+
+/* Under the items the headings read as the text, medium: "Terms and Conditions", "Bank and
+   UPI details", "Invoice total in words" (Refrens' AiSensy). */
+.as-bottom .as-card-title,
+.as-section-title,
+[data-section="logistics-below"] .as-card-title {
+  color: var(--as-ink);
+  font-family: var(--as-label-font);
+  font-size: calc(var(--as-font-size-section) * var(--as-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--as-lh);
+  letter-spacing: 0;
+}
+
+/* The summaries' titles a quiet grey caption in capitals, as in Professional, so the coloured
+   tables under them don't make the page too colourful (user request, 2026-11-12). */
+.as-card.as-widget-table > .as-card-title {
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-section) * var(--as-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: var(--as-lh);
+}
+
+/* Bold text in descriptions, notes and terms at 600 too, not the browser's or the markdown
+   viewer's 700. */
+.as-doc :is(strong, b),
+.as-doc .toastui-editor-contents :is(strong, b) {
+  font-weight: 600;
+}
+
+.as-card[data-section="additional"] .as-kv-label {
+  color: var(--as-label);
+  font-weight: 600; /* bold names (user, 2026-11-25) */
+}
+
+.as-card[data-section="additional"] .as-kv-value {
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------ key / value grids */
+
+/* Transport, e-way bill, bank, additional info: a label column (116 px in the design, hugging
+   a shorter label), 16 px, the value. */
+.as-kv {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(min-content, 1fr); /* a figure stays whole */
+  gap: 4px 16px; /* Refrens' AiSensy */ /* as Bank Details, in every card (user request) */
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  line-height: var(--as-lh);
+}
+
+.as-kv-label {
+  color: var(--as-label);
+  font-family: var(--as-label-font);
+  font-weight: 400;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+.as-kv-value {
+  color: var(--as-ink);
+  font-weight: 400; /* bank rows' values regular (Refrens' AiSensy) */
+  overflow-wrap: anywhere;
+}
+
+.as-kv-value.as-num {
+  overflow-wrap: normal;
+}
+
+/* ------------------------------------------------------------ compliance */
+
+/* The E-Invoice / E-Way Bill card: the title across the top, then the details on the left and
+   the QR on the right, its top level with the first detail (Figma; user request, 2026-10-24).
+   Hidden until something fills it (the host can post the IRN and its QR in live). */
+
+/* An E-Invoice block placed under the items (irnPosition BELOW_LINE_ITEMS): on the paper. */
+.as-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.as-cards > .as-compliance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.as-compliance > .as-compliance-text {
+  display: contents;
+}
+
+.as-compliance > .as-compliance-text > .as-card-title {
+  grid-column: 1 / -1;
+}
+
+.as-compliance > .as-qr-list {
+  grid-column: 2;
+}
+
+.as-compliance.is-empty:not(:has(.as-irn-value:not(:empty), .as-qr:not(.is-empty))) {
+  display: none;
+}
+
+.as-compliance-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.as-irn-value {
+  overflow-wrap: anywhere;
+}
+
+.as-qr-list {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+
+/* Every QR is 120 px square: document, e-invoice, UPI (user request, 2026-10-24). They are
+   drawn as SVG, so the e-invoice's version-25 code keeps sharp modules in print. */
+.as-qr img {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+.as-qr.is-empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------ items */
+
+.as-items-section {
+  /* The table's outline and rules in the theme colour (AiSensy design); the print pieces
+     (corners at a page break, the split totals' joint) read the same variable. */
+  --as-line: var(--as-rule);
+
+  /* classic.pdf: the outline, the rows' and the columns' rules one 1 px #1c2f34. */
+  --as-separator: 1px;
+  --as-sep-color: var(--as-line);
+
+  min-width: 0;
+}
+
+/*
+ * Rounded at all four corners (user request, as refrens.com's AiSensy template): the
+ * wrapper clips the header's top corners; the body draws its own outline (side rules on its
+ * edge cells, the last row's bottom rule and corners), so no grey rule runs beside the header.
+ */
+.as-items-scroll {
+  max-width: 100%;
+  overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
+  border-radius: 0; /* square corners (Refrens' AiSensy) */
+}
+
+/*
+ * The table (Figma "Default Template Table"): a theme-coloured header row (13 / 500 white),
+ * 13 / 20 cells, rows ruled under and at the sides in neutral-200 with no column rules,
+ * figures centred, the item's name from the left, 6 px above and below, 8 px either side
+ * (user request, 2026-10-23).
+ */
+.as-items {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--as-ink);
+  font-family: var(--as-table-font);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  line-height: var(--as-lh);
+  letter-spacing: 0;
+  table-layout: auto;
+}
+
+.as-items th,
+.as-items td {
+  padding: 4px 8px 6px; /* classic.pdf: text 4 px under the rule, 6 px over the next */
+  border: 0;
+  text-align: center;
+  vertical-align: top;
+}
+
+/* The separator is a 1 px bottom border in the separator colour (Refrens' AiSensy). Not an inset
+   shadow: Chrome stores a cell's inset shadow in a PDF as a tinted fill of the whole cell under
+   a white one, and PDF viewers and Chrome's print preview showed a faint vertical line at every
+   cell's edge (user, 2026-11-12). A row without a separator sets its own bottom border. */
+.as-items > tbody > tr > td {
+  --as-sep: 0 0 transparent;
+
+  border-bottom: var(--as-separator) solid var(--as-sep-color);
+  box-shadow: none;
+}
+
+.as-items > tbody > tr > td:first-child {
+  border-inline-start: 1px solid var(--as-line);
+}
+
+/* Under a full-width name row the serial cell above spans this row: no edge rule here. */
+.as-items > tbody > tr.has-name-row > td:first-child {
+  border-inline-start: 0;
+}
+
+.as-items > tbody > tr > td:last-child {
+  border-inline-end: 1px solid var(--as-line);
+}
+
+/* Ruled both ways (classic.pdf): every cell after the first draws the rule on its start side. */
+.as-items > :is(thead, tbody, tfoot) > tr > :is(td, th) + :is(td, th),
+.as-items > tbody > tr.has-name-row > td:first-child {
+  border-inline-start: 1px solid var(--as-line);
+}
+
+
+/* The last visible row closes the table with rounded corners: the Total row when there is
+   one, else the last item's last visible row (the stretch row and a hidden live-toggle
+   detail row never count on screen) — only while the stretch row is the table's last: when a
+   group's Sub total follows it, the Sub total closes the table and the item above stays
+   square (user, 2026-11-12: two curves). The row above the space closes only while the space is
+   not shown: written as one selector, this outranked the .is-filled rules handing the corners
+   to the space, and the stretched space showed as a box of its own under a closed table (user,
+   2026-11-13). In print the Total row is a table of its own under the
+   items (splitTotals): the corners are its, the items' last row stays square. */
+.as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:last-child:not(.as-filler) > td:first-child,
+.as-doc:not(.is-filled) .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:is(:has(+ .as-filler:last-child), :has(+ tr[style*="none"] + .as-filler:last-child)) > td:first-child {
+  border-end-start-radius: 0;
+}
+
+.as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:last-child:not(.as-filler) > td:last-child,
+.as-doc:not(.is-filled) .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:is(:has(+ .as-filler:last-child), :has(+ tr[style*="none"] + .as-filler:last-child)) > td:last-child {
+  border-end-end-radius: 0;
+}
+
+/* That last row's bottom rule is the table's edge: the outline's 1 px, not a separator. */
+.as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:last-child:not(.as-filler) > td,
+.as-doc:not(.is-filled) .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr:is(:has(+ .as-filler:last-child), :has(+ tr[style*="none"] + .as-filler:last-child)) > td {
+  --as-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--as-close-line, var(--as-line));
+}
+
+/* Zebra rows as refrens.com's AiSensy: the first item white, the second tinted, and so on;
+   an item's description and image rows share its colour. */
+.as-items > tbody > tr.is-stripe > td {
+  background: var(--as-zebra);
+}
+
+/* Cell by cell, fractional column widths leave hairline seams in a tinted row: each cell's
+   colour runs 1px under its neighbour. */
+.as-items > tbody > tr.is-stripe > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/* The fill on the row, not on each heading: cell by cell, columns with fractional widths left
+   hairline seams between the headings. */
+.as-items > thead > tr {
+  background: var(--as-head-tint);
+}
+
+/* The headings in theme-coloured capitals on the 20 % tint, the outline running round them
+   (AiSensy design). */
+.as-items > thead > tr > th {
+  background: none;
+  padding-block: 4px; /* a 25 px heading row (classic.pdf) */
+  border-top: 1px solid var(--as-line);
+  border-bottom: 1px solid var(--as-line);
+  color: var(--as-rule);
+  font-family: var(--as-label-font);
+  font-size: calc(var(--as-font-size-thead) * var(--as-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.as-items > thead > tr > th:first-child {
+  border-inline-start: 1px solid var(--as-line);
+  border-start-start-radius: 0;
+}
+
+.as-items > thead > tr > th:last-child {
+  border-inline-end: 1px solid var(--as-line);
+  border-start-end-radius: 0;
+}
+
+.as-items .as-col-serial {
+  width: 48px; /* "Sr.No" on one line */
+  white-space: nowrap;
+}
+
+.as-items td.is-fixed,
+.as-items td.is-word {
+  white-space: nowrap;
+}
+
+.as-items td.as-col-name,
+.as-items .as-name-row > td + td {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+.as-items > thead > tr > th.as-col-name {
+  text-align: start;
+}
+
+.as-items .as-desc-min {
+  display: block;
+  height: 0;
+}
+
+/* An item's name and its description (or images) read as one row: no rule between them. */
+
+/* (A detail row is in the page for the live "full width" toggle even while hidden.) */
+.as-items > tbody > tr:is(.as-name-row, .as-item-row:has(+ :is(.as-detail-row:not([style*="none"]), .as-image-row)), .as-item-row:has(+ .as-detail-row[style*="none"] + .as-image-row), .as-detail-row:has(+ .as-image-row)) > td {
+  --as-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.as-items .as-name-row > td,
+.as-items .as-item-row:has(+ :is(.as-detail-row:not([style*="none"]), .as-image-row)) > td,
+.as-items .as-item-row:has(+ .as-detail-row[style*="none"] + .as-image-row) > td {
+  padding-bottom: 0;
+}
+
+.as-items .as-detail-row > td,
+.as-items .as-image-row > td {
+  padding-top: 4px;
+}
+
+/* "Show Description In Full Width": the item's row closes with a rule above its full-width
+   description, across every column but the serial, which runs on through both rows (user,
+   2026-11-25: the rule was missing; default for every new template). */
+.as-doc .as-items > tbody > tr.as-item-row:has(+ .as-detail-row:not([style*="none"])) > td:not(.as-col-serial) {
+  padding-bottom: 6px;
+  border-bottom: var(--as-separator) solid var(--as-sep-color);
+}
+
+/* Group rows take their turn in the zebra, no grey of their own (user request, 2026-10-24). */
+.as-group-row > td {
+  font-weight: 600;
+  text-align: start;
+}
+
+.as-group-total-row > td {
+  font-weight: 600;
+}
+
+/* The item's name in the body weight (Refrens' AiSensy). */
+.as-item-name {
+  display: block;
+  font-weight: 500;
+}
+
+/* SKU, HSN/SAC, unit, serial numbers under the item's name: 11 px (user request, 2026-10-23). */
+.as-item-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--as-code);
+  font-size: calc(var(--as-font-size-code) * var(--as-text-scale, 1));
+  line-height: 1.5;
+}
+
+.as-item-thumbnail {
+  float: inline-end;
+  margin-block-end: 4px;
+  margin-inline-start: 8px;
+}
+
+/* The whole picture inside its 64 px box, a wide logo too, as refrens.com shows it. */
+.as-items .as-thumbnail {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.as-items.has-thumbnails td.as-col-name {
+  min-width: 200px;
+}
+
+.as-item-detail {
+  clear: both;
+}
+
+.as-item-desc {
+  padding-top: 4px; /* 24 px from the name's last line to the description's first */
+  color: var(--as-desc);
+  line-height: var(--as-lh);
+}
+
+.as-items .ceres-image-gallery {
+  clear: both;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.as-items .ceres-image-gallery-thumbnail .ceres-image {
+  width: 64px;
+  height: 64px;
+}
+
+/* Item images print bare: no frame, square corners (user request, 2026-10-24; the shared
+   image widget draws a grey border and 4 px corners, loaded after this file, so .as-doc). */
+.as-doc .as-items :is(.as-thumbnail, .ceres-image, .as-large-image) {
+  border: 0;
+  border-radius: 0;
+}
+
+.as-detail-row > td,
+.as-image-row > td {
+  text-align: start;
+}
+
+/* An item's original images at the full width of the table, in their own row (Enterprise's
+   structure). The print cap (55 % of a page, at most 600 px) on the preview's sheet too, so the
+   picture is as large on screen as in the PDF; an A4 sheet is 1.414 times its width tall. Never
+   drawn smaller than the row allows (user, 2026-11-26: the big image showed smaller than its
+   thumbnails). */
+.as-large-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(calc(0.55 * 141.4cqw), 600px);
+  object-fit: contain;
+  object-position: left top;
+}
+
+.as-doc[dir="rtl"] .as-large-image {
+  object-position: right top;
+}
+
+.as-large-image + .as-large-image {
+  margin-top: 0;
+}
+
+.as-large-image + .as-large-image {
+  margin-top: 8px;
+}
+
+/* The column-sum row ("Total"): the zebra colour, closing the table's rounded bottom. */
+.as-total-row > td {
+  background: var(--as-zebra);
+  font-weight: 600;
+}
+
+/* Cell by cell, fractional column widths left faint vertical lines across the Total row in
+   the preview and a browser's print (user, 2026-11-04): each cell's colour runs 1px under its
+   neighbour, as the zebra rows'. */
+.as-total-row > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+.as-doc[dir="rtl"] .as-total-row > td:not(:last-child) {
+  box-shadow: none;
+}
+
+/* The same across a summary table's total row (payments, tax summary). */
+.as-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--as-fill);
+}
+
+.as-doc[dir="rtl"] .as-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--as-fill);
+}
+
+/* The stretch row (shown by .as-doc.is-filled, below): empty, the side rules running through it. */
+.as-items .as-filler {
+  display: none;
+}
+
+/* ------------------------------------------------------------ bottom: cards | totals */
+
+/* Bank, terms, notes and the rest on the left; totals, words and signature in a 328 px
+   column on the right, 24 px apart (Figma). */
+
+/* When the cards' widest figure and the totals cannot share the row, the totals move under the
+   cards, kept to the right (never overlapping, never cut at the page edge). */
+.as-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 28px; /* the totals 28 px from the UPI block (classic.pdf) */
+  align-items: flex-start;
+}
+
+.as-bottom-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 20px; /* 20 px between bank, terms, notes and the rest (classic.pdf) */
+  min-width: 0;
+}
+
+.as-bottom-side {
+  display: flex;
+  flex: 0 0 261px; /* classic.pdf: 261 px */
+  flex-direction: column;
+
+  --as-side-gap: 20px;
+
+  gap: var(--as-side-gap);
+  min-width: min-content; /* a long total widens the column rather than wrap */
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.as-bottom-side:not(:has(> *)) {
+  display: none;
+}
+
+
+/* Bank and UPI: the rows on the left, "Scan to pay via UPI" and the QR centred on the right. */
+
+/* A long account number widens the rows (figures never wrap); the QR then moves under them. */
+.as-bank-part > .as-bank {
+  /* First in the column beside the totals (user, 2026-11-25): its width; a long value wraps
+     there (bank wrap rule). */
+  margin-bottom: 0;
+}
+
+/* The UPI block follows the bank rows at a fixed 40 px, not at the card's far end: in a wide
+   card (landscape, the totals narrower) it sat far from the rows it belongs to (user,
+   2026-11-12). */
+.as-bank {
+  flex-flow: row wrap;
+  gap: 20px 40px;
+  align-items: flex-start;
+  justify-content: space-between; /* the UPI block in a column of its own, beside the totals */
+}
+
+/* The rows take what the QR leaves and wrap there: a long account name sized them to its
+   one-line width and pushed the QR under them, leaving the card's right side empty (user,
+   2026-11-02). Only an unbreakable figure wider than that room moves the QR down. */
+
+/* The UPI block stays beside the rows only while they keep about 300 px (labels on one line,
+   values of some 20 characters); in less, the rows wrapped word by word into a tall narrow
+   column, so the UPI block moves under them and they take the card's width (user, 2026-11-12).
+   Short details ask only for their own width (max-width: max-content), so the QR stays beside
+   them; an unbreakable figure still widens them (min-width). */
+.as-bank-main {
+  display: flex;
+  flex: 1 1 calc(300px * var(--as-text-scale, 1));
+  flex-direction: column;
+  gap: 4px;
+  min-width: min-content;
+  max-width: max-content; /* no wider than its rows: the UPI block follows them */
+  align-self: flex-start;
+}
+
+.as-bottom-main {
+  min-width: min-content;
+}
+
+/* Terms, notes, additional information and attachments take the column's width, never set it:
+   a wide table in the notes (a technical specification) made the column so wide the totals
+   wrapped under all of it, pages below the bank details (user, 2026-11-12). Their text and
+   tables wrap to the column instead. The bank details still widen it (a long account number). */
+.as-bottom-main > .as-card:not(.as-bank) {
+  contain: inline-size;
+}
+
+/* As wide as its widest unbroken line (the UPI ID or the QR), at least 140 px; the note wraps
+   to it. A long ID (Mediexihealthcare@okhdfcbank) ran out of the card at a fixed 200 px. */
+.as-upi {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  width: min-content;
+  min-width: 144px;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* "Scan to pay via UPI" reads as a heading, as "Bank Details": theme colour, 16 px medium (user
+   requests, 2026-10-24). */
+
+/* "Scan to pay via UPI" in the theme colour, semibold, as the design's caption. */
+.as-upi-caption {
+  color: var(--as-ink);
+  font-family: var(--as-label-font);
+  font-size: calc(var(--as-font-size-section) * var(--as-text-scale, 1));
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.as-upi-qr {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+.as-upi-id {
+  max-width: 100%;
+  color: var(--as-ink); /* semibold under the QR (AiSensy design) */
+  overflow-wrap: break-word; /* only an ID wider than the whole card breaks */
+  font-size: calc(var(--as-font-size-label) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+/* The UPI note grey, between the caption and the QR (classic.pdf). */
+.as-upi-note {
+  margin-top: -4px;
+  color: var(--as-code); /* #666670 grey, 5.7:1 on white (user, 2026-11-25) */
+  font-size: calc(11px * var(--as-text-scale, 1)); /* user, 2026-11-25 */
+  line-height: var(--as-lh);
+}
+
+/* Terms: one paragraph each, unnumbered, 8 px apart (Refrens' AiSensy). */
+.as-terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-inline-start: 0;
+  list-style: none;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--as-lh);
+}
+
+.as-terms-list > li {
+  overflow-wrap: anywhere; /* a long unbroken word or link breaks inside the card */
+}
+
+.as-terms-list > li::marker {
+  color: var(--as-ink); /* the numbers in the text colour, as refrens.com */
+}
+
+.as-note-body {
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--as-lh);
+  overflow-wrap: break-word;
+}
+
+/* A long file name is cut with an ellipsis; it never sets the column's width. */
+.as-attachments {
+  contain: inline-size;
+  padding: 0;
+  list-style: decimal inside; /* "1. file.png", numbered as Refrens' native AiSensy */
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  line-height: var(--as-lh);
+}
+
+.as-attachments > li + li {
+  margin-top: 4px;
+}
+
+.as-attachments > li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.as-attachments a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* A payment in another currency: its business-currency amount under it. */
+.as-payment-converted {
+  display: block;
+  color: var(--as-muted);
+}
+
+/* ------------------------------------------------------------ totals */
+
+/* Label on the left, figure on the right: a grid spaced by its gaps, rows 12 px apart and the
+   figure 20 px from its label, no padding (user request, 2026-10-24). Hidden rows (the
+   widget's display: none !important) take no gap. */
+.as-totals-table {
+  display: block;
+  width: 100%;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--as-lh);
+}
+
+.as-totals-table .as-totals {
+  display: grid;
+
+  /* The labels never narrower than their longest word, and the figures at most 60 % of the row:
+     a long custom total ("Custom Valuewswwwww BBVGUHUTTG") took nearly all of it and the labels
+     broke letter by letter ("CGS/T", "Tot/al"; real PDF, quotation A00052-E, 2026-11-01). */
+  grid-template-columns: minmax(min-content, 1fr) minmax(min-content, 1fr);
+  gap: 0;
+
+  /* The box's outline is drawn by the cells, not the row group: at a fractional print position
+     a row-group border and the Total bar's fill left a thin white line between them, and the
+     column rule stopped short of the top rule (user, 2026-11-26, invoice 0009). */
+  border: 0;
+}
+
+/* The side rules on the row, which spans the box exactly: on the cells (fractional column
+   widths) the right rule landed a hair inside the amount-in-words box's rule below it in the
+   PDF, a step at the corner. */
+.as-totals-table .as-totals > tr {
+  border-inline: 1px solid var(--as-rule);
+}
+
+/* The top rule on the first row that shows (hidden rows skipped). */
+.as-totals-table
+  .as-totals
+  > tr:nth-child(1 of :not(.is-hidden-by-totals, .is-hidden-by-taxes, .is-blank-row, [style*="none"]))
+  > * {
+  border-top: 1px solid var(--as-rule);
+}
+
+.as-totals-table .as-totals > tr.is-blank-row {
+  display: none;
+}
+
+.as-totals-table .as-totals > tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: stretch; /* each cell the row's height: a wrapped label left the figure's rule half way down (user, 2026-11-25) */
+}
+
+.as-totals-table .as-totals th,
+.as-totals-table .as-totals td {
+  padding: 4px 8px; /* rows 24 px apart, ruled (classic.pdf) */
+  border-bottom: 1px solid var(--as-rule);
+  font-weight: 400;
+  text-align: start;
+}
+
+.as-totals-table .as-totals th {
+  border-inline-end: 1px solid var(--as-rule);
+}
+
+.as-totals-table .as-totals .ceres-subtotal-label {
+  color: var(--as-label);
+  overflow-wrap: break-word;
+}
+
+/* Labels and figures regular (classic.pdf). */
+.as-totals-table .as-totals .ceres-subtotal-value {
+  font-weight: 400;
+  white-space: nowrap;
+  text-align: end;
+}
+
+/*
+ * The grand total in a box filled with the theme colour, white text, the label regular and the
+ * figure large and semibold (AiSensy design, "Total Due Amount"). The label's fill runs across
+ * the 20 px column gap into the figure's, so the box reads as one.
+ */
+
+/* The fill on each cell, right up to its own rules (a row's fill left a hairline gap under the
+   rule above it in print, user 2026-11-26); the column rule between the cells hides their
+   meeting edge. The row keeps the fill too, behind any sub-pixel gap. */
+.as-totals-table .as-totals .as-grand-row {
+  background: var(--as-accent);
+}
+
+.as-totals-table .as-totals .as-grand-row > * {
+  align-self: stretch;
+  padding: 6px 8px; /* a 28 px bar (classic.pdf) */
+  border-bottom: 1px solid var(--as-rule); /* ruled like every row (user, 2026-11-25) */
+  background: var(--as-accent);
+  color: var(--as-on-accent);
+  line-height: 1.3;
+}
+
+/* The rule above the Total bar belongs to the bar itself, as in Refrens' AiSensy (one collapsed
+   table border): the bar's cells reach 1 px up over the previous row's rule and draw it as their
+   own top border, their fill under it. As two boxes (the row's bottom rule, then the bar's fill)
+   a fractional preview zoom left a white hairline between them (user, 2026-11-26, AED invoice
+   "Add: VAT @ 5%" / "Due Amount (AED)"). The first row that shows already has its top rule. */
+.as-totals-table
+  .as-totals
+  > tr.as-grand-row:not(:nth-child(1 of :not(.is-hidden-by-totals, .is-hidden-by-taxes, .is-blank-row, [style*="none"])))
+  > * {
+  position: relative;
+  margin-top: -1px;
+  border-top: 1px solid var(--as-rule);
+}
+
+.as-totals-table .as-totals .as-grand-row > .ceres-subtotal-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--as-on-accent);
+  font-size: calc(var(--as-font-size-grand) * var(--as-text-scale, 1));
+  font-weight: 600;
+}
+
+.as-totals-table .as-totals .as-grand-row > .ceres-subtotal-value {
+  color: var(--as-on-accent);
+  font-size: calc(var(--as-font-size-grand-figure) * var(--as-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.as-totals-table .as-totals .as-grand-row .ceres-subtotal-converted {
+  color: var(--as-on-accent);
+  font-size: calc(var(--as-font-size-xs) * var(--as-text-scale, 1));
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.as-totals-table .as-totals .ceres-subtotal-row-due > * {
+  font-weight: 600;
+}
+
+.as-totals-table .as-totals .ceres-subtotal-note,
+.as-totals-table .as-totals .ceres-subtotal-converted,
+.as-totals-table .as-totals .ceres-subtotal-extra {
+  color: var(--as-muted);
+  font-size: calc(var(--as-font-size-xs) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--as-lh);
+  letter-spacing: 0;
+}
+
+.as-totals-table .as-totals .as-grand-row .ceres-subtotal-converted {
+  line-height: var(--as-lh);
+  color: var(--as-on-accent);
+}
+
+.as-totals-table .as-totals .as-extra-row > td {
+  white-space: normal;
+  overflow-wrap: anywhere; /* a custom value wraps within its 60 %, however long its words */
+}
+
+/* A custom total's text value ("Custom Value …") wraps; its figures, if it has any, still do not
+   (only a figure carries data-testid="num", numbers never wrap). */
+.as-totals-table .as-totals .as-extra-row .as-num:not([data-testid="num"]) {
+  white-space: normal;
+}
+
+/* A custom field under the totals: its name bold, its value regular (refrens.com). */
+.as-totals-table .as-totals .as-extra-row > .ceres-subtotal-label {
+  font-weight: 600;
+}
+
+/* The amount in words under the grand total: its caption, then the words (AiSensy design). */
+
+/* Boxed under the bar, closing the totals' box (classic.pdf). */
+.as-doc .as-words {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: calc(-1 * var(--as-side-gap, 20px)) 0 0;
+  padding: 8px;
+  border: 1px solid var(--as-rule);
+  border-top: 0;
+  color: var(--as-ink);
+  overflow-wrap: break-word;
+}
+
+.as-doc .as-words-value {
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-words) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--as-lh);
+}
+
+/* ------------------------------------------------------------ signature */
+
+/* "For <business>", the signature, "Authorised Signatory", centred in the column (Refrens'
+   AiSensy); no panel behind the signature (user rule, signature-and-nested-tables). */
+.as-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.as-signature-for {
+  color: var(--as-ink);
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+/* As refrens.com's own AiSensy template signs (user, 2026-11-03): on the paper, no panel,
+   centred, up to 110 px tall and 220 px wide in proportion (8.5 times the text there), the
+   name under it. */
+
+/* The signature on a #f6f8f9 panel the column's width, at least 60 px tall (classic.pdf). */
+.as-signature-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 4px;
+  background: #f6f8f9;
+}
+
+.as-signature-mark .as-signature-image {
+  display: block;
+  width: auto;
+  max-width: min(220px, 100%);
+  height: auto;
+  max-height: 110px;
+  object-fit: contain;
+}
+
+.as-signature-banner {
+  padding: 8px;
+  color: var(--as-muted);
+  font-size: calc(var(--as-font-size-sm) * var(--as-text-scale, 1));
+}
+
+.as-signature-banner a {
+  color: var(--as-accent-text);
+}
+
+/* ------------------------------------------------------------ summaries (shared widgets) */
+
+/* The summaries in the item table's colours: a lighter theme rule between cells (ruled both
+   ways), the tinted heading row in theme-coloured capitals (AiSensy design). */
+.as-widget-table {
+  --as-line: var(--as-rule);
+
+  gap: 8px;
+}
+
+/* Rounded at all four corners like the item table (user request, 2026-10-23); never scrolls.
+   The wrapper clips the header's top corners; the cells draw the grid and the outline, the
+   last row its rounded bottom corners, and nothing grey runs beside the header. */
+.as-widget-table .ceres-table-section {
+  margin: 0;
+  overflow: clip;
+  border-radius: 0;
+}
+
+.as-widget-table .ceres-table-section > .ceres-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* HSN and Tax Summary: every column the same width (user request, 2026-10-23). */
+.as-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.as-widget-table .ceres-table-heading {
+  display: none; /* the card's own title names the table */
+}
+
+.as-widget-table .ceres-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--as-ink);
+  font-family: var(--as-table-font);
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--as-lh);
+}
+
+/* Summary tables are ruled both ways, header included, so each figure reads against its
+   column and row (user request, 2026-10-23). */
+.as-widget-table .ceres-table th,
+.as-widget-table .ceres-table td {
+  padding: 6px 8px;
+  border: 0;
+  border-inline-end: 1px solid var(--as-line);
+  border-bottom: 1px solid var(--as-line);
+  white-space: nowrap;
+}
+
+.as-widget-table .ceres-table :is(tbody, tfoot) td:first-child {
+  border-inline-start: 1px solid var(--as-line);
+}
+
+.as-widget-table .ceres-table > :last-child > tr:last-child > td:first-child {
+  border-end-start-radius: 0;
+}
+
+.as-widget-table .ceres-table > :last-child > tr:last-child > td:last-child {
+  border-end-end-radius: 0;
+}
+
+/*
+ * A summary wider than the page (a Batch Summary with many columns or a long item name)
+ * wraps its headings and text cells rather than run off the page; figures and dates still
+ * never wrap. A table that fits keeps every cell on one line.
+ */
+.as-widget-table .ceres-table thead th,
+.as-widget-table .as-stock-table td:not(.as-num) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.as-widget-table .ceres-table thead tr {
+  background: var(--as-head-tint);
+}
+
+.as-widget-table .ceres-table thead th {
+  background: none;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-caption) * var(--as-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.as-widget-table .ceres-table thead tr:first-child th {
+  border-top: 1px solid var(--as-line);
+}
+
+.as-widget-table .ceres-table thead tr th:first-child {
+  border-inline-start: 1px solid var(--as-line);
+}
+
+.as-widget-table .ceres-table thead tr:first-child th:first-child {
+  border-start-start-radius: 0;
+}
+
+.as-widget-table .ceres-table thead tr:first-child th:last-child {
+  border-start-end-radius: 0;
+}
+
+.as-widget-table .ceres-table tbody tr:nth-child(even) {
+  background: none;
+}
+
+.as-widget-table .ceres-table tfoot td {
+  background: var(--as-fill);
+  font-weight: 600;
+}
+
+.as-widget-table .ceres-table .ceres-table-words {
+  background: var(--as-paper);
+  color: var(--as-ink);
+  font-size: inherit;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* The summaries sit without a box: the title, then the table. Terms, notes, additional info
+   and attachments too: the title, then the text (user request, 2026-10-24). */
+.as-card:is(
+    .as-widget-table,
+    [data-section="terms"],
+    [data-section="notes"],
+    [data-section="additional"],
+    [data-section="attachments"]
+  ) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Right-to-left: the widgets' own first-column and words alignment, mirrored. */
+.as-doc[dir="rtl"] .as-widget-table .ceres-table :is(th, td):first-child {
+  text-align: right;
+}
+
+.as-doc[dir="rtl"] .as-widget-table .ceres-table .ceres-table-words {
+  text-align: right !important;
+}
+
+/* A summary with no rows renders nothing: no empty card. */
+.as-widget-table:not(:has(.ceres-table)) {
+  display: none;
+}
+
+/* Refrens' closing line from the document's contact details: "For any enquiry, reach out via…". */
+.as-enquiry {
+  color: var(--as-ink);
+  text-align: center; /* user request, 2026-10-23 */
+  font-size: calc(var(--as-font-size-s) * var(--as-text-scale, 1));
+  line-height: var(--as-lh);
+}
+
+/* ============================================================ Refrens' native AiSensy
+ * Measured on Refrens' own render of its native AiSensy template (inventory business, invoice
+ * 0029, 1000 px page, 2026-11-25; user: "same font size, font weight and field placements as the
+ * existing AiSensy template"). These rules follow the general ones above and set what differs.
+ */
+
+/* Header: a 28 px regular title and a small 12 px tag; the subtitle grey and medium. The block
+   stays centred beside the logo (user, 2026-11-25). */
+.as-title {
+  color: #000;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.as-doc .as-status .invoice-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-weight: 600;
+  line-height: 1.6667; /* a 22 px tag */
+}
+
+.as-doc .as-subtitle {
+  color: var(--as-muted);
+  font-weight: 500;
+}
+
+/* Three columns 30 px apart; 16 px from the header, about 24 px to the table. The third
+   (document details, transport) keeps at least its unbreakable width (a document number, a
+   Transporter ID never wrap); the two address columns give way first — at text scale 1.2 the
+   printed page is ~600 px wide and transport ran off the page (user, 2026-11-25). */
+.as-band-parties,
+.as-band-logistics {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(min-content, 1fr);
+  gap: 24px 30px;
+}
+
+.as-band {
+  gap: 16px;
+}
+
+.as-doc .as-band {
+  margin-bottom: calc(24px - var(--as-section-gap));
+}
+
+.as-doc .as-bottom {
+  margin-top: calc(30px - var(--as-section-gap));
+}
+
+/* Captions ("Billed To", "Shipped To", "Transport Details") 13 px semibold #2b2b2b, each as the
+   business labelled it: a blank label prints none (invoice 0029's seller). */
+.as-band-caption {
+  color: var(--as-caption);
+  font-size: calc(var(--as-font-size-heading) * var(--as-text-scale, 1));
+  font-weight: 600;
+  line-height: var(--as-lh);
+}
+
+/* Names 16 px bold on 24 px lines. */
+.as-party-name {
+  margin-bottom: 4px;
+  color: var(--as-ink);
+  font-size: calc(var(--as-font-size-name) * var(--as-text-scale, 1));
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.as-party {
+  gap: 0;
+}
+
+.as-party-address {
+  margin-bottom: 4px;
+}
+
+/* Party fields read "GSTIN: 05BJEPG1956K1Z7": the name bold with its colon, the value straight
+   after it, a line each, 24 px apart (bold 700 for the seller, 600 for the others). */
+.as-party:not(.as-doc-details, .as-transport) > .as-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* "GSTIN: value": the value keeps beside its name and wraps in its own column, never under
+   the name (user, 2026-11-25: "values field ke niche wrap mat karo, kahi pe bhi"). */
+.as-party:not(.as-doc-details, .as-transport) > .as-fields > .as-field {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.as-party:not(.as-doc-details, .as-transport) > .as-fields > .as-field > .as-field-label {
+  flex: 0 1 auto;
+  max-width: 50%;
+}
+
+.as-party:not(.as-doc-details, .as-transport) > .as-fields > .as-field > .as-field-value {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.as-party:not(.as-doc-details, .as-transport) .as-field-label {
+  color: var(--as-ink);
+  font-weight: 600;
+}
+
+.as-party:not(.as-doc-details, .as-transport) .as-field-label::after {
+  content: ":"; /* the 4 px gap stands for the space */
+}
+
+.as-party.as-billed-by .as-field-label {
+  font-weight: 700;
+}
+
+/* Document details: names semibold in black, values regular on the right, 28 px apart. */
+.as-doc-details .as-fields {
+  gap: 8px 16px;
+}
+
+.as-doc-details .as-detail-label {
+  color: #000;
+  font-weight: 600;
+}
+
+/*
+ * Each detail a line of its own: the name on the left, the value beside it on the right edge.
+ * A long value wraps in its own column beside the name, never under it (user, 2026-11-25:
+ * "values field ke niche wrap nahi hona chahiye"); a long name wraps too, within half the
+ * column. A row added or removed moves only the rows under it.
+ */
+.as-doc-details .as-fields {
+  display: flex;
+  flex-direction: column;
+}
+
+.as-doc-details .as-fields .as-field {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.as-doc-details .as-fields .as-field[style*="none"] {
+  display: none;
+}
+
+.as-doc-details .as-detail-label {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 50%;
+}
+
+.as-doc-details .as-detail-value {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: end;
+}
+
+/* Transport details: names semibold, values beside them. */
+.as-transport .as-field-label {
+  color: var(--as-ink);
+  font-weight: 600;
+}
+
+/* Item table: ruled both ways in black, 4 px in every cell, headings 13 px semibold black on the
+   light theme tint, figures centred, the item's name semibold. */
+.as-items {
+  color: var(--as-table-ink);
+}
+
+.as-items th,
+.as-items td {
+  padding: 4px;
+}
+
+.as-items > thead > tr > th {
+  padding-block: 4px;
+  color: var(--as-table-ink);
+  font-size: calc(var(--as-font-size-thead) * var(--as-text-scale, 1));
+  font-weight: 600;
+}
+
+.as-item-name {
+  font-weight: 600;
+}
+
+.as-item-codes {
+  line-height: 1.6;
+}
+
+.as-item-desc {
+  line-height: 1.6;
+}
+
+/* Under the items: Terms, notes and the rest on the left; on the right the totals, the amount in
+   words and the signature in 40 % of the width (374 of 936 px), 7 % from the left column, so the
+   notes keep their share at every text scale (a fixed 374 px left them 200 px at 1.2). */
+.as-bottom-side {
+  flex: 0 0 40%;
+}
+
+.as-bottom {
+  gap: 24px 7%;
+}
+
+/* Headings under the items 13 px semibold, in black (user, 2026-11-25: "a more dark"; native
+   #2b2b2b read too light). */
+.as-bottom .as-card-title,
+.as-bank-part .as-card-title,
+.as-card:is([data-section="attachments"], [data-section="additional"]) > .as-card-title,
+.as-section-title {
+  color: #000;
+  font-weight: 600;
+}
+
+.as-bottom-main > .as-card {
+  gap: 8px;
+}
+
+/* Terms numbered 1. 2. 3., 4 px apart. */
+.as-terms-list {
+  padding-inline-start: 15px;
+  list-style: decimal;
+}
+
+/* Totals: labels on the right of their 60 % column, figures medium; rows 29 px; ruled. */
+.as-totals-table .as-totals {
+  grid-template-columns: minmax(min-content, 60%) minmax(min-content, 1fr); /* 60 / 40; one fr track takes the exact rest, so the rows span the box to the pixel */
+}
+
+.as-totals-table .as-totals .ceres-subtotal-label {
+  color: var(--as-ink);
+  text-align: end;
+}
+
+.as-totals-table .as-totals .ceres-subtotal-value {
+  font-weight: 500;
+}
+
+.as-totals-table .as-totals .as-grand-row > * {
+  padding: 4px 8px;
+  line-height: var(--as-lh);
+}
+
+.as-totals-table .as-totals .as-grand-row > .ceres-subtotal-label {
+  align-items: flex-end;
+  text-align: end;
+}
+
+/* The amount in words: its own bordered box under the totals, "Total (in words) :" semibold. */
+.as-doc .as-words-label::after {
+  content: " :";
+}
+
+.as-doc .as-words .as-words-label {
+  color: var(--as-ink);
+}
+
+/* The signature on the paper (no panel), centred, "For <business>" 16 px under it. */
+.as-signature-mark {
+  min-height: 0;
+  padding: 0;
+  background: none;
+}
+
+.as-signature {
+  gap: 16px;
+}
+
+.as-signature-for {
+  font-size: calc(var(--as-font-size-for) * var(--as-text-scale, 1));
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* Bank and UPI first in the column beside the totals: the rows (names 141 px, 28 px apart),
+   then "Scan to pay via UPI", the QR and the UPI ID 20 px to their right. */
+.as-bank-part {
+  margin-top: 0;
+}
+
+.as-bank-part:not(:has(.as-bank)) {
+  display: none;
+}
+
+.as-bank-part > .as-bank {
+  justify-content: flex-start;
+  gap: 20px;
+}
+
+/* A long value (an account name) wraps beside the QR; the QR moves under the rows only when
+   the values would have less than 12 characters' room (the Enterprise rule, 2026-11-19; user
+   2026-11-25: a long account name pushed the QR under the rows). The rows start at no width
+   (flex basis 0) so the line breaks on their narrowest layout, then grow up to their one-line
+   width, the UPI block right after them. */
+.as-bank-part > .as-bank > .as-bank-main {
+  flex: 1 1 0;
+  min-width: min-content;
+  max-width: max-content;
+}
+
+.as-bank-rows {
+  grid-template-columns:
+    minmax(min-content, 129px)
+    minmax(max(12ch, min-content), 1fr);
+  gap: 8px 12px; /* names wrap inside the 141 px column ("Bank Branch / Address") */
+}
+
+.as-bank-rows .as-kv-value:not(.as-num) {
+  overflow-wrap: break-word;
+}
+
+.as-bank-rows .as-kv-value {
+  color: #000;
+}
+
+.as-upi-caption {
+  color: var(--as-caption);
+  font-size: calc(var(--as-font-size-label) * var(--as-text-scale, 1));
+  font-weight: 600;
+}
+
+.as-upi-id {
+  color: #000;
+  font-weight: 600; /* a bit bold (user, 2026-11-25) */
+}
+
+/* The enquiry line in a 1 px box, 12 px in, centred; the email and phone semibold. */
+.as-enquiry {
+  padding: 8px; /* user, 2026-11-25 */
+  border: 1px solid var(--as-rule);
+}
+
+.as-enquiry :is(strong, b) {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ markdown (notes, descriptions) */
+
+/*
+ * The markdown viewer brings its own stylesheet, loaded after the template's; these selectors
+ * outrank it, so descriptions and notes read the same whichever loads first.
+ */
+.as-doc .as-item-desc .toastui-editor-contents,
+.as-doc .as-note-body .toastui-editor-contents {
+  max-width: 100%;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.as-doc .as-item-desc .toastui-editor-contents *:not(table),
+.as-doc .as-note-body .toastui-editor-contents *:not(table) {
+  line-height: inherit;
+}
+
+.as-doc .as-item-desc .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6),
+.as-doc .as-note-body .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.as-doc
+  .as-item-desc
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div),
+.as-doc
+  .as-note-body
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div) {
+  margin-top: 4px; /* paragraphs close, like list points */
+}
+
+.as-doc .as-item-desc .toastui-editor-contents li + li,
+.as-doc .as-note-body .toastui-editor-contents li + li {
+  margin-top: 4px;
+}
+
+/*
+ * Tables written into a description or note: the tinted heading row, ruled both ways in the
+ * items table's #1c2f34 (column rules: user, 2026-11-25), square corners; 6 px 8 px in every
+ * cell, like the items table.
+ */
+.as-doc .as-item-desc .toastui-editor-contents table,
+.as-doc .as-note-body .toastui-editor-contents table {
+  border: 1px solid var(--as-line);
+  border-collapse: collapse;
+  background: var(--as-paper);
+}
+
+.as-doc .as-item-desc .toastui-editor-contents :is(th, td),
+.as-doc .as-note-body .toastui-editor-contents :is(th, td) {
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--as-line);
+  background: none;
+  color: var(--as-ink);
+  text-align: start;
+  height: auto; /* the viewer's 32 px on top of the padding made every row 44 px tall */
+}
+
+.as-doc .as-item-desc .toastui-editor-contents th,
+.as-doc .as-note-body .toastui-editor-contents th {
+  background: var(--as-head-tint);
+  color: var(--as-ink);
+  font-weight: 500;
+}
+
+/* Ruled both ways, as the items table (user, 2026-11-25): a column rule before every cell but
+   the first, in the heading row and the body alike. */
+.as-doc .as-item-desc .toastui-editor-contents :is(th, td) + :is(th, td),
+.as-doc .as-note-body .toastui-editor-contents :is(th, td) + :is(th, td) {
+  border-inline-start: 1px solid var(--as-line);
+}
+
+/* List markers in the text's own colour (user request): the viewer greys both. */
+.as-doc .as-item-desc .toastui-editor-contents :is(ul, ol) > li::before,
+.as-doc .as-note-body .toastui-editor-contents :is(ul, ol) > li::before {
+  color: currentcolor;
+}
+
+/* The bullet is a dot painted with a background, not text. */
+.as-doc .as-item-desc .toastui-editor-contents ul > li::before,
+.as-doc .as-note-body .toastui-editor-contents ul > li::before {
+  background-color: currentcolor;
+}
+
+
+/* ------------------------------------------------------------ narrow screens */
+
+/*
+ * Narrow pages. The layout answers to its own width, not the screen's (a container query):
+ * a phone, an A5 page and A4 at a large print size (zoomSize 1.1–1.2, which the renderer
+ * applies as html zoom) all leave it under the design's widths, and a media query sees
+ * none of the last two. The container is .as-doc on screen and the page body in print, so
+ * the footer fixed to each printed page is never inside it.
+ */
+.as-doc {
+  container: as-doc / inline-size;
+}
+
+@media screen and (width <= 720px) {
+  .as-doc {
+    --as-gutter: 16px;
+  }
+}
+
+/* Under 600 px: the cards stack one per row, the totals take the full width under the cards,
+   the UPI QR goes under the bank rows. */
+@container as-doc (width < 600px) {
+  /* The three columns stack: Billed By, Billed To, the details; Shipped From, Shipped To,
+     Transport. The logo above the title side. */
+  .as-band-parties,
+  .as-band-logistics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .as-band-parties > .as-doc-details,
+  .as-band-logistics > .as-transport {
+    grid-column: 1;
+  }
+
+  .as-band > .as-title-block {
+    flex-direction: column;
+  }
+
+  .as-title-side {
+    align-items: flex-start;
+    max-width: none;
+    margin-inline-start: 0;
+    text-align: start;
+  }
+
+  .as-title-row {
+    justify-content: flex-start;
+  }
+
+  .as-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .as-bottom-side {
+    flex-basis: auto;
+    margin-inline-start: 0;
+    padding-block: 0;
+  }
+
+  .as-bank {
+    flex-wrap: wrap;
+  }
+
+  .as-upi {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  /* Headings wrap; a summary's first column is a date, a code or a rate, and never does. */
+  .as-widget-table .ceres-table th {
+    white-space: normal;
+  }
+}
+
+/* Printed narrow (A5, or a large text scale): the stacked parties may break between the logo,
+   the seller and Billed To, each whole, so the title never takes a page of its own. */
+@media print {
+  @container as-doc (width < 600px) {
+    .as-band-row.as-band-parties {
+      break-inside: auto;
+    }
+
+    .as-band-parties > * {
+      break-inside: avoid;
+    }
+  }
+}
+
+/* Under 420 px (a phone). */
+@container as-doc (width < 420px) {
+  /* refrens.com on a phone: up to 180 px wide. */
+  .as-doc .as-logo .as-logo-image {
+    max-width: 180px;
+  }
+}
+
+/* ------------------------------------------------------------------ print / PDF */
+
+/*
+ * Print at the screen's size, as the E-commerce template does (user, 2026-11-02, after a day at
+ * Refrens' 75 %: the print preview read too small): 13 px body text prints at 13 px at text
+ * scale 1; 0.8, 0.9, 1.1 and 1.2 print at 80, 90, 110 and 120 % (user, 2026-11-02: Smaller
+ * printed as Normal), by the renderer's html zoom or, at 0.8 and unset, the template's own
+ * (helpers.ts mapPrint ownPrintZoom). The page fills the printable width with
+ * no gutter of its own (margins belong to the browser or the PDF service).
+ */
+@media print {
+  .as-doc {
+    /* Every text size prints as on screen, headings too (user, 2026-10-21: print 1:1). */
+    --as-gutter: 0px;
+
+    /*
+     * Nothing shrinks to fit the paper: every text, the tables' included, prints at the print
+     * size (zoomSize, the renderer's html zoom), and a table too wide for the page is cut off at
+     * its edge (.as-items-scroll clips it); landscape gives it room (user, 2026-11-01).
+     */
+    zoom: var(--as-print-scale, 1);
+    width: calc(100% / var(--as-print-scale, 1));
+
+    /* Never wider than the paper's printable width (helpers.ts mapPrint): Refrens' PDF
+       service lays the page out in a window wider than the paper before it prints. */
+    max-width: calc(var(--as-print-width, 100000px) / var(--as-print-scale, 1));
+
+    /* Centred: a browser's own print keeps 1 cm margins, so a document set to wider ones
+       (xMargins 2) sits in the middle of the page rather than against its left edge. */
+    margin: 0 auto;
+  }
+
+  /* Refrens' PDF service (body.isDibella) lays the page out in its own window before it
+     prints, narrower than a landscape or A3 page: the document takes the paper's printable
+     width there, so the table is fitted to the paper and not to the window. */
+  [class~="isDibella"] .as-doc {
+    width: calc(var(--as-print-width, 100%) / var(--as-print-scale, 1));
+    max-width: none;
+  }
+
+  /* A browser's own print: the paper's whole width, whichever way its dialog turns it (user,
+     2026-11-03: landscape kept the portrait width, the sides left empty). */
+  body:not([class~="isDibella"]) .as-doc.is-browser-print {
+    max-width: none;
+  }
+
+  .as-status.no-print {
+    display: none;
+  }
+
+  /* The planner's widths are for the 1000 px canvas: on paper the table sizes to the page. */
+  .as-doc .as-items th[style]:not(.as-col-serial) {
+    width: auto !important;
+  }
+
+  /* The screen's Description floor (.as-items .as-desc-min) gives way to the page width. */
+  .as-items .as-desc-min {
+    display: none;
+  }
+
+  .as-items-scroll,
+  .as-widget-table {
+    overflow: clip;
+  }
+
+  /* Column headings repeat on every page a table spans; its totals print once, at the end. */
+  .as-items > thead,
+  .as-widget-table .ceres-table thead {
+    display: table-header-group;
+  }
+
+  .as-widget-table .ceres-table tfoot {
+    display: table-row-group;
+  }
+
+  /* Summary-table rows stay whole. Each line item prints whole: its name, description and
+     image rows move to the next page together (user rule, 2026-10-19). */
+  .as-widget-table .ceres-table tr,
+  .as-items > tbody > tr {
+    break-inside: avoid;
+  }
+
+  /* A group's heading row goes with its first item: never left alone at a page's foot (user
+     rule: a heading stays with its content, 2026-10-24). */
+  .as-items .as-item-row.has-name-row,
+  .as-items .as-detail-row,
+  .as-items .as-image-row,
+  .as-items .as-group-row + tr {
+    break-before: avoid;
+  }
+
+  /* An item's original images never taller than 55 % of a page, in proportion, so an item
+     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  .as-large-image {
+    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --as-vh is the
+       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
+    max-height: min(calc(55 * var(--as-vh, 1vh)), 600px);
+
+    /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
+       page, past the table's room, and the whole table printed at 98 % to make way for it. */
+    max-width: 100%;
+    object-fit: contain;
+
+    /* Capped, the picture sits at the row's start, not in the middle of its box (user,
+       2026-11-12). */
+    object-position: left top;
+  }
+
+  .as-doc[dir="rtl"] .as-large-image {
+    object-position: right top;
+  }
+
+  /* A row cut by a page break (an item taller than what is left of the page) closes with a
+     rule at the page's foot, and every page's piece of the table with it (user rule,
+     2026-10-20): the item table's repeated footer (.as-items-corners, below) draws that rule
+     and the rounded corners under each page's last row. The items wrapper draws no rule of
+     its own: a newer Chrome's print runs a box broken across pages down to the page's foot,
+     so its rule came out a second line under the table, apart from it (user, 2026-11-12).
+     Chrome 122 (the PDF service) ends the piece at the last row, where the footer is. */
+  .as-doc.is-stretch .as-items-scroll {
+    --as-column-rule-width: 1px;
+  }
+
+  :where(.as-doc.is-stretch .as-items) > :where(thead, tbody, tfoot) {
+    background-color: var(--as-paper);
+  }
+
+
+  /* A table in a description or note breaks between its rows, its headings repeated at the top
+     of every page it spans (user, 2026-10-19). */
+  .as-doc :is(.as-item-desc, .as-note-body) .toastui-editor-contents thead {
+    display: table-header-group;
+  }
+
+  .as-doc :is(.as-item-desc, .as-note-body) .toastui-editor-contents tr {
+    break-inside: avoid;
+  }
+
+
+  /* The totals stay together. */
+  .as-totals-table {
+    break-inside: avoid;
+  }
+
+  /*
+   * A table split across pages would draw its outline down to the foot of the page; the
+   * cells draw it instead, so each page's table ends right under its last row.
+   */
+  .as-items {
+    border: 0;
+  }
+
+  /* Boxes and short sections never split across pages; a heading stays with its content. The
+     totals column (totals, words, signature) stays whole; the left column beside it carries
+     its terms and notes on line by line (AiSensy design: they sit under the bank details). */
+  .as-bottom-side,
+  .as-card,
+  .as-words,
+  .as-signature,
+  .as-doc .as-letterhead-footer:not(.as-footer-spacer) {
+    break-inside: avoid;
+  }
+
+  /* The last-page footer never starts a page by itself (a Legal or text-scale-1.2 PDF ended on
+     a page holding only the footer): the content before it goes over with it. */
+  .as-page-body > .as-letterhead-footer {
+    break-before: avoid-page;
+  }
+
+  .as-doc .as-page-body > .as-letterhead-footer {
+    margin-top: 0; /* the 24 px gap is its padding */
+  }
+
+  .as-card-title {
+    break-after: avoid-page;
+  }
+
+  /*
+   * The band prints row by row: the title, the parties, the details, the shipping row, each
+   * whole (the band's colour carries on over a page break, the rows never split).
+   */
+  .as-band-row,
+  .as-band-logistics > * {
+    break-inside: avoid;
+  }
+
+  /*
+   * The three-column rows may break between field lines when they cannot fit under the
+   * letterhead (A5, landscape, text scale 1.2, a long details column): kept whole they left
+   * page 1 holding only the letterhead. Each line stays whole and a caption stays with the
+   * name under it.
+   */
+  .as-band > .as-band-row:is(.as-band-parties, .as-band-logistics),
+  .as-band-logistics > *,
+  .as-band :is(.as-party, .as-fields, .as-meta-list, .as-details-compliance, .as-supply) {
+    break-inside: auto;
+  }
+
+  .as-band :is(.as-party-name, .as-qr) {
+    break-inside: avoid;
+  }
+
+  /*
+   * A long value (a custom field of several lines, a long address) breaks between its lines,
+   * never moves to the next page whole: kept whole it left the rest of the page empty (user,
+   * 2026-11-25, quotation LTG3443 "Costum Fields"; default for every new template). Each line
+   * stays whole; two lines at least either side of the break.
+   */
+  .as-band :is(.as-party-address, .as-field-label, .as-field-value),
+  .as-kv-label,
+  .as-kv-value {
+    break-inside: auto;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .as-card[data-section="additional"] {
+    break-inside: auto;
+  }
+
+  .as-band .as-band-caption {
+    break-after: avoid-page;
+  }
+
+  /* A table too wide for the page at the design's 12 px cell padding prints with 6 px
+     (helpers.ts printTight): the text keeps its size. */
+  .as-items.is-print-tight > * > tr > :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .as-title-block {
+    break-after: avoid-page;
+  }
+
+  /* The enquiry line never starts a page alone (user rule): the content before it comes along. */
+  .as-doc .as-enquiry {
+    break-before: avoid-page;
+  }
+
+  /*
+   * Terms and Conditions, Notes and Attachments carry on line by line across a page break
+   * (user rule), and so does the row that holds them; a list item still keeps its lines.
+   */
+  .as-card:is(
+      [data-section="terms"],
+      [data-section="notes"],
+      [data-section="additional"],
+      [data-section="attachments"]
+    ) {
+    break-inside: auto;
+  }
+
+  /*
+   * Footer on every page (pdfOptions.footerOnLastPage off): the real footer is fixed to the
+   * foot of each printed page and the frame's repeating <tfoot> holds an invisible copy of it.
+   * Last page only: it follows the content, and helpers.ts sets it on the page's bottom edge.
+   */
+  .as-page-frame {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .as-page-frame > tbody {
+    display: table-row-group;
+  }
+
+  .as-page-frame-header {
+    display: table-header-group;
+  }
+
+  /* The repeated letterhead keeps the 24 px gap above each page's content (its padding). */
+  .as-page-frame-header .as-letterhead:not(.is-empty) {
+    margin-bottom: 0;
+  }
+
+  /*
+   * Chrome stops repeating a page header (and the footer's spacer) taller than about a quarter
+   * of the page: a full-width letterhead on a landscape page lost its copies after page 1
+   * (measured 2026-10-23, A4 / A5 / Letter landscape). The every-page copies keep within a
+   * fifth of the page height, scaled whole; portrait pages keep them at full width.
+   */
+  .as-page-frame-header .as-letterhead img,
+  .as-letterhead-footer.as-footer-fixed img,
+  .as-footer-spacer img {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(20 * var(--as-vh, 1vh));
+  }
+
+  .as-page-frame-footer {
+    display: table-footer-group;
+  }
+
+  .as-page-frame > * > tr {
+    display: table-row;
+  }
+
+  .as-page-frame > * > tr > td {
+    display: table-cell;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  /*
+   * A browser's own print (Refrens' Print button, Ctrl+P): the page's top and bottom margins are
+   * 0 (helpers.ts applyBrowserPrintPage), which keeps Chrome from printing its date, title, URL
+   * and page-number stamps there (user, 2026-11-02). A row at the top and foot of the page frame,
+   * repeated on each page, gives every page its 1 cm back; an every-page letterhead or footer
+   * image sits on the page's edge instead, as the PDF service stamps it. Never in the PDF
+   * service (its own margins) nor on a Long PDF (one page, no @page rule).
+   */
+  .as-page-frame > * > tr.as-page-margin {
+    display: none;
+  }
+
+  body:not([class~="isDibella"]) .as-doc:not(.is-pageless) .as-page-frame > * > tr.as-page-margin {
+    display: table-row;
+  }
+
+  .as-page-frame > * > tr.as-page-margin > td {
+    height: calc(1cm / var(--as-page-zoom, 1));
+  }
+
+  /* The PDF service's stamped letterhead and footer, taller than their margins on a page wider
+     than A4 portrait: that much more room (helpers.ts placeStampRoom, user 2026-11-02). */
+  .as-page-frame > * > tr.as-stamp-room {
+    display: none;
+  }
+
+  body[class~="isDibella"] .as-doc:not(.is-pageless) .as-page-frame > * > tr.as-stamp-room {
+    display: table-row;
+  }
+
+  .as-page-frame > * > tr.as-stamp-room.is-top > td {
+    height: var(--as-stamp-top, 0);
+  }
+
+  .as-page-frame > * > tr.as-stamp-room.is-bottom > td {
+    height: var(--as-stamp-bottom, 0);
+  }
+
+  /* The service's stamped letterhead and footer sit right on its margins: the same 24 px gap
+     between them and the content as everywhere else (user, 2026-11-25). */
+  body[class~="isDibella"] .as-page-frame-header:has(.as-letterhead.no-dibella:not(.is-empty)) > tr.as-stamp-room.is-top > td {
+    height: calc(var(--as-stamp-top, 0px) + var(--as-letterhead-gap));
+  }
+
+  body[class~="isDibella"] .as-page-frame-footer:has(.as-footer-spacer.no-dibella:not(.is-empty)) > tr.as-stamp-room.is-bottom > td {
+    height: calc(var(--as-stamp-bottom, 0px) + var(--as-letterhead-gap));
+  }
+
+  /* The PDF service's own "electronically generated" line, as it prints it on Refrens'
+     templates: centred at the foot of every page, at the template's smallest size, 10 px
+     (helpers.ts ownSignatureNote). */
+  body[class~="isDibella"] .as-doc:not(.is-pageless) .as-page-frame > * > tr.as-signature-note {
+    display: table-row;
+  }
+
+  .as-page-frame > * > tr.as-signature-note > td > p {
+    margin: 0;
+    padding-top: 12px;
+    color: var(--as-ink);
+    font-size: calc(10px * var(--as-text-scale, 1));
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  /* The stamped letterhead and footer reach into the page area there: the document's white
+     ground and the watermark painted over their edges (user, 2026-11-03). The paper is white;
+     the watermark keeps to the room between them (only where that room is added: A4 portrait
+     keeps its watermark as it was). */
+  body[class~="isDibella"] .as-doc {
+    background: transparent;
+  }
+
+  /* The watermark setting's scale grows the box around its centre: the box is that much
+     smaller, so the scaled watermark still fits the room. */
+  :root[data-as-stamp-room] body[class~="isDibella"]::after {
+    --as-mark-room: calc(100% - var(--as-stamp-page-top, 0px) - var(--as-stamp-page-bottom, 0px));
+
+    /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
+    --as-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
+    --as-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --as-mark-turn: calc(var(--as-mark-cos) + var(--as-mark-sin));
+    --as-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--as-mark-turn)));
+    --as-mark-gap: calc((var(--as-mark-room) - var(--as-mark-room) / var(--as-mark-shrink)) / 2);
+
+    top: calc(var(--as-stamp-page-top, 0px) + var(--as-mark-gap));
+    height: calc(var(--as-mark-room) / var(--as-mark-shrink));
+  }
+
+  body:not([class~="isDibella"]) .as-doc:not(.is-pageless) .as-page-frame-header:has(.as-letterhead:not(.is-empty)) > tr.as-page-margin,
+  body:not([class~="isDibella"]) .as-doc:not(.is-pageless) .as-page-frame-footer:has(.as-footer-spacer:not(.is-empty)) > tr.as-page-margin {
+    display: none;
+  }
+
+  /* The page body is the narrow-page container in print (see the container queries). The
+     letterhead, the template and the footer meet with no gap (user, 2026-11-12: a 16 px strip
+     under the letterhead in print and the PDF). */
+  .as-doc {
+    container-type: normal;
+    row-gap: 0;
+  }
+
+  /* A browser's print: the frame's 1 cm top margin row is for the pages after the first; on
+     the first it fell under a first-page letterhead (already at the paper's top edge), a 1 cm
+     strip between it and the template. The frame starts under the letterhead instead. */
+  body:not([class~="isDibella"]) .as-doc:not(.is-pageless) > .as-letterhead:not(.is-empty) + .as-page-frame {
+    margin-top: calc(-1cm / var(--as-page-zoom, 1));
+  }
+
+  /* A plain block in print, its sections spaced by margins: as a flex column, Chrome 122
+     (Refrens' PDF service) moved the whole page body after a first-page letterhead to page 2 at
+     some sizes (text scale 0.9, 2026-11-06), leaving page 1 with the letterhead alone. */
+  .as-page-body {
+    display: block;
+    container: as-doc / inline-size;
+  }
+
+  /* Measured once more with the text a touch wider, as Chrome prints it a little wider than it
+     lays it out (helpers.ts stretchItemTable, flowBreakFills): on only while measuring. */
+  .as-doc.is-flow-measure .as-page-frame * {
+    letter-spacing: 0.02em;
+  }
+
+  .as-doc.is-flow-measure .as-items,
+  .as-doc.is-flow-measure .as-items * {
+    letter-spacing: calc(0.02em - 0.25px);
+  }
+
+  /* .as-doc first: the paragraph reset (.as-doc p { margin: 0 }) took the enquiry line's gap. */
+  .as-doc .as-page-body > * + * {
+    margin-top: var(--as-section-gap);
+  }
+
+  /* 28 px from the band to the table and from the table to the bank and totals, as on screen. */
+  .as-doc .as-page-body > .as-band + *,
+  .as-doc .as-page-body > .as-bottom {
+    margin-top: 28px;
+  }
+
+  .as-footer-spacer {
+    padding-top: var(--as-letterhead-gap);
+    visibility: hidden;
+  }
+
+  .as-doc .as-footer-spacer.is-empty {
+    display: none;
+  }
+
+  .as-letterhead-footer.as-footer-fixed {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /*
+   * The PDF service draws an every-page letterhead and footer in its own page margins (from
+   * data-ceres-page-header / -footer, policy "all"), so those copies hide there; a first-page
+   * letterhead and a last-page footer stay in the document, as the other templates keep them.
+   */
+  body[class~="isDibella"]
+    .as-doc
+    .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+    display: none;
+  }
+}
+
+/* A Long PDF is not laid out in print media: its stamped letterhead and footer hide there too
+   (user, 2026-11-02: printed twice). */
+body[class~="isDibella"]
+  .as-doc.is-pageless
+  .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
+/*
+ * The filler row (helpers.ts stretchItemTable), on screen and in print alike: in print when the
+ * business stretches its tables (.is-stretch), on screen whenever the preview's A4 sheet has
+ * room to fill (user, 2026-10-31). Stretched, the empty row closes the table: the corners move
+ * to it, and the last item's rule goes so the space reads as the table running on, not an empty
+ * box under it (user, 2026-10-26). On screen the Total row stays in the table under it.
+ */
+.as-doc.is-filled .as-items .as-filler {
+  display: table-row;
+}
+
+.as-doc.is-filled .as-items > tbody > tr:is(:has(+ .as-filler), :has(+ tr[style*="none"] + .as-filler)) > td {
+  --as-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.as-doc.is-filled .as-items > tbody:last-of-type > tr:is(:has(+ .as-filler), :has(+ tr[style*="none"] + .as-filler)) > td {
+  border-radius: 0;
+}
+
+.as-doc.is-filled .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr.as-filler:last-child > td:first-child {
+  border-end-start-radius: 0;
+}
+
+.as-doc.is-filled .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr.as-filler:last-child > td:last-child {
+  border-end-end-radius: 0;
+}
+
+/* Stretched, the space closes the table: its bottom rule is the outline's. */
+.as-doc.is-filled .as-items:not(:has(+ [data-as-totals-split])) > tbody:last-of-type > tr.as-filler:last-child > td {
+  --as-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--as-close-line, var(--as-line));
+}
+
+.as-doc.is-filled .as-items .as-filler > td {
+  height: var(--as-filler-height, 0);
+  padding-block: 0;
+}
+
+/* Not the table's end: the space carries no rule of its own (the separator is a border now,
+   2026-11-12) — an empty space row drew a 1 px line and took that pixel from a full page, a
+   line of the terms went over, and the last-page footer with it (quotation A00052-D). */
+.as-doc.is-filled .as-items .as-filler:not(:last-child) > td {
+  border-bottom: 0;
+}
+
+/* A group's Sub total under the space: the separator above it, at the space's foot (the row
+   above the space gave its own up, so the page's fit is unchanged; user, 2026-11-13: no line
+   between the last item and the Sub total in the PDF). */
+.as-doc.is-filled .as-items .as-filler:has(+ .as-group-total-row) > td {
+  border-bottom: var(--as-separator) solid var(--as-sep-color);
+}
+
+/* A Sub total under the space (helpers.ts placeFiller) stays with it: the summary rows never
+   stretch, nor move to a page of their own (user, 2026-11-02). */
+@media print {
+  .as-items .as-filler + .as-group-total-row {
+    break-before: avoid;
+  }
+}
+
+/* The space carries on the last item's zebra colour, so it reads as that row running on
+   (user, 2026-10-26). */
+.as-doc.is-filled .as-items > tbody > tr.is-stripe + .as-filler > td,
+.as-doc.is-filled .as-items > tbody > tr.is-stripe + tr[style*="none"] + .as-filler > td {
+  background: var(--as-zebra);
+}
+
+.as-doc.is-filled .as-items > tbody > tr.is-stripe + .as-filler > td:not(:last-child),
+.as-doc.is-filled .as-items > tbody > tr.is-stripe + tr[style*="none"] + .as-filler > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/*
+ * A box split by a page break closes at the foot of the page and opens again at the top of the
+ * next: its border, corners and padding are drawn on each piece (user, 2026-10-19).
+ */
+@media print {
+  .as-card {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* A card that can split (terms, notes, additional info, attachments) lays out as a block:
+     Chrome split a column flex card at its very start, leaving an empty box at the page's
+     foot. The 8 px between its parts moves from the gap to margins. */
+  .as-bottom-main > .as-card:not(.as-bank) {
+    display: block;
+  }
+
+  .as-bottom-main > .as-card:not(.as-bank) > * + * {
+    margin-top: 8px;
+  }
+}
+
+/* The page-break corners (below) are print only. */
+.as-items-corners {
+  display: none;
+}
+
+/*
+ * Corners at a page break (user request, 2026-10-24): every page's piece of the item table is
+ * rounded, as the whole table is. Chrome 122 (Refrens' PDF service) does not round each piece
+ * of a box broken across pages, but it repeats a table's header and footer on every page:
+ * the header's end cells round its top corners, and an empty footer row draws the bottom
+ * corners over the page's last row, the curve in the rule's colour and the paper outside it.
+ * Where the totals follow the items (splitTotals), the items' last row keeps square corners
+ * (helpers.ts marks its edge cells is-joint-left / is-joint-right), as the totals close the
+ * table with their own.
+ */
+@media print {
+  .as-items > thead > tr {
+    background: none;
+  }
+
+  /* Cell by cell, in the heading row's 20 % tint (as on screen); each heading overlaps the
+     next by a pixel, so no hairline seam shows. */
+  .as-items > thead > tr > th {
+    background: var(--as-head-tint);
+  }
+
+  /* The seams are covered by the middle headings, each over both its neighbours: a rounded end
+     heading's shadow, shifted a pixel, showed past its own curve (a notch at the table's top
+     corner, user 2026-11-13). */
+  .as-items > thead > tr > th:not(:first-child, :last-child) {
+    box-shadow: 1px 0 0 var(--as-head-tint), -1px 0 0 var(--as-head-tint);
+  }
+
+  .as-items > thead > tr > th:first-child {
+    border-start-start-radius: 0;
+  }
+
+  .as-items > thead > tr > th:last-child {
+    border-start-end-radius: 0;
+  }
+
+  /*
+   * The heading's outline in one shape over the row, not cell by cell: at a fractional print
+   * size Chrome snaps a square cell's border to the pixel grid but draws a rounded one as a
+   * curve, so the top rule stepped where the corner cells met the others and ran on past the
+   * curves (user, 2026-11-13). Drawn on every page's repeated heading.
+   */
+  .as-items > thead > tr {
+    position: relative;
+  }
+
+  .as-items > thead > tr > th {
+    border-color: transparent;
+  }
+
+  .as-items > thead > tr::after {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--as-line);
+    border-bottom: 0;
+    border-radius: 0;
+    content: "";
+    pointer-events: none;
+  }
+
+  .as-items > .as-items-corners {
+    display: table-footer-group;
+  }
+
+  .as-items > .as-items-corners td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /*
+   * The page piece's foot in one shape, over the rows (positioned, it paints after them): the
+   * curves, the side rules' ends and the rule between them, in the outline's colour. Drawn as
+   * a rule over each cell, the last row's own separator, painted later, showed instead (a light
+   * line at each page break, running out past the curves; user, 2026-11-13). Its shadow, spread
+   * outward and kept below its top by the clip, is the paper over the rows' square corners;
+   * drawn as shapes, never a radial-gradient (a PDF stores that as a picture, 2026-11-04).
+   * Where the Total row follows in its own table, that table, positioned after it, covers it
+   * with its own top rule.
+   */
+  .as-items > .as-items-corners > tr {
+    position: relative;
+  }
+
+  /* The table's last row draws no bottom rule of its own (the shape above draws it, on the same
+     spot): cell by cell, the rounded end cells and the square ones between them landed a hair
+     apart at a fractional print size, a stepped line under the last column (user, 2026-11-13).
+     Only a table with that shape: the split totals' table keeps its own. */
+  .as-items:has(> .as-items-corners) {
+    --as-close-line: transparent;
+  }
+
+  .as-items > .as-items-corners > tr::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 10px; /* the side rules start above the curves, over the table's own */
+    border: 0 solid var(--as-line);
+    border-width: 0 1px 1px;
+    border-radius: 0;
+    background: none;
+    box-shadow: 0 0 0 8px var(--as-paper);
+    clip-path: inset(2px -8px -8px -8px);
+    content: "";
+    pointer-events: none;
+  }
+
+  /* The totals follow: the items' table ends square, a piece hung from the totals' top corners
+     (helpers.ts markJointCorners) drawn over the curve above: the last row's ground with the
+     table's side rule, down to the rule the two tables share. */
+  .as-items[data-as-totals-split] {
+    position: relative;
+  }
+
+  .as-items[data-as-totals-split]:is(.is-joint-left, .is-joint-right)::before,
+  .as-items[data-as-totals-split].is-joint-right::after {
+    position: absolute;
+    z-index: 1;
+    top: -9px;
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    border: 0 solid var(--as-line);
+    background: var(--as-joint-bg, var(--as-paper));
+    content: none;
+    pointer-events: none;
+  }
+
+  .as-items[data-as-totals-split].is-joint-left::before {
+    left: 0;
+    border-width: 0 0 0 1px;
+    content: "";
+  }
+
+  .as-items[data-as-totals-split].is-joint-right::after {
+    right: 0;
+    border-width: 0 1px 0 0;
+    content: "";
+  }
+}
+
+/*
+ * In print the totals sit in a table of their own under the items (helpers.ts splitTotals), so a
+ * page holding only them repeats no item headings. It overlaps the item table by one rule, so
+ * the two meet on a single line.
+ */
+@media print {
+  /* Over the item table's bottom rule by exactly its width, drawing it again as their own top
+     edge (helpers.ts markJointCorners measures it): one line where they meet, and a top edge
+     when the totals start a page. Overlapping by a fixed pixel left the rule covered at one print
+     size and doubled at another (user, 2026-11-03). */
+  .as-items[data-as-totals-split] {
+    /* Two rules up: its ground covers the page-break corner row's rule, which lands a hair off
+       the same spot on the last piece (a doubled line), and its own rule is the one drawn. */
+    margin-top: calc(-2 * var(--as-joint-rule, 1px) - var(--as-close-room, 0px)); /* and over the closing footer's room */
+  }
+
+  /* The totals' ground and top edge are the table's, in one piece: painted cell by cell, some
+     PDF viewers drew each cell's edge as a faint vertical line in the Total row (user,
+     2026-11-03). */
+  .as-items[data-as-totals-split] {
+    box-shadow: inset 0 var(--as-joint-rule, 1px) 0 var(--as-sep-color);
+  }
+
+  .as-items[data-as-totals-split] > :is(thead, tbody, tfoot),
+  .as-items[data-as-totals-split] > :is(thead, tbody, tfoot) > tr,
+  .as-items[data-as-totals-split] > tbody > tr > td {
+    background: none;
+    box-shadow: none;
+  }
+
+  .as-items td.is-joint-row {
+    --as-sep: 0 0 transparent;
+
+    border-bottom-color: transparent;
+  }
+
+
+  /* One solid ground under the totals: painted cell by cell, the hairline seams between their
+     empty cells let the stretch column rules (columnRules) show through. */
+
+  /* In the Total row's tint, with the table's rounded foot: the hairline seams between its cells
+     (fractional column widths) showed the paper as vertical lines (user, 2026-11-03). */
+  .as-items[data-as-totals-split] {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    background-color: var(--as-zebra);
+  }
+
+}
+
+/* ------------------------------------------------------------ phones and tablets */
+
+/*
+ * On a phone or tablet screen the item table reads as on refrens.com's own invoice pages (user
+ * requests, 2026-10-20 and 2026-10-24). fitItemsToScreen (helpers.ts) chooses: on a screen
+ * narrower than 576 px each item reads as a card (is-cards): its number and name across the
+ * top, its codes and description under them, then each column's heading and figure in two
+ * aligned columns (as Bank Details), the last one (the amount) bold. Narrower than an A4 page
+ * (794 px) the headings stay in a row and each item's name and description run across the
+ * table above its figures (is-grid); the columns are shared by every row and sized to their
+ * figures (numbers never wrap), and the table scrolls sideways only when they cannot fit.
+ * Print keeps the table as it is.
+ */
+@media screen {
+  .as-doc .as-items-scroll:has(> .as-items.is-cards) {
+    overflow-x: visible;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid),
+  .as-doc .as-items:is(.is-cards, .is-grid) > :is(thead, tbody),
+  .as-doc .as-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr,
+  .as-doc .as-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    display: block;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    --as-sep: 0 0 transparent;
+
+    border: 0;
+    text-align: start;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr + tr,
+  .as-doc .as-items:is(.is-cards, .is-grid) > tbody + tbody > tr:first-child,
+  .as-doc .as-items:is(.is-cards, .is-grid) > thead + tbody > tr:first-child {
+    border-top: var(--as-separator) solid var(--as-sep-color);
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-desc-min,
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-filler {
+    display: none;
+  }
+
+  /* An item card: number and name, codes and description, then a line per figure. */
+  .as-doc .as-items:is(.is-cards, .is-grid) > thead {
+    display: none;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) > tbody > tr {
+    padding: 8px 12px;
+  }
+
+  /* The zebra tint fills the item's whole band, gaps included. */
+  .as-doc .as-items:is(.is-cards, .is-grid) > tbody > tr.is-stripe {
+    background: var(--as-zebra);
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) > tbody > tr > td {
+    background: none;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-name-row, .as-total-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-name-row, .as-total-row) > td {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-name-row) > .as-col-serial {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-name-row) > :is(.as-col-name, .as-col-serial + td) {
+    grid-column: 2;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-total-row) > td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    text-align: start;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-total-row) > td[data-label]::before {
+    content: attr(data-label);
+    color: var(--as-muted);
+    text-align: start;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-total-row) > td[data-label]:empty {
+    display: none;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-total-row) > td[data-label]:last-child {
+    font-weight: 600;
+  }
+
+  /* The name on a line of its own above the figures (Item Name Full Width), the
+     description and the large images under them: the same card, no rule between. */
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-name-row + .as-item-row,
+  .as-doc .as-items:is(.is-cards, .is-grid) :is(.as-item-row, .as-detail-row) + :is(.as-detail-row, .as-image-row) {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-detail-row > .as-col-serial,
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-total-row > .as-col-serial:empty {
+    display: none;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-group-row {
+    font-weight: 600;
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-total-row {
+    background: var(--as-fill);
+  }
+
+  .as-doc .as-items:is(.is-cards, .is-grid) .as-total-row > .as-col-name {
+    font-weight: 600;
+  }
+
+  /* is-grid: one grid for the whole table, every row on its columns (subgrid): the serial,
+     then one column per figure, as wide as its widest figure or heading word and sharing what
+     is left; each item's name and description run across the figure columns above them.
+     Anchored on .as-items-scroll to outrank the card rules above. */
+  .as-doc .as-items-scroll:has(> .as-items.is-grid) {
+    overflow: auto hidden;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid {
+    display: grid;
+    grid-template-columns: var(--as-serial-width, 32px) repeat(var(--as-figures, 1), minmax(min-content, 1fr));
+    width: auto;
+    min-width: min-content; /* wider than the screen only when the figures need it */
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > :is(thead, tbody) {
+    display: contents;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > :is(thead, tbody) > tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding: 0;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > :is(thead, tbody) > :is(.as-filler, tr[style*="none"]) {
+    display: none;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > :is(thead, tbody) > tr > :is(th, td) {
+    grid-column: auto;
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The headings' widths are set on each heading for the table's own layout; on the grid each
+     heading takes its column instead, wrapping at its spaces ("GST / Rate") as refrens.com's do. */
+  .as-doc .as-items-scroll > .as-items.is-grid > thead > tr > th {
+    width: auto !important;
+    white-space: normal;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > thead > tr > .as-col-name {
+    display: none;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid tr > .as-col-serial {
+    grid-column: 1;
+  }
+
+  /* What runs across the figures: the item's name, its description and images, group rows.
+     Size containment keeps it from widening the figure columns. */
+  .as-doc .as-items-scroll > .as-items.is-grid :is(.as-item-row, .as-name-row, .as-total-row) > :is(.as-col-name, .as-col-serial + td) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid :is(.as-detail-row, .as-image-row, .as-group-row) > td:not(.as-col-serial) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    padding: 6px 8px;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid > tbody > tr.as-group-row > td:not(.as-col-serial) {
+    grid-column: 1 / -1;
+  }
+
+  /* The first figure under the first heading; the rest follow in order. */
+  .as-doc .as-items-scroll > .as-items.is-grid tr > :nth-child(1 of :not(.as-col-serial, .as-col-name)) {
+    grid-column-start: 2;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid :is(.as-item-row, .as-total-row) > td[data-label] {
+    display: block;
+    text-align: center;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid :is(.as-item-row, .as-total-row) > td[data-label]::before {
+    content: none;
+  }
+
+  .as-doc .as-items-scroll > .as-items.is-grid :is(.as-item-row, .as-total-row) > td[data-label]:empty,
+  .as-doc .as-items-scroll > .as-items.is-grid .as-total-row > .as-col-serial:empty {
+    display: block;
+  }
+}
+
+
+/*
+ * The totals on a phone screen come straight after the items (user request, 2026-10-24): the
+ * right column's boxes join the bottom's own column, the totals first, then the cards, then the
+ * signature. Print keeps the totals beside or under the cards (an A5 page is as narrow).
+ */
+@media screen {
+  @container as-doc (width < 600px) {
+    .as-bottom-side {
+      display: contents;
+    }
+
+    /* The amount in words stays under the Total bar it spells out. */
+    .as-bottom-side > :is(.as-totals-table, .as-words) {
+      order: -1;
+    }
+
+    /* Joined to the totals' box: up by the bottom's 24 px row gap (.as-bottom). */
+    .as-doc .as-bottom-side > .as-words {
+      margin-top: -24px;
+    }
+  }
+}
+
+/*
+ * The summaries on a phone screen (user request, 2026-10-24): fitItemsToScreen (helpers.ts)
+ * marks them is-stacked under 576 px and gives each cell its column's heading. Each row of the
+ * table reads as heading | figure pairs, one per column, one under another, in the table's own
+ * design: the title above it as on a wide screen, each heading cell in the theme colour with
+ * white medium text and the header's light rules (as the table's header row), each figure as
+ * a body cell, the footer's Total across the box in the totals' fill, the words row last.
+ * Rounded corners, no grey rule beside the theme-coloured headings. Print keeps the tables as
+ * they are.
+ */
+@media screen {
+  .as-doc .as-widget-table.is-stacked .ceres-table,
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot),
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr {
+    display: block;
+    width: 100%;
+  }
+
+  /* The outline on the figures' side and under the box; the headings' side has none. */
+  .as-doc .as-widget-table.is-stacked .ceres-table-section > .ceres-table {
+    border: 1px solid var(--as-line);
+    border-top: 0;
+    border-inline-start: 0;
+    border-radius: 0;
+  }
+
+  .as-doc .as-widget-table.is-stacked .ceres-table > thead {
+    display: none;
+  }
+
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td {
+    display: block;
+    padding: 6px 8px;
+    border: 0;
+    border-top: 1px solid var(--as-line);
+    border-radius: 0;
+    text-align: center;
+  }
+
+  /* Heading | figure, two halves; a long figure widens its half. */
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+    align-items: center;
+    padding: 0 8px 0 0;
+  }
+
+  /* The heading cell as the table's header: the 20 % tint, theme-coloured text, light rules. */
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label]::before {
+    content: attr(data-label);
+    align-self: stretch;
+    margin-top: -1px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--as-line);
+    background: var(--as-head-tint);
+    color: var(--as-ink);
+    font-weight: 500;
+    white-space: normal;
+  }
+
+  .as-doc .as-widget-table.is-stacked .ceres-table > tbody:first-of-type > tr:first-child > td[data-label]:first-child::before {
+    border-top-color: var(--as-line);
+  }
+
+  /* The footer's Total across the box, in the totals' fill. */
+  .as-doc .as-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
+    font-weight: 600;
+  }
+
+  /* A payment's amount in the business's currency, under the amount. */
+  .as-doc .as-widget-table.is-stacked td[data-label] > .as-payment-converted {
+    grid-column: 2;
+  }
+
+  .as-doc .as-widget-table.is-stacked td[data-label]:has(> .as-payment-converted)::before {
+    grid-row: span 2;
+  }
+
+  .as-doc .as-widget-table.is-stacked :is(.as-stock-table, .as-payments-table) td:not(.as-num) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .as-doc .as-widget-table.is-stacked .ceres-table .ceres-table-words {
+    text-align: start;
+  }
+
+  /* An empty cell (the footer under a rate, a batch with no maker) prints no line. */
+  .as-doc .as-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+}
+
+/*
+ * Print = preview for the item table's heading row (user, 2026-11-25: the rule under the
+ * headings was missing in the PDF). AiSensy rules the table both ways, so in print the headings
+ * draw their own rules as on screen: top, bottom and the column rules, square corners; the
+ * one-shape outline and the seam-covering shadows of the rounded-corner engine are not used.
+ */
+@media print {
+  .as-items > thead > tr > th {
+    border-color: var(--as-line);
+    box-shadow: none;
+  }
+
+  .as-items > thead > tr > th:not(:first-child, :last-child) {
+    box-shadow: none;
+  }
+
+  .as-items > thead > tr::after {
+    content: none;
+  }
+}
+
+/*
+ * The stretched space under a full-width row (an item's original photos, a full-width
+ * description, a group's name) draws no column rules: those columns end above that row, and
+ * rules restarting in the empty space below it read as a stray grid (user, 2026-11-25,
+ * quotation 6a671504: "these lines are totally unnecessary"). Only the table's two sides run
+ * on, as in the preview.
+ */
+.as-doc .as-items > tbody > tr:is(.as-image-row, .as-group-row) + tr.as-filler > td + td,
+.as-doc .as-items > tbody > tr:is(.as-image-row, .as-group-row) + tr[style*="none"] + tr.as-filler > td + td {
+  border-inline-start-width: 0;
+}
+
+/* A full-width description keeps the serial column beside it: its rule runs on to the
+   table's foot; only the columns after it stop (user, 2026-11-26). */
+.as-doc .as-items > tbody > tr.as-detail-row:not([style*="none"]) + tr.as-filler > td + td + td,
+.as-doc .as-items > tbody > tr.as-detail-row:not([style*="none"]) + tr[style*="none"] + tr.as-filler > td + td + td {
+  border-inline-start-width: 0;
+}
+
+/*
+ * Print = preview at the item table's edges (user, 2026-11-25: a thick stub beside the last
+ * heading and one under the table's last row). AiSensy's cells are square and draw every rule
+ * themselves, so the rounded-corner engine's extra pieces are off: no joint pieces where the
+ * split totals meet the items, and the last row keeps its own bottom rule.
+ */
+@media print {
+  .as-items[data-as-totals-split]:is(.is-joint-left, .is-joint-right)::before,
+  .as-items[data-as-totals-split].is-joint-right::after {
+    content: none;
+  }
+
+  .as-items:has(> .as-items-corners) {
+    --as-close-line: var(--as-line);
+  }
+
+  /*
+   * Every page's piece of the item table closes with a rule (user, 2026-11-26: a tall item —
+   * a long description, a nested table — broke across pages and its first page ended open).
+   * The footer row Chrome repeats at each page's foot draws one straight 1 px rule over the
+   * last pixel above it: on a row cut by the page break it is that page's closing rule; where
+   * the break falls between rows, and at the table's end, it lies exactly on the last row's own
+   * bottom rule, so the line stays single. Its width is that rule's as printed (helpers.ts
+   * splitTotals sets --as-close-rule: under the print zoom a 1 px rule is 1.25 px, and a 1 px
+   * overlay sat a quarter pixel off it, a doubled line at some breaks). Square, from side rule to
+   * side rule (no curves or short side pieces: those read as stubs, 2026-11-25).
+   */
+  .as-items > .as-items-corners > tr::after {
+    position: absolute;
+    top: calc(-1 * var(--as-close-rule, 1px));
+    right: 0;
+    left: 0;
+    height: var(--as-close-rule, 1px);
+    border: 0;
+    border-radius: 0;
+    background: var(--as-line);
+    box-shadow: none;
+    clip-path: none;
+    content: "";
+    pointer-events: none;
+  }
+
+  /* The footer keeps 2 px of its own under the rule: at 0 px Chrome laid it a fraction of a
+     pixel past a page whose row it cut, and the rule printed a third as thick as the others. */
+  .as-items > .as-items-corners td {
+    height: var(--as-close-room);
+  }
+
+  .as-items {
+    --as-close-room: 2px;
+  }
+}
+
+/* Every label in black (user, 2026-11-25: "make the label color more dark, for all the
+   labels"): captions, field names, bank / additional-info names and the totals' labels. */
+.as-doc :is(
+    .as-band-caption,
+    .as-field-label,
+    .as-kv-label,
+    .as-card-title,
+    .as-section-title,
+    .as-upi-caption,
+    .as-totals .ceres-subtotal-label:not(.as-grand-row > *)
+  ) {
+  color: #000;
+}
+
+/* A Long PDF: the service stamps the letterhead and footer on its one page, with no page
+   frame to hold room for them: the same 24 px gap on the page body (user, 2026-11-25). */
+body[class~="isDibella"] .as-doc.is-pageless:has(> .as-letterhead.no-dibella:not(.is-empty)) .as-page-body {
+  padding-top: var(--as-letterhead-gap);
+}
+
+body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibella:not(.is-empty)) .as-page-body {
+  padding-bottom: var(--as-letterhead-gap);
+}
+
+/* ===================================================================== AiSensy design layer
+ * The client's "Tax Invoice" (AiSensy, 2026-12-08), measured on its A4 PDF at 1.786 canvas px
+ * per pt: Arial, 12 px text in black, labels bold; a 1.5 pt #d9d9d9 frame round the whole
+ * document; inside, a ruled five-column grid (14 % | 36.6 % | 11.7 % | 14.9 % | the rest),
+ * rules ~#e3e3e3, a 20 px empty ruled strip between bands; the title 23 px bold centred; item
+ * heading row #efefef 13 px bold; tax rows #f3f3f3, the Grand Total's label #efefef.
+ * ========================================================================================= */
+.as-doc {
+  --as-ink: #000;
+  --as-strong: #000;
+  --as-caption: #000;
+  --as-label: #000;
+  --as-table-ink: #000;
+  --as-desc: #222;
+  --as-rule: #e3e3e3;
+  --as-line: #e3e3e3;
+  --as-frame: #d9d9d9;
+  --as-rw: 2px; /* the grid's rules */
+  --as-fw: 3px; /* the frame */
+  --as-head-tint: #efefef;
+  --as-tax-tint: #f3f3f3;
+  --as-grand-tint: #efefef;
+  --as-c1: 14%;
+  --as-c2: 36.6%;
+  --as-c3: 11.7%;
+  --as-c4: 14.9%;
+  --as-left: calc(var(--as-c1) + var(--as-c2)); /* the grid's first two columns */
+  --as-strip: 20px; /* the empty ruled strip between bands */
+  --as-cell-x: 6px;
+  --as-lh: 1.35;
+  --as-font-size-base: 12px;
+  --as-font-size-s: 12px;
+  --as-font-size-xs: 12px;
+  --as-font-size-sm: 12px;
+  --as-font-size-m: 12px;
+  --as-font-size-l: 12px;
+  --as-font-size-lg: 12px;
+  --as-font-size-heading: 12px;
+  --as-font-size-section: 12px;
+  --as-font-size-caption: 12px;
+  --as-font-size-name: 12px;
+  --as-font-size-words: 12px;
+  --as-font-size-grand: 12px;
+  --as-font-size-grand-figure: 12px;
+  --as-font-size-label: 12px;
+  --as-font-size-thead: 13px;
+  --as-font-size-xl: 23px; /* the title */
+  --as-font: var(--subtitle-font, Arial), var(--as-script-font, Arial), helvetica, var(--as-symbol-fonts), sans-serif;
+  --as-title-font: var(--title-font, Arial), var(--as-script-font, Arial), helvetica, var(--as-symbol-fonts), sans-serif;
+
+  gap: 0;
+}
+
+/* The frame round everything between the letterhead and the footer; in print it closes at the
+   foot of each page and opens again at the next one's top. */
+.as-doc .as-sheet {
+  display: flex;
+  flex-direction: column;
+  border: var(--as-fw) solid var(--as-frame);
+  /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  background: var(--as-paper);
+}
+
+/* --------------------------------------------------------------- header */
+.as-doc .as-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px var(--as-cell-x) 10px;
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  background: none;
+  color: var(--as-ink);
+}
+
+.as-doc .as-head .as-title-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.as-doc .as-head .as-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: center;
+  justify-content: center;
+}
+
+.as-doc .as-head .as-title {
+  margin: 0;
+  color: var(--as-ink);
+  font-family: var(--as-title-font);
+  font-size: calc(var(--as-font-size-xl) * var(--as-text-scale, 1));
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.as-doc .as-head .as-subtitle,
+.as-doc .as-head .as-copy {
+  margin: 0;
+  color: var(--as-ink);
+}
+
+.as-doc .as-seller-row {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.as-doc .as-seller {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.6; /* the address lines 19.5 px apart */
+}
+
+.as-doc .as-seller p {
+  margin: 0;
+}
+
+.as-doc .as-seller .as-logo {
+  display: flex;
+  margin: 0 0 14px;
+}
+
+/* The native Letter Head size (logo standard size rule): no tile, scale down into 240 x 120. */
+.as-doc .as-seller .as-logo :is(img, .as-logo-image) {
+  display: block;
+  width: auto;
+  max-width: min(240px, 100%);
+  height: auto;
+  max-height: 120px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.as-doc .as-seller-name {
+  font-family: var(--as-title-font);
+  font-weight: 700;
+}
+
+.as-doc .as-seller-line {
+  overflow-wrap: anywhere;
+}
+
+.as-doc .as-head .as-details-qrs {
+  flex: 0 0 auto;
+  margin: 0;
+}
+
+/* ---------------------------------------------------------- the grid bands */
+.as-doc .as-grid-band,
+.as-doc .as-details {
+  margin-top: var(--as-strip);
+  border-top: var(--as-rw) solid var(--as-rule);
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  break-inside: avoid;
+}
+
+/* Straight under the header: no strip, the header's rule is the band's top. */
+.as-doc .as-head + .as-grid-band,
+.as-doc .as-head + .as-details {
+  margin-top: 0;
+  border-top: 0;
+}
+
+.as-doc .as-grid-band {
+  display: grid;
+  grid-template-columns: var(--as-left) 1fr;
+}
+
+/* A block: its caption, then label | value rows; the rule between them runs the block's whole
+   height, drawn as a ground (no row seams). Right-hand blocks put the rule after the grid's
+   third column. */
+.as-doc .as-grid-block {
+  --as-label-col: 27.67%; /* 14 / 50.6 */
+
+  display: grid;
+  grid-template-columns: var(--as-label-col) minmax(0, 1fr);
+  align-content: start;
+  padding-bottom: 2px;
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(var(--as-label-col) - var(--as-rw)),
+      var(--as-rule) calc(var(--as-label-col) - var(--as-rw)) var(--as-label-col),
+      transparent var(--as-label-col)
+    );
+  min-width: 0;
+}
+
+.as-doc .as-grid-block + .as-grid-block {
+  --as-label-col: 23.68%; /* 11.7 / 49.4 */
+
+  border-inline-start: var(--as-rw) solid var(--as-rule);
+}
+
+.as-doc .as-grid-band > .as-grid-block:nth-child(2) {
+  --as-label-col: 23.68%; /* 11.7 / 49.4 */
+}
+
+.as-doc .as-grid-row {
+  display: contents;
+}
+
+.as-doc .as-grid-label,
+.as-doc .as-grid-value {
+  min-width: 0;
+  padding: 2px var(--as-cell-x);
+  line-height: var(--as-lh);
+}
+
+.as-doc .as-grid-label {
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.as-doc .as-grid-value {
+  overflow-wrap: break-word;
+}
+
+.as-doc .as-grid-value.as-break {
+  overflow-wrap: anywhere;
+}
+
+.as-doc .as-grid-row.is-strong > .as-grid-value {
+  font-weight: 700;
+}
+
+.as-doc .as-grid-caption > .as-grid-label {
+  padding-top: 4px;
+  white-space: nowrap;
+}
+
+.as-doc .as-grid-caption + .as-grid-row > * {
+  padding-top: 6px;
+}
+
+/* -------------------------------------------------------------- the details strip */
+.as-doc .as-details {
+  display: grid;
+  grid-template-columns: var(--as-c1) var(--as-c2) var(--as-c3) var(--as-c4) 1fr;
+  gap: 0;
+  overflow: clip;
+}
+
+.as-doc .as-details > .as-detail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  box-shadow: calc(-1 * var(--as-rw)) 0 0 var(--as-rule), 0 calc(-1 * var(--as-rw)) 0 var(--as-rule);
+}
+
+.as-doc .as-details .as-detail-label,
+.as-doc .as-details .as-detail-value {
+  padding: 2px var(--as-cell-x);
+  line-height: var(--as-lh);
+  text-align: start;
+}
+
+.as-doc .as-details .as-detail-label {
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  font-weight: 700;
+  overflow-wrap: break-word;
+}
+
+.as-doc .as-details .as-detail-value {
+  flex: 1 0 auto;
+  white-space: nowrap;
+}
+
+.as-doc .as-details .as-detail-value.as-break,
+.as-doc .as-details .as-detail.is-squeezed .as-detail-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------------- items */
+.as-doc .as-items-section {
+  --as-line: var(--as-rule);
+  --as-separator: var(--as-rw);
+
+  margin-top: var(--as-strip);
+}
+
+.as-doc .as-items {
+  color: var(--as-ink);
+}
+
+.as-doc .as-items > :is(thead, tbody, tfoot) > tr > :is(td, th) + :is(td, th),
+.as-doc .as-items > tbody > tr.has-name-row > td:first-child {
+  border-inline-start: var(--as-rw) solid var(--as-line);
+}
+
+/* The table's sides are the frame's. */
+.as-doc .as-items > :is(thead, tbody, tfoot) > tr > :is(td, th):first-child,
+.as-doc .as-items > :is(thead, tbody, tfoot) > tr > :is(td, th):last-child {
+  border-inline-start-width: 0;
+  border-inline-end-width: 0;
+}
+
+.as-doc .as-items > :is(thead, tbody, tfoot) > tr > :is(td, th):last-child:not(:first-child) {
+  border-inline-start-width: var(--as-rw);
+}
+
+.as-doc .as-items > tbody:last-of-type > tr:last-child:not(.as-filler) > td {
+  border-bottom-width: var(--as-rw);
+}
+
+.as-doc .as-items > thead > tr {
+  background: var(--as-head-tint);
+}
+
+.as-doc .as-items > thead > tr > th {
+  padding: 11px var(--as-cell-x);
+  border-top: var(--as-rw) solid var(--as-line);
+  border-bottom: var(--as-rw) solid var(--as-line);
+  color: var(--as-ink);
+  font-weight: 700;
+  text-align: start;
+  vertical-align: middle;
+}
+
+.as-doc .as-items > tbody > tr > td {
+  padding: 22px var(--as-cell-x);
+  color: var(--as-ink);
+  vertical-align: middle;
+}
+
+/* Items keep the reference's tall rows; a group's heading and Sub total read compact. */
+.as-doc .as-items > tbody > tr:is(.as-group-row, .as-group-total-row) > td,
+.as-doc .as-items > tbody > tr.has-name-row > td,
+.as-doc .as-items > tbody > tr:is(.as-detail-row, .as-image-row) > td {
+  padding-block: 6px;
+}
+
+.as-doc .as-items > tbody > tr.as-name-row > td {
+  padding-block: 22px 6px;
+}
+
+/* Quantity centred, figures right (the reference). */
+.as-doc .as-items > tbody > tr > td {
+  text-align: end;
+}
+
+.as-doc .as-items > tbody > tr > td:is(.as-col-serial, [data-col="name"], [data-col="description"]),
+.as-doc .as-items > tbody > tr > td:has(> .as-item-name) {
+  text-align: start;
+}
+
+.as-doc .as-items > tbody > tr > td:is([data-col="quantity"], [data-col="qty"], [data-col="unit"]) {
+  text-align: center;
+}
+
+
+.as-doc .as-items .as-item-name {
+  font-weight: 400;
+}
+
+.as-doc .as-items-total .as-total-row > td {
+  padding-block: 8px;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------- totals band */
+.as-doc .as-bottom {
+  display: flex;
+  flex-flow: column nowrap;
+  gap: 0;
+  align-items: stretch;
+  margin-top: var(--as-strip);
+}
+
+.as-doc .as-sum-band {
+  display: grid;
+  grid-template-columns: var(--as-left) 1fr;
+  border-top: var(--as-rw) solid var(--as-rule);
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  break-inside: avoid;
+}
+
+.as-doc .as-sum-side {
+  min-width: 0;
+  padding: 6px var(--as-cell-x);
+}
+
+.as-doc .as-sum-band .as-bottom-side {
+  display: block;
+  flex: none;
+  min-width: 0;
+  margin: 0;
+  border-inline-start: var(--as-rw) solid var(--as-rule);
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals {
+  grid-template-columns: minmax(min-content, 53.85%) minmax(min-content, 1fr); /* (11.7 + 14.9) / 49.4 */
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals > tr {
+  border-inline: 0;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals > tr > * {
+  padding: 10px var(--as-cell-x);
+  border-top: 0;
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  color: var(--as-ink);
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals > tr:last-child > * {
+  border-bottom: 0;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals th {
+  border-inline-end: var(--as-rw) solid var(--as-rule);
+  font-weight: 700;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-tax-row,
+.as-doc .as-sum-band .as-totals-table .as-totals .as-tax-row > * {
+  background: var(--as-tax-tint);
+}
+
+/* Taxes sit close together on their grey ground, as one block. */
+.as-doc .as-sum-band .as-totals-table .as-totals .as-tax-row:has(+ .as-tax-row) > * {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-tax-row + .as-tax-row > * {
+  padding-top: 0;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row,
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row > * {
+  margin: 0;
+  background: var(--as-paper);
+  color: var(--as-ink);
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row > * {
+  padding-block: 20px;
+  border-top: 0;
+  font-size: calc(var(--as-font-size-grand) * var(--as-text-scale, 1));
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row > .ceres-subtotal-label {
+  background: var(--as-grand-tint);
+  color: var(--as-ink);
+  font-weight: 700;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row > .ceres-subtotal-value {
+  color: var(--as-ink);
+  font-weight: 400;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row .ceres-subtotal-converted {
+  color: var(--as-muted);
+}
+
+.as-doc .as-sum-band .as-words {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.as-doc .as-sum-band .as-words-label {
+  margin: 0 0 2px;
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------- Bank | signature */
+.as-doc .as-pay-band {
+  display: grid;
+  grid-template-columns: var(--as-left) 1fr;
+  margin-top: 40px; /* the reference's empty space between the totals and Account Details */
+  border-top: var(--as-rw) solid var(--as-rule);
+  break-inside: avoid;
+}
+
+.as-doc .as-pay-band .as-bottom-main {
+  display: block;
+  min-width: 0;
+  border-inline-end: var(--as-rw) solid var(--as-rule);
+}
+
+.as-doc .as-pay-band .as-bank {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.as-doc .as-pay-band .as-bank-main {
+  flex: 1 1 0;
+  gap: 0;
+  max-width: none;
+}
+
+.as-doc .as-pay-band .as-bank .as-card-title {
+  margin: 0;
+  padding: 2px var(--as-cell-x);
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  font-weight: 400;
+}
+
+.as-doc .as-pay-band .as-bank-rows {
+  display: grid;
+  grid-template-columns: 27.67% minmax(0, 1fr);
+  gap: 0;
+  padding-block: 2px;
+}
+
+.as-doc .as-pay-band .as-bank-rows > * {
+  padding: 1px var(--as-cell-x);
+  font-weight: 400;
+  line-height: var(--as-lh);
+}
+
+.as-doc .as-pay-band .as-upi {
+  padding: 6px var(--as-cell-x);
+}
+
+.as-doc .as-sign-side {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: 8px var(--as-cell-x);
+}
+
+.as-doc .as-sign-side .as-signature {
+  align-items: flex-end;
+  margin: 0;
+  text-align: end;
+}
+
+/* ------------------------------------------ Terms, Notes, Attachments, summaries, extras */
+.as-doc .as-bottom > .as-card,
+.as-doc .as-sheet > .as-card {
+  margin: var(--as-strip) 0 0;
+  padding: 0;
+  border: 0;
+  border-block: var(--as-rw) solid var(--as-rule);
+  border-radius: 0;
+  background: none;
+}
+
+.as-doc .as-pay-band + .as-card {
+  margin-top: 0;
+}
+
+.as-doc .as-bottom > .as-card > .as-card-title,
+.as-doc .as-sheet > .as-card > .as-card-title {
+  margin: 0;
+  padding: 2px var(--as-cell-x);
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  background: var(--as-head-tint);
+  color: var(--as-ink);
+  font-weight: 700;
+}
+
+.as-doc .as-bottom > .as-card > :not(.as-card-title),
+.as-doc .as-sheet > .as-card > :not(.as-card-title) {
+  margin: 0;
+  padding: 4px var(--as-cell-x) 4px calc(var(--as-cell-x) + 18px);
+}
+
+.as-doc .as-sheet > .as-card.as-widget-table > :not(.as-card-title),
+.as-doc .as-sheet > .as-card > .as-kv,
+.as-doc .as-bottom > .as-card > .as-note-body {
+  padding-inline-start: var(--as-cell-x);
+}
+
+.as-doc .as-sheet > .as-card > .as-kv {
+  display: grid;
+  grid-template-columns: var(--as-c1) minmax(0, 1fr);
+  gap: 0;
+}
+
+.as-doc .as-sheet > .as-enquiry {
+  margin: var(--as-strip) 0 0;
+  padding: 6px var(--as-cell-x);
+  border: 0;
+  border-top: var(--as-rw) solid var(--as-rule);
+  text-align: center;
+}
+
+.as-doc .as-sheet > :last-child {
+  margin-bottom: 0;
+}
+
+.as-doc .as-items > tbody > tr.as-group-row > td {
+  text-align: start;
+  font-weight: 700;
+}
+
+.as-doc .as-sum-band .as-totals-table {
+  width: 100%;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals {
+  width: 100%;
+}
+
+.as-doc .as-pay-band .as-bank,
+.as-doc .as-pay-band .as-bank-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.as-doc .as-bottom > .as-card {
+  contain: none;
+  width: auto;
+}
+
+/* A logo that fails to load prints nothing (standing rule): no alt text, no broken icon. */
+.as-doc .as-seller .as-logo:has(.is-broken) {
+  display: none;
+}
+
+/* The reference's table (serial + four columns) on the bands' five grid lines. */
+.as-doc .as-items.is-on-grid {
+  table-layout: fixed;
+}
+
+.as-doc .as-items.is-on-grid > thead > tr > th:nth-child(1) { width: var(--as-c1) !important; }
+.as-doc .as-items.is-on-grid > thead > tr > th:nth-child(2) { width: var(--as-c2) !important; }
+.as-doc .as-items.is-on-grid > thead > tr > th:nth-child(3) { width: var(--as-c3) !important; }
+.as-doc .as-items.is-on-grid > thead > tr > th:nth-child(4) { width: var(--as-c4) !important; }
+.as-doc .as-items.is-on-grid > thead > tr > th:nth-child(5) { width: calc(100% - var(--as-c1) - var(--as-c2) - var(--as-c3) - var(--as-c4)) !important; }
+
+.as-doc .as-items.is-on-grid .as-desc-min {
+  display: none;
+}
+
+/* Totals labels from the start of the grid's third column, as the reference. */
+.as-doc .as-sum-band .as-totals-table .as-totals th,
+.as-doc .as-sum-band .as-totals-table .as-totals .ceres-subtotal-label {
+  text-align: start;
+}
+
+.as-doc .as-sum-band .as-totals-table .as-totals .as-grand-row > .ceres-subtotal-label {
+  align-items: flex-start;
+  justify-content: center;
+}
+
+/* Beside a UPI QR the rows are narrower: the label column keeps its labels on one line. */
+.as-doc .as-pay-band .as-bank-rows {
+  grid-template-columns: minmax(max-content, 27.67%) minmax(0, 1fr);
+}
+
+/* The header's rule is the first band's top: no margin between them, so the bands' column
+   rules run up to it (user, 2026-12-08: "the lines are not touching the edges"). */
+.as-doc .as-head {
+  margin: 0;
+}
+
+/* The print-only corners row under the table draws no column rules: they poked out below the
+   table's closing line as stubs (print = preview at the edges). */
+.as-doc .as-items > tfoot.as-items-corners > tr > :is(td, th),
+.as-doc .as-items > tfoot.as-items-corners > tr > :is(td, th):last-child:not(:first-child) {
+  border-inline-start-width: 0;
+  border-inline-end-width: 0;
+}
+
+/* Headings and cells centred, the line item's column (name + description) from the start
+   (user, 2026-12-08). Group headings, full-width description and image rows keep the start. */
+.as-doc .as-items > thead > tr > th,
+.as-doc .as-items > tbody > tr > td,
+.as-doc .as-items > tbody > tr > td:is(.as-col-serial, [data-col="quantity"], [data-col="qty"], [data-col="unit"]),
+.as-doc .as-items-total .as-total-row > td {
+  text-align: center;
+}
+
+.as-doc .as-items > thead > tr > th.as-col-name,
+.as-doc .as-items > tbody > tr > td.as-col-name,
+.as-doc .as-items > tbody > tr > td:has(> .as-item-name),
+.as-doc .as-items > tbody > tr:is(.as-group-row, .as-detail-row, .as-image-row) > td,
+.as-doc .as-items > tbody > tr.as-name-row > td:not(.as-col-serial),
+.as-doc .as-items-total .as-total-row > td.as-col-name {
+  text-align: start;
+}
+
+/* The first column (PO Line #) from the left, the last (Amount) to the right, headings and
+   cells alike (user, 2026-12-08); the columns between stay centred. */
+.as-doc .as-items > thead > tr > th:first-child,
+.as-doc .as-items > tbody > tr:is(.as-item-row, .as-name-row, .as-filler) > td.as-col-serial,
+.as-doc .as-items-total .as-total-row > td:first-child {
+  text-align: start;
+}
+
+.as-doc .as-items > thead > tr > th:last-child:not(:first-child),
+.as-doc .as-items > tbody > tr.as-item-row > td:last-child:not(:first-child),
+.as-doc .as-items-total .as-total-row > td:last-child:not(:first-child) {
+  text-align: end;
+}
