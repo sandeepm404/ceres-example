@@ -2021,7 +2021,7 @@
   margin-top: 0;
 }
 
-.as-bank-part:not(:has(.as-bank)) {
+.as-bank-part:not(:has(.as-bank, .as-lead)) {
   display: none;
 }
 
@@ -3735,9 +3735,11 @@ body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibell
   font-weight: 700;
 }
 
+/* A caption longer than its label column ("Final Destination:") wraps inside it, never across
+   the column rule (user, 2026-12-09). */
 .as-doc .as-grid-caption > .as-grid-label {
   padding-top: 4px;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .as-doc .as-grid-caption + .as-grid-row > * {
@@ -3983,8 +3985,12 @@ body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibell
 .as-doc .as-pay-band {
   display: grid;
   grid-template-columns: var(--as-left) 1fr;
-  margin-top: 40px; /* the reference's empty space between the totals and Account Details */
+  margin-top: var(--as-strip); /* the same strip as between every other section (user, 2026-12-09) */
   border-top: var(--as-rw) solid var(--as-rule);
+
+  /* Its own closing rule: the column rule between the halves always ends on a line, also
+     when a strip follows (user, 2026-12-09: "border edge tak touch nahi kar rahi"). */
+  border-bottom: var(--as-rw) solid var(--as-rule);
   break-inside: avoid;
 }
 
@@ -4008,11 +4014,21 @@ body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibell
   max-width: none;
 }
 
-.as-doc .as-pay-band .as-bank .as-card-title {
+/* "Account Details" a heading row as every other section's (grey bar, bold), across the bank
+   rows and the UPI block both, its rule the half's full width (user, 2026-12-09). */
+.as-doc .as-pay-band .as-bank {
+  flex-wrap: wrap;
+  gap: 0 20px;
+}
+
+.as-doc .as-pay-band .as-bank > .as-card-title {
+  flex: 0 0 100%;
   margin: 0;
   padding: 2px var(--as-cell-x);
   border-bottom: var(--as-rw) solid var(--as-rule);
-  font-weight: 400;
+  background: var(--as-head-tint);
+  color: var(--as-ink);
+  font-weight: 700;
 }
 
 .as-doc .as-pay-band .as-bank-rows {
@@ -4032,12 +4048,45 @@ body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibell
   padding: 6px var(--as-cell-x);
 }
 
+/* A section standing in for the bank details beside the signature: the bank's place, the cards'
+   grey heading row. */
+.as-doc .as-pay-band .as-lead {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.as-doc .as-pay-band .as-lead > .as-card-title {
+  margin: 0;
+  padding: 2px var(--as-cell-x);
+  border-bottom: var(--as-rw) solid var(--as-rule);
+  background: var(--as-head-tint);
+  color: var(--as-ink);
+  font-weight: 700;
+}
+
+.as-doc .as-pay-band .as-lead > :not(.as-card-title) {
+  margin: 0;
+  padding: 4px var(--as-cell-x) 4px calc(var(--as-cell-x) + 18px);
+}
+
+.as-doc .as-pay-band .as-lead > .as-note-body {
+  padding-inline-start: var(--as-cell-x);
+}
+
 .as-doc .as-sign-side {
   display: flex;
   align-items: flex-end;
   justify-content: flex-end;
   min-width: 0;
   padding: 8px var(--as-cell-x);
+}
+
+/* Room to sign by hand when the document has no signature image (user, 2026-12-09). */
+.as-doc .as-sign-side .as-signature-mark {
+  min-height: 80px;
 }
 
 .as-doc .as-sign-side .as-signature {
@@ -4059,6 +4108,7 @@ body[class~="isDibella"] .as-doc.is-pageless:has(.as-letterhead-footer.no-dibell
 
 .as-doc .as-pay-band + .as-card {
   margin-top: 0;
+  border-top: 0; /* the band's closing rule is its top */
 }
 
 .as-doc .as-bottom > .as-card > .as-card-title,

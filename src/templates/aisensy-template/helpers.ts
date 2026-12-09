@@ -4063,9 +4063,9 @@ export const mapSignature = (state: UnknownRecord) => {
 
   const image = isDigital ? "" : text(invoice.signature);
   return {
-    // The block prints only for a signature the document has — an image, or a digital
-    // signing request (user rule); without one there is no "For … / Authorised Signatory".
-    show: image !== "" || isDigital,
+    // Always printed: the space to sign and its label, signature added or not, so a printed
+    // copy can be signed by hand (AiSensy, user 2026-12-09).
+    show: true,
     hasMark: image !== "" || isDigital,
     image,
     awaitingDigital: isDigital && !isSigned,
@@ -4073,9 +4073,9 @@ export const mapSignature = (state: UnknownRecord) => {
     signerName: text(signer.signerName),
     verifyUrl: text(asRecord(invoice.share).pdf),
     label: heading(labels, "signature", "Authorized Signatory"),
-    // Under the signature: the business's own signature label as typed ("[ NAME - PARTNER ]",
-    // "For <business>"), nothing when it is blank or unset — as Refrens' native AiSensy prints it.
-    forLine: text(labels.signature),
+    // Under the signature: the business's own signature label as typed ("[ NAME - PARTNER ]"),
+    // "Authorised Signatory" when it is blank or unset (always printed, user 2026-12-09).
+    forLine: text(labels.signature) || "Authorised Signatory",
   };
 };
 
@@ -4870,6 +4870,24 @@ export const buildAiSensyView = (root: unknown) => {
     ...(shippedToBlock ? [] : supplyRows),
   ];
 
+  /*
+   * No bank details beside the signature: the next section in order (Terms, then Notes, then
+   * Attachments) takes the bank's place there, so the half is never left empty (user, 2026-12-09).
+   */
+  const leadKind =
+    !bank.show && mapSignature(state).show
+      ? (terms.length && "terms") ||
+        (notes.notes && "notes") ||
+        (notes.attachments && "attachments") ||
+        ""
+      : "";
+  const payLead = {
+    leadTerms: leadKind === "terms" ? terms[0] : null,
+    restTerms: leadKind === "terms" ? terms.slice(1) : terms,
+    leadNotes: leadKind === "notes",
+    leadAttachments: leadKind === "attachments",
+  };
+
   return {
     gridBands: gridBands.map((blocks) => ({
       blocks,
@@ -4879,7 +4897,8 @@ export const buildAiSensyView = (root: unknown) => {
       ...cell,
       isIrn: cell.key === "irn",
     })),
-    showPayBand: Boolean(bank.show) || Boolean(mapSignature(state).show),
+    showPayBand: true, // the signature half always prints (user, 2026-12-09)
+    ...payLead,
     sellerLines: seller
       ? [
           ...[seller.street, seller.region]

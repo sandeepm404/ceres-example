@@ -349,8 +349,8 @@
                 <div class="as-bottom-main as-bank-part">
                   {{#if view.bank.show}}
                     <section class="as-card as-bank" data-testid="section" data-section="bank">
+                      {{#if view.bank.title}}<h2 class="as-card-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
                       <div class="as-bank-main">
-                        {{#if view.bank.title}}<h2 class="as-card-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
                         <div class="as-kv as-bank-rows">
                           {{#each view.bank.rows}}
                             <span class="as-kv-label as-bank-{{key}}">{{label}}</span>
@@ -370,6 +370,28 @@
                           <p class="as-upi-id as-num">{{view.bank.upi.id}}</p>
                         </figure>
                       {{/if}}
+                    </section>
+                  {{/if}}
+                  {{#with view.leadTerms}}
+                    <section class="as-card as-terms as-lead" data-testid="section" data-section="terms">
+                      <h2 class="as-card-title" data-role="title">{{title}}</h2>
+                      <ol class="as-terms-list">
+                        {{#each items}}<li>{{this}}</li>{{/each}}
+                      </ol>
+                    </section>
+                  {{/with}}
+                  {{#if view.leadNotes}}
+                    <section class="as-card as-notes as-lead" data-testid="section" data-section="notes">
+                      {{#if view.notes.title}}<h2 class="as-card-title" data-role="title">{{view.notes.title}}</h2>{{/if}}
+                      <div class="as-note-body">{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}</div>
+                    </section>
+                  {{/if}}
+                  {{#if view.leadAttachments}}
+                    <section class="as-card as-attachments-card as-lead" data-testid="section" data-section="attachments">
+                      {{#if view.attachments.title}}<h2 class="as-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
+                      <ol class="as-attachments">
+                        {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
+                      </ol>
                     </section>
                   {{/if}}
                 </div>
@@ -395,7 +417,7 @@
               </div>
             {{/if}}
 
-            {{#each view.terms}}
+            {{#each view.restTerms}}
               <section class="as-card as-terms" data-testid="section" data-section="terms">
                 <h2 class="as-card-title" data-role="title">{{title}}</h2>
                 <ol class="as-terms-list">
@@ -404,21 +426,21 @@
               </section>
             {{/each}}
 
-            {{#if view.notes}}
+            {{#if view.notes}}{{#unless view.leadNotes}}
               <section class="as-card as-notes" data-testid="section" data-section="notes">
                 {{#if view.notes.title}}<h2 class="as-card-title" data-role="title">{{view.notes.title}}</h2>{{/if}}
                 <div class="as-note-body">{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}</div>
               </section>
-            {{/if}}
+            {{/unless}}{{/if}}
 
-            {{#if view.attachments}}
+            {{#if view.attachments}}{{#unless view.leadAttachments}}
               <section class="as-card as-attachments-card" data-testid="section" data-section="attachments">
                 {{#if view.attachments.title}}<h2 class="as-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
                 <ol class="as-attachments">
                   {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
                 </ol>
               </section>
-            {{/if}}
+            {{/unless}}{{/if}}
           </div>
 
           {{!-- Summaries last, after terms, notes and attachments (user request, 2026-10-27); rendered

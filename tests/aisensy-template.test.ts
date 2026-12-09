@@ -795,14 +795,16 @@ describe("aisensy-template.test.ts", () => {
           };
         })
       ).toContain("Digitally signed by A. Signer");
-      // No signature on the document: no signature block at all.
-      expect(render()).not.toContain('data-testid="signature"');
+      // No signature on the document: the space to sign and its label still print (user, 9 Dec).
+      const unsigned = render();
+      expect(unsigned).toContain('data-testid="signature"');
+      expect(unsigned).toMatch(/as-signature-for">Authorised Signatory</);
+      expect(unsigned).not.toContain("as-signature-image");
       const html = render((invoice) => {
         invoice.signature = "https://example.com/sign.png";
       });
-      // Native AiSensy: under the signature the business's signature label as typed, nothing
-      // when it is blank or unset.
-      expect(html).not.toContain("as-signature-for");
+      // The business's signature label as typed; "Authorised Signatory" when blank or unset.
+      expect(html).toMatch(/as-signature-for">Authorised Signatory</);
       const labelled = render((invoice) => {
         invoice.signature = "https://example.com/sign.png";
         invoice.customLabels = {
@@ -2493,6 +2495,67 @@ describe("aisensy-template.test.ts", () => {
       expect(css).toMatch(
         /\.as-doc \.as-items > thead > tr > th:last-child:not\(:first-child\),[^{]*\{\s*text-align: end;/
       );
+    });
+
+    it("wraps a long block caption inside its label column (user, 9 Dec: Final Destination)", () => {
+      const rule =
+        css.match(
+          /\.as-doc \.as-grid-caption > \.as-grid-label \{([^}]*)\}/
+        )?.[1] ?? "";
+      expect(rule).toContain("overflow-wrap: break-word");
+      expect(rule).not.toContain("nowrap");
+    });
+
+    it("puts the next section beside the signature when there are no bank details (user, 9 Dec)", () => {
+      const sign = (invoice: Json) => {
+        invoice.signature = "https://example.com/sign.png";
+      };
+      const withBank = view(sign);
+      expect(withBank.leadTerms).toBeNull();
+      const noBank = view((invoice) => {
+        sign(invoice);
+        delete invoice.bankAccount;
+        invoice.paymentOptions = {};
+      });
+      const terms = noBank.terms as Json[];
+      expect(noBank.leadTerms).toEqual(terms[0]);
+      expect(noBank.restTerms).toEqual(terms.slice(1));
+      const notesOnly = view((invoice) => {
+        sign(invoice);
+        delete invoice.bankAccount;
+        invoice.paymentOptions = {};
+        invoice.terms = [];
+        invoice.notes = "Thank you";
+      });
+      expect(notesOnly.leadTerms).toBeNull();
+      expect(notesOnly.leadNotes).toBe(true);
+    });
+
+    it("heads Account Details like every section, across the bank rows and the UPI block (user, 9 Dec)", () => {
+      const rule =
+        css.match(
+          /\.as-doc \.as-pay-band \.as-bank > \.as-card-title \{([^}]*)\}/
+        )?.[1] ?? "";
+      expect(rule).toContain("flex: 0 0 100%");
+      expect(rule).toContain("background: var(--as-head-tint)");
+      expect(rule).toContain("font-weight: 700");
+      const hbs = fs.readFileSync(
+        path.join(TEMPLATE_DIR, "template.hbs"),
+        "utf8"
+      );
+      expect(hbs).toMatch(
+        /data-section="bank">\s*\{\{#if view\.bank\.title\}\}<h2/
+      );
+    });
+
+    it("closes the bank | signature band with its own rule, so its column rule ends on a line (user, 9 Dec)", () => {
+      const band = css.match(/\.as-doc \.as-pay-band \{([^}]*)\}/)?.[1] ?? "";
+      expect(band).toContain(
+        "border-bottom: var(--as-rw) solid var(--as-rule)"
+      );
+      const next =
+        css.match(/\.as-doc \.as-pay-band \+ \.as-card \{([^}]*)\}/)?.[1] ?? "";
+      expect(next).toContain("border-top: 0");
     });
   });
 });
