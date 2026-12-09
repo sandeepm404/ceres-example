@@ -246,18 +246,22 @@
             </tr>
             {{/if}}
             {{/each}}
+            {{!-- Total in words: a row of the totals, label in the label column and
+                  the words in the figure column(s), right-aligned, wrapping. The
+                  widget's classes and data attribute stay, so hideTotals /
+                  hideTotalInWords hide it as before. --}}
+            {{#if totals.totalInWords}}
+            <tr
+              class="ceres-subtotal-words fpe-words-row{{#if totals.hidden}} is-hidden-by-totals{{/if}}{{#if totals.hideTotalInWords}} is-hidden-by-words-setting{{/if}}{{#unless totals.wordsFitCurrency}} is-hidden-by-precision{{/unless}}"
+              data-ceres-total-in-words
+            >
+              <th class="ceres-subtotal-label ceres-subtotal-words-label">{{totals.totalInWords.label}}:</th>
+              <td class="ceres-subtotal-value ceres-subtotal-words-value"{{#if totals.businessColumn}} colspan="2"{{/if}}>{{totals.totalInWords.value}}</td>
+            </tr>
+            {{/if}}
           </tbody>
         </table>
 
-        {{#if totals.totalInWords}}
-        <div
-          class="ceres-subtotal-words{{#if totals.hidden}} is-hidden-by-totals{{/if}}{{#if totals.hideTotalInWords}} is-hidden-by-words-setting{{/if}}{{#unless totals.wordsFitCurrency}} is-hidden-by-precision{{/unless}}"
-          data-ceres-total-in-words
-        >
-          <span class="ceres-subtotal-words-label">{{totals.totalInWords.label}}:</span>
-          <span class="ceres-subtotal-words-value">{{totals.totalInWords.value}}</span>
-        </div>
-        {{/if}}
       </div>
       {{/with}}
       {{/with}}
