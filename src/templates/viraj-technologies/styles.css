@@ -34,6 +34,12 @@
  */
 
 .vt-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
   --vt-ink: #22272f; /* neutral-900: text */
   --vt-rule: #95949f; /* neutral-400: every rule */
   --vt-fill: color-mix(
@@ -323,6 +329,23 @@
   min-width: 0;
   font-size: calc(var(--vt-font-size-s) * var(--vt-text-scale, 1));
   line-height: 1.5385; /* 20 px at 13 px */
+}
+
+/* GSTIN and PAN on one line under the address, 8 px apart, no comma (user 2026-12-09). A
+   value never wraps under its label: a pair that does not fit moves to the next line whole. */
+.vt-billing-ids {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin: 0;
+  font-size: calc(var(--vt-font-size-s) * var(--vt-text-scale, 1));
+  line-height: 1.5385;
+}
+
+/* Label and value at the same weight, the labels' (user 2026-12-09). */
+.vt-billing-id {
+  font-weight: var(--vt-weight-label);
+  white-space: nowrap;
 }
 
 /*
@@ -1377,6 +1400,25 @@
  * label | value, in the buyer box's 136 px label column; a pair empty on both sides is
  * dropped. Screen only: paper keeps the table as written.
  */
+
+/* Pageless PDF on Refrens' PDF service: the page frame is cut while the service measures the
+ * page (helpers fitPagelessReport) — on screen, and in print until beforeprint. */
+@media screen {
+  html[style*="--vt-pageless-screen"] .vt-doc.is-pageless > .vt-page-frame {
+    display: block;
+    height: var(--vt-pageless-screen);
+    overflow: hidden;
+  }
+}
+
+@media print {
+  html[style*="--vt-pageless-frame"] .vt-doc.is-pageless > .vt-page-frame {
+    display: block;
+    height: var(--vt-pageless-frame);
+    overflow: hidden;
+  }
+}
+
 @media screen {
   @container vt-doc (width < 600px) {
     .vt-doc .vt-note-body .toastui-editor-contents table:has(tr > :nth-child(4)) {
@@ -1863,10 +1905,14 @@
     display: table-row;
   }
 
+  /* No rule above or below the spare space: the closing row's rule ends the table under it.
+     The last item's rule and the closing rule 1 px apart (the filler row is 1 px tall even
+     when it has no room to take) read as one thick rule (user, 2026-12-09). */
   .vt-doc.is-stretch .vt-items .vt-filler > td {
     height: var(--vt-filler-height, 0);
     padding-block: 0;
-    border-top: 0;
+    border-top-style: hidden;
+    border-bottom: 0;
   }
 
   /* A group's name row stays with the group's first item, never alone at a page's foot. */
@@ -1881,7 +1927,7 @@
   .vt-large-image {
     width: 100%;
     height: auto;
-    max-height: min(55vh, 600px); /* px cap: on a Pageless PDF's one tall page vh is the whole document */
+    max-height: min(calc(var(--vt-vh, 1vh) * 55), 600px); /* px cap: on a Pageless PDF's one tall page vh is the whole document; --vt-vh: helpers inPrintLayout */
     object-fit: contain;
   }
 
@@ -2080,6 +2126,13 @@
     padding: 0;
     border: 0;
     border-top: var(--vt-rule-width) solid var(--vt-rule);
+  }
+
+  /* The closing row's rule is the table's foot on every piece, the last one too: the table's
+     own bottom edge under it drew a second line 1 px lower, a thick rule above the totals
+     (user, 2026-12-09). */
+  .vt-doc .vt-items:has(> tfoot.vt-page-close) {
+    border-bottom-style: hidden;
   }
 
   :is(.vt-panel, .vt-panel-body, .vt-billing, .vt-billing-fields, .vt-details) {

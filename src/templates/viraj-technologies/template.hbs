@@ -19,7 +19,9 @@
   update targets.
 --}}
 {{#with (vtView @root) as |view|}}
-<div class="vt-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-testid="invoice-root" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--vt-text-scale: {{view.print.textScale}}; --vt-print-width: {{view.print.printWidth}}px; --vt-browser-print-width: {{view.print.browserPrintWidth}}px; --vt-print-height: {{view.print.printHeight}}px;{{#if view.theme}} --vt-theme: {{view.theme.accent}};{{/if}}{{#if view.script.font}} --vt-script-font: '{{view.script.font}}';{{/if}}">
+<div class="vt-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-testid="invoice-root" data-vt-side-margin="{{view.print.sideMargin}}" data-vt-paper-size="{{view.print.paperSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--vt-text-scale: {{view.print.textScale}}; --vt-print-width: {{view.print.printWidth}}px; --vt-page-zoom: {{view.print.pageZoom}}; --vt-browser-print-width: {{view.print.browserPrintWidth}}px; --vt-print-height: {{view.print.printHeight}}px;{{#if view.theme}} --vt-theme: {{view.theme.accent}};{{/if}}{{#if view.script.font}} --vt-script-font: '{{view.script.font}}';{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom). --}}
+  {{#if view.print.ownPrintZoom}}<style>@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
   {{#if view.script.fontUrl}}<link rel="stylesheet" href="{{view.script.fontUrl}}" />{{/if}}
   {{!--
@@ -119,6 +121,9 @@
                         {{#each view.billing.addressLines}}<p><span class="vt-text">{{this}}</span></p>{{/each}}
                       </div>
                     </div>
+                  {{/if}}
+                  {{#if view.billing.taxIds.length}}
+                    <p class="vt-billing-ids">{{#each view.billing.taxIds}}<span class="vt-billing-id"><span class="vt-billing-label vt-text">{{label}}:</span> <span class="vt-num">{{value}}</span></span>{{/each}}</p>
                   {{/if}}
                 </div>
                 {{#if view.billing.rows.length}}<div class="vt-billing-grid">
