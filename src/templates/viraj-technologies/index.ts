@@ -7,6 +7,7 @@ import {
   withGstColumnLabels,
   withRefrensDefaults,
   registerVirajPrint,
+  setVirajStylesheetText,
   withMoneyDefaults,
   withTemplateSettings,
 } from "./helpers";
@@ -24,6 +25,20 @@ import "../../widgets/phone-number";
 import "../../widgets/refrens-branding";
 import "../../widgets/watermark";
 
+// The same CSS as text, for print measurements (helpers withReadableStylesheet); css-loader
+// inline, as this repo has no ?raw rule. An ES module from css-loader comes back with the
+// text as its default export.
+/* eslint-disable @typescript-eslint/no-var-requires, import/no-webpack-loader-syntax, import/no-unresolved */
+const virajCssModule:
+  | string
+  | {
+      default: string;
+    } = require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css');
+/* eslint-enable @typescript-eslint/no-var-requires, import/no-webpack-loader-syntax, import/no-unresolved */
+const virajCss =
+  typeof virajCssModule === "string" ? virajCssModule : virajCssModule.default;
+
+setVirajStylesheetText(virajCss);
 registerVirajHelpers(window.Handlebars);
 registerVirajPrint();
 registerVirajLogo();

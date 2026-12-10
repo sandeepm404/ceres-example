@@ -13,6 +13,7 @@
  * Money prints with the document's currency symbol.
  */
 
+import type { FlattenedInvoicePayload } from "../../main/invoicePayloadContract";
 import amountInWords from "../../widgets/shared/amountInWords";
 import { computeHsnSummary } from "../../widgets/hsn-summary/utils";
 import { computeTaxSummary } from "../../widgets/tax-summary/utils";
@@ -31,6 +32,230 @@ import { computeSubtotalRows } from "../../widgets/subtotal/utils";
 import { computePaymentColumns } from "../../widgets/payment-table/utils";
 import type { SubtotalRow } from "../../widgets/subtotal/utils";
 import type { ImageInput } from "../../widgets/image/utils";
+
+/*
+ * Place and country of supply, as this repository's newer shared normalizer resolves them
+ * (src/main/invoiceTemplateNormalization in sahilt-create/ceres-example), kept here so the
+ * template needs no shared-file change.
+ */
+const supplyPickFirst = (...values: unknown[]): unknown =>
+  values.find((value) => {
+    if (value === null || value === undefined) {
+      return false;
+    }
+
+    return !(typeof value === "string" && value.trim().length === 0);
+  });
+
+const supplyText = (value: unknown, fallback = ""): string => {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
+  return fallback;
+};
+
+const SUPPLY_STATE_NAMES: Record<string, string> = {
+  "01": "Jammu and Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "26": "Dadra and Nagar Haveli and Daman and Diu",
+  "27": "Maharashtra",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman and Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh",
+  "97": "Other Territory",
+  "99": "Centre Jurisdiction",
+};
+
+const normalizeGstCode = (value: unknown): string => {
+  const match = supplyText(value).match(/^0?(\d{1,2})(?:\D|$)/);
+  return match ? match[1].padStart(2, "0") : "";
+};
+
+const stateNameFromValue = (value: unknown): string => {
+  const normalized = supplyText(value);
+  if (!normalized || /^\d{1,2}$/.test(normalized)) return "";
+
+  const prefixedName = normalized.match(/^0?\d{1,2}\s*[-:]\s*(.+)$/);
+  return supplyText(prefixedName?.[1], normalized);
+};
+
+const normalizeCountryOfSupply = (invoice: FlattenedInvoicePayload): string =>
+  supplyText(
+    supplyPickFirst(
+      asRecord(invoice).countryOfSupply,
+      asRecord(invoice.billedTo).country
+    )
+  );
+
+const normalizePlaceOfSupply = (invoice: FlattenedInvoicePayload): string => {
+  const billedTo = asRecord(invoice.billedTo);
+  const placeOfSupply = supplyText(
+    supplyPickFirst(
+      invoice.placeOfSupply,
+      invoice.pos,
+      billedTo.gstState,
+      billedTo.state,
+      billedTo.stateCode
+    )
+  );
+
+  const supplyCountry = normalizeCountryOfSupply(invoice).toUpperCase();
+  const hasGstCode = /^0?\d{1,2}(?:\D|$)/.test(placeOfSupply);
+  if (supplyCountry && supplyCountry !== "IN" && hasGstCode) {
+    const destinationPlace = [billedTo.state, billedTo.city, supplyCountry]
+      .map((value) => supplyText(value))
+      .find((value) => value && !/^0?\d{1,2}(?:\D|$)/.test(value));
+
+    return destinationPlace || placeOfSupply;
+  }
+
+  if (!/^\d{1,2}$/.test(placeOfSupply)) return placeOfSupply;
+
+  const code = normalizeGstCode(placeOfSupply);
+  const billedToCode = normalizeGstCode(
+    supplyPickFirst(billedTo.stateCode, billedTo.gstState)
+  );
+  const billedToState =
+    stateNameFromValue(billedTo.state) || stateNameFromValue(billedTo.gstState);
+
+  if (billedToCode === code && billedToState) return billedToState;
+  return SUPPLY_STATE_NAMES[code] || placeOfSupply;
+};
+
+/*
+ * The display flags this repository's shared normalizer leaves out of mapped.visibility, or
+ * resolves by older rules (showTotals, showTotalsRow, showUnitAsColumn, showUnitInQuantity,
+ * showTaxTable), by the rules of the newer one (sahilt-create/ceres-example); any other flag
+ * the normalizer gives is kept.
+ */
+const mappedVisibility = (state: UnknownRecord): UnknownRecord => {
+  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const invoice = asRecord(state.invoice);
+  const advanceOptions = {
+    ...asRecord(invoice.advanceOptions),
+    ...asRecord(state.advanceOptions),
+  };
+  const rawUnitMode = supplyText(
+    supplyPickFirst(
+      advanceOptions.unitColumn,
+      advanceOptions.unitDisplay,
+      advanceOptions.showUnit
+    ),
+    "MERGE_QUANTITY"
+  )
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "_");
+  const normalizedUnitMode = rawUnitMode.replace(/_/g, "");
+  const showUnitSetting =
+    supplyPickFirst(
+      advanceOptions.showUnitInInvoice,
+      advanceOptions.showUnit
+    ) === undefined
+      ? undefined
+      : Boolean(
+          supplyPickFirst(
+            advanceOptions.showUnitInInvoice,
+            advanceOptions.showUnit
+          )
+        );
+  const hideUnitSetting =
+    advanceOptions.hideUnit === undefined
+      ? undefined
+      : Boolean(advanceOptions.hideUnit);
+  const unitHidden = hideUnitSetting === true || showUnitSetting === false;
+  const explicitName =
+    advanceOptions.showUnitInName === undefined
+      ? undefined
+      : Boolean(advanceOptions.showUnitInName);
+  const explicitQuantity =
+    advanceOptions.showUnitInQuantity === undefined
+      ? undefined
+      : Boolean(advanceOptions.showUnitInQuantity);
+  const explicitColumn =
+    supplyPickFirst(
+      advanceOptions.showUnitAsColumn,
+      advanceOptions.showUnitColumn
+    ) === undefined
+      ? undefined
+      : Boolean(
+          supplyPickFirst(
+            advanceOptions.showUnitAsColumn,
+            advanceOptions.showUnitColumn
+          )
+        );
+  const showUnitInName =
+    !unitHidden &&
+    (explicitName === true ||
+      (explicitQuantity !== true &&
+        explicitColumn !== true &&
+        explicitName !== false &&
+        normalizedUnitMode.includes("NAME")));
+  const showUnitAsColumn =
+    !unitHidden &&
+    !showUnitInName &&
+    (explicitColumn === true ||
+      (explicitColumn !== false &&
+        (normalizedUnitMode.includes("SEPARATE") ||
+          normalizedUnitMode.includes("COLUMN"))));
+  const showUnitInQuantity =
+    !unitHidden &&
+    !showUnitInName &&
+    !showUnitAsColumn &&
+    explicitQuantity !== false &&
+    (explicitQuantity === true ||
+      normalizedUnitMode.includes("QUANTITY") ||
+      normalizedUnitMode.includes("QTY") ||
+      !["HIDE", "HIDDEN", "NONE", "DONOTSHOW", "OFF"].includes(
+        normalizedUnitMode
+      ));
+  const showTotals = !advanceOptions.hideTotals;
+  return {
+    showTotals,
+    showTotalsRow: showTotals && Boolean(invoice.showTotalsRow ?? true),
+    showUnitAsColumn,
+    showUnitInQuantity,
+    ...visibility,
+    // The tax summary follows the document's Tax Summary view alone; its rows are computed
+    // here when the document carries none (the older normalizer also asked for its rows).
+    showTaxTable: ["TABLE", "BOTH"].includes(
+      supplyText(advanceOptions.taxSummaryView)
+    ),
+  };
+};
 
 // Viraj Technologies' own artwork, part of the template (user, 2026-10-26): the company header
 // under the title and the brands strip with the company seal at the end. Both are fixed, not
@@ -568,7 +793,7 @@ export const resolveSettings = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
   const advanceOptions = asRecord(state.advanceOptions);
   const pdfOptions = asRecord(state.pdfOptions);
-  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const visibility = mappedVisibility(state);
   const read = (...keys: string[]): boolean | undefined =>
     [advanceOptions, invoice]
       .flatMap((source) => keys.map((key) => optionalFlag(source[key])))
@@ -1073,6 +1298,7 @@ export const mapParty = (
   const entry = (row: LabelValue & { isNum?: boolean }, numeric: boolean) => {
     const isNum = numeric && staysWhole(row.value, Boolean(row.isDate));
     return {
+      key: row.key,
       label: row.label,
       value: row.value,
       isDate: Boolean(row.isDate),
@@ -1605,31 +1831,16 @@ const gstCode = (value: unknown): string => {
 };
 
 /*
- * Country of supply: the document's own, else the buyer's country.
- * Place of supply: the document's own, else pos, then the buyer's GST state, state or
- * state code (the fallbacks Refrens prints with).
- */
-const countryOfSupply = (invoice: UnknownRecord): string =>
-  firstText(invoice.countryOfSupply, asRecord(invoice.billedTo).country);
-
-const placeOfSupply = (invoice: UnknownRecord): string => {
-  const billedTo = asRecord(invoice.billedTo);
-  return firstText(
-    invoice.placeOfSupply,
-    invoice.pos,
-    billedTo.gstState,
-    billedTo.state,
-    billedTo.stateCode
-  );
-};
-
-/*
- * Indian place of supply prints as "State (code)": the code from the same raw value the
- * name was read from, the name from that code (the raw name when the code is unknown).
+ * Indian place of supply prints as "State (code)": the code from the raw value the shared
+ * normalizer read, the name from that code (the normalizer's name when the code is unknown).
  */
 export const placeOfSupplyText = (invoice: UnknownRecord): string => {
-  const name = placeOfSupply(invoice).replace(/^0?\d{1,2}\s*[-:]\s*/, "");
-  const country = countryOfSupply(invoice).toUpperCase();
+  const contractInvoice = invoice as unknown as FlattenedInvoicePayload;
+  const name = normalizePlaceOfSupply(contractInvoice).replace(
+    /^0?\d{1,2}\s*[-:]\s*/,
+    ""
+  );
+  const country = normalizeCountryOfSupply(contractInvoice).toUpperCase();
   const billedTo = asRecord(invoice.billedTo);
   const code = gstCode(
     pickFirst(
@@ -1827,7 +2038,9 @@ export const mapSupply = (state: UnknownRecord) => {
     {
       key: "countryOfSupply",
       label: labelOr(labels, "countryOfSupply", "Country of Supply"),
-      value: regionName(countryOfSupply(invoice)),
+      value: regionName(
+        normalizeCountryOfSupply(invoice as unknown as FlattenedInvoicePayload)
+      ),
       isHidden: country.configured === false,
       attr: "",
     },
@@ -2485,7 +2698,7 @@ const MSIC_TYPES = ["QUOTATION", "DELIVERYCHALLAN"];
 
 const resolveColumns = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
-  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const visibility = mappedVisibility(state);
   const labels = asRecord(invoice.customLabels);
   // Normalization drops semanticType / isCessColumn; read them off the account's column.
   const raw = asArray(invoice.columns).map(asRecord);
@@ -2899,7 +3112,7 @@ export const mapItemTable = (
   settings: VirajSettings = resolveSettings(state)
 ) => {
   const invoice = asRecord(state.invoice);
-  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const visibility = mappedVisibility(state);
   const labels = asRecord(invoice.customLabels);
   const listed = asArray(invoice.items)
     .map(asRecord)
@@ -3330,7 +3543,7 @@ const UPI_NOTE_MIN = 10;
 
 export const mapBank = (state: UnknownRecord) => {
   const invoice = asRecord(state.invoice);
-  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const visibility = mappedVisibility(state);
   const bank = asRecord(invoice.bankAccount);
   const labels = {
     ...asRecord(invoice.customLabels),
@@ -3722,7 +3935,7 @@ export const mapWords = (
 ) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
-  const visibility = asRecord(asRecord(state.mapped).visibility);
+  const visibility = mappedVisibility(state);
   if (!visibility.showTotals) return null;
 
   const stored = text(labels.totalInWordsValue);
@@ -4028,12 +4241,15 @@ export const statusTag = (
  * and eleven-column tables that fit at full size).
  */
 const PRINT_MARGINS_PX = (2 * 96) / 2.54;
+const MARGIN_STEP_PX = 30;
 const PAPER_WIDTH_MM: Record<string, number> = {
   a3: 297,
   a4: 210,
   a5: 148,
   letter: 215.9,
   legal: 215.9,
+  // Refrens' sixth paper size (11 × 17 in): unknown formats fell back to A4.
+  tabloid: 279.4,
 };
 
 const positiveNumber = (value: unknown): number | undefined => {
@@ -4048,6 +4264,7 @@ const PAPER_HEIGHT_MM: Record<string, number> = {
   a5: 210,
   letter: 279.4,
   legal: 355.6,
+  tabloid: 431.8,
 };
 
 export const mapPrint = (state: UnknownRecord, tableFixedWidth = 0) => {
@@ -4059,31 +4276,51 @@ export const mapPrint = (state: UnknownRecord, tableFixedWidth = 0) => {
   const paperMm = landscape
     ? PAPER_HEIGHT_MM[format] ?? PAPER_HEIGHT_MM.a4
     : PAPER_WIDTH_MM[format] ?? PAPER_WIDTH_MM.a4;
-  const pageZoom = positiveNumber(pdfOptions.zoomSize) ?? 1;
-  const rendererZoom = pageZoom === 0.8 ? 1 : pageZoom;
+  /*
+   * Refrens' "Text Scale" (pdfOptions.zoomSize): Smaller 0.8 (the default, also when unset),
+   * Small 0.9, Normal 1, Large 1.1, Larger 1.2, each printing at its own size (user,
+   * 2026-12-09: text scale was not applied, a Delivery Challan at the default Smaller printed
+   * as Normal). Refrens' renderer zooms the printed page by it except at 0.8 and when unset,
+   * so the template zooms the page itself then (ownPrintZoom, template.hbs), as the Modern
+   * Manufacturing template does.
+   */
+  const rawZoom = Number(text(pdfOptions.zoomSize));
+  const rendererDraws =
+    hasValue(pdfOptions.zoomSize) &&
+    Number.isFinite(rawZoom) &&
+    rawZoom > 0 &&
+    rawZoom !== 0.8;
+  const rendererZoom = rendererDraws ? rawZoom : 0.8;
+  const ownPrintZoom = rendererDraws ? undefined : compactDecimal(0.8);
   const pageWidth = ((paperMm / 25.4) * 96 - PRINT_MARGINS_PX) / rendererZoom;
   /*
    * The printable width in the document's own pixels, which caps the page in print
    * (styles.css): the PDF service lays the page out in a window wider than the paper before
-   * it prints. Side margins are xMargins centimetres (1 when unset), and Chrome scales them
-   * with the print zoom like the rest of the page; 4 px kept back for rounding.
+   * it prints. Side margins are Refrens' (pdfOptions.xMargins): Narrow 0.5 (the default, also
+   * when unset), Normal 1, Wide 2, Extra wide 3, 30 px of the paper a step at either side,
+   * never centimetres (user, 2026-12-09: margins were not applied); 0 is a real choice. They
+   * come off the paper before the print zoom; 4 px kept back for rounding.
    */
-  const sideMarginCm = positiveNumber(pdfOptions.xMargins) ?? 1;
+  const marginSetting = hasValue(pdfOptions.xMargins)
+    ? Number(text(pdfOptions.xMargins))
+    : NaN;
+  const sideMarginPx =
+    (Number.isFinite(marginSetting) && marginSetting >= 0
+      ? marginSetting
+      : 0.5) * MARGIN_STEP_PX;
   const printWidth = Math.floor(
-    ((paperMm / 25.4) * 96) / rendererZoom - (2 * sideMarginCm * 96) / 2.54 - 4
+    ((paperMm / 25.4) * 96 - 2 * sideMarginPx) / rendererZoom - 4
   );
-  // A browser's own print (Lydia's print button, Ctrl+P) keeps its own 1 cm margins, whatever
-  // xMargins says: the page is fitted for the narrower of the two (prepareBrowserPrint).
-  const browserPrintWidth = Math.floor(
-    ((paperMm / 25.4) * 96) / rendererZoom - (2 * 96) / 2.54 - 4
-  );
+  // A browser's own print (Lydia's print button, Ctrl+P) takes the same side margins
+  // (startBrowserPage), so it is fitted to the same width.
+  const browserPrintWidth = printWidth;
   // The printable height in the document's own pixels (1 cm top and bottom), for the rows'
   // page room (markTallRows).
   const paperHeightMm = landscape
     ? PAPER_WIDTH_MM[format] ?? PAPER_WIDTH_MM.a4
     : PAPER_HEIGHT_MM[format] ?? PAPER_HEIGHT_MM.a4;
   const printHeight = Math.floor(
-    ((paperHeightMm / 25.4) * 96) / rendererZoom - (2 * 96) / 2.54
+    ((paperHeightMm / 25.4) * 96 - (2 * 96) / 2.54) / rendererZoom
   );
   const rawScale =
     positiveNumber(pdfOptions.textScale) ?? positiveNumber(pdfOptions.scale);
@@ -4095,6 +4332,13 @@ export const mapPrint = (state: UnknownRecord, tableFixedWidth = 0) => {
     tableFixedWidth * textScale > pageWidth * (1 - MIN_DESCRIPTION_SHARE);
   return {
     textScale: compactDecimal(textScale),
+    // The zoom the printout prints at (Text Scale), for the Pageless PDF height.
+    pageZoom: compactDecimal(rendererZoom),
+    ownPrintZoom,
+    // The side margins in px, for a browser's own print (startBrowserPage).
+    sideMargin: compactDecimal(sideMarginPx),
+    // The paper as a CSS page size, for a browser's own print (startBrowserPage).
+    paperSize: `${paperMm}mm ${paperHeightMm}mm`,
     printWidth,
     browserPrintWidth,
     printHeight,
@@ -4503,6 +4747,7 @@ export const copyLabel = (value: unknown): string => {
 
 /* A field as the layout prints it: "Label" | "value", with how the value may wrap. */
 export interface FieldCell {
+  key?: string;
   label: string;
   value: string;
   isDate?: boolean;
@@ -4519,6 +4764,7 @@ const partyFields = (party: PartyModel): FieldCell[] =>
   party.lines
     .reduce((all, line) => all.concat(line), [] as PartyModel["lines"][number])
     .map((row) => ({
+      key: row.key,
       label: bareLabel(row.label),
       value: row.value,
       isDate: row.isDate,
@@ -4553,12 +4799,18 @@ export const mapBilling = (
   const party = mapParty(invoice, partyValue, "");
   if (!party) return null;
   const labels = asRecord(invoice.customLabels);
+  const fields = partyFields(party);
+  const isTaxId = (field: FieldCell) =>
+    field.key === "gstin" || field.key === "pan";
   return {
     title: bareLabel(labelOr(labels, labelKey, fallback)),
     name: party.name,
     addressLabel: bareLabel(labelOr(labels, "address", "Address")),
     addressLines: [party.street, party.region].filter(Boolean),
-    rows: fieldPairs(partyFields(party)),
+    // GSTIN and PAN print as one line under the address, no boxes, no comma between
+    // (user 2026-12-09); the other fields keep the grid.
+    taxIds: fields.filter(isTaxId),
+    rows: fieldPairs(fields.filter((field) => !isTaxId(field))),
   };
 };
 
@@ -4652,8 +4904,7 @@ export const mapDocumentContact = (state: UnknownRecord) => {
 export const buildVirajView = (root: unknown) => {
   const state = asRecord(root);
   const invoice = asRecord(state.invoice);
-  const mapped = asRecord(state.mapped);
-  const visibility = asRecord(mapped.visibility);
+  const visibility = mappedVisibility(state);
   const labels = asRecord(invoice.customLabels);
   const settings = mapSettings(state);
   const options = resolveSettings(state);
@@ -5474,12 +5725,52 @@ export const withPrintMedia = <T>(measure: () => T): T => {
  * blank page at the end of an A5 printout. Only the steps that need the pages themselves (the
  * footer on the last page's edge) wait for the listener.
  */
+/*
+ * A browser's own print (Lydia's print button, Ctrl+P) prints on the document's paper, in its
+ * orientation, with its side margins (Refrens' Margins, 30 px a step), as the PDF does (user,
+ * 2026-12-09: margins were not applied in print; the browser kept its own). The print zoom
+ * (Text Scale) scales @page margins with the page, so they are written divided by it. Never in
+ * Refrens' PDF service, which sets the page itself (an @page broke its Pageless PDF).
+ */
+const isDibellaMode = (): boolean =>
+  typeof window !== "undefined" &&
+  new URLSearchParams(window.location.search).has("isDibellaMode");
+
+const BROWSER_PAGE_STYLE_ID = "vt-browser-page";
+
+const startBrowserPage = (doc: HTMLElement): void => {
+  if (isDibellaMode() || document.getElementById(BROWSER_PAGE_STYLE_ID)) return;
+  const zoom =
+    parseFloat(getComputedStyle(doc).getPropertyValue("--vt-page-zoom")) || 1;
+  const margin = Number(doc.dataset.vtSideMargin);
+  const size = doc.dataset.vtPaperSize ?? "";
+  const style = document.createElement("style");
+  style.id = BROWSER_PAGE_STYLE_ID;
+  const side =
+    Number.isFinite(margin) && margin >= 0
+      ? ` margin-left: ${compactDecimal(
+          margin / zoom
+        )}px; margin-right: ${compactDecimal(margin / zoom)}px;`
+      : "";
+  // 1 cm above and below on the paper, as before (the browser's own), whatever the zoom.
+  const block = compactDecimal(10 / zoom);
+  style.textContent = `@page {${
+    /^[\d.]+mm [\d.]+mm$/.test(size) ? ` size: ${size};` : ""
+  } margin-top: ${block}mm; margin-bottom: ${block}mm;${side} }`;
+  document.head.appendChild(style);
+};
+
+export const endBrowserPrint = (): void => {
+  document.getElementById(BROWSER_PAGE_STYLE_ID)?.remove();
+};
+
 export const prepareBrowserPrint = (
   layout?: () => void,
   root: ParentNode = document
 ): void => {
   const doc = root.querySelector<HTMLElement>(".vt-doc");
   if (!doc) return;
+  startBrowserPage(doc);
   const style = getComputedStyle(doc);
   // The document's printable width, or the browser's own (1 cm margins) where narrower.
   const width = Math.min(
@@ -5570,6 +5861,173 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
   });
 };
 
+/* ------------------------------------------------------------------ print: Pageless PDF height */
+
+/*
+ * Refrens' PDF service (isDibellaMode) sizes a Pageless PDF's one page from the template
+ * root's height, but reads that CSS px number as points, so the page came out a third taller
+ * than the content, blank below it (user report, TTTT0009: root 1666 px in its 800 px screen
+ * window → 1686 pt page, content 1175 pt printed). In real PDFs only the root's own screen
+ * height moved the page (a cut <html> or printed height did not), so the page frame is cut
+ * on screen — and, to be safe, in print until the printout starts (beforeprint) — so the
+ * root measures its printed height in points. beforeprint gives the whole document back
+ * before a page is drawn. 2% and 72 px spare.
+ */
+const PT_PER_PX = 3 / 4;
+const PAGELESS_SPARE = 1.02;
+const PAGELESS_SPARE_PX = 72;
+
+export const pagelessReportHeight = (printHeight: number): number =>
+  Math.ceil(printHeight * PAGELESS_SPARE * PT_PER_PX) + PAGELESS_SPARE_PX;
+
+// Set from beforeprint to afterprint: the printout is under way and must be whole.
+let pagelessPrinting = false;
+
+/*
+ * The cut is set on <html>, outside the document the fits watch, so it never re-runs them;
+ * the fits lay out the whole document (run takes the cut off first).
+ */
+export const resetPagelessReport = (): void => {
+  document.documentElement.style.removeProperty("--vt-pageless-frame");
+  document.documentElement.style.removeProperty("--vt-pageless-screen");
+};
+
+/*
+ * The template's stylesheet comes from another origin than the renderer (GitHub Pages under
+ * lstatic.refrens.com), so its rules cannot be read and withPrintRules could not switch its
+ * print rules on. The bundle carries the same CSS as text (index.ts), without its font
+ * imports: put in the page once as a <style> right after the stylesheet, switched off, and
+ * switched on only for a measurement. Nothing is requested — Refrens' PDF service answered
+ * a fetched copy with a "404 Web Site" page instead of the PDF, and switching the
+ * stylesheet's link off reloads it (2026-10-26).
+ */
+const TEMPLATE_STYLESHEET =
+  /\/viraj-technologies\/[^/]+\/bundle\.css(?:[?#]|$)/;
+
+let stylesheetText = "";
+let measureStyle: HTMLStyleElement | null = null;
+
+export const setVirajStylesheetText = (css: string): void => {
+  stylesheetText = css
+    .replace(/@import[^;]*;/g, "")
+    .replace(/@font-face\s*\{[^}]*\}/g, "");
+};
+
+const readable = (sheet: CSSStyleSheet | null): boolean => {
+  try {
+    return Boolean(sheet && sheet.cssRules);
+  } catch {
+    return false;
+  }
+};
+
+const withReadableStylesheet = <T>(measure: () => T): T => {
+  const link = Array.from(
+    document.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')
+  ).find(
+    (candidate) =>
+      TEMPLATE_STYLESHEET.test(candidate.href) && !readable(candidate.sheet)
+  );
+  if (!link || !stylesheetText) return measure();
+  if (!measureStyle?.isConnected) {
+    measureStyle = document.createElement("style");
+    measureStyle.setAttribute("data-vt-measure", "");
+    measureStyle.textContent = stylesheetText;
+    link.after(measureStyle);
+  }
+  const { sheet } = measureStyle;
+  if (!sheet) return measure();
+  sheet.disabled = false;
+  try {
+    return measure();
+  } finally {
+    sheet.disabled = true;
+  }
+};
+
+/*
+ * `measure` with the document laid out as print lays it out: print rules on (the template's
+ * own @media print, the cut among them), at its print width, without the screen-only table
+ * views, with print's vh (the printed page's). Returns the print zoom with the result.
+ */
+const inPrintLayout = <T>(doc: HTMLElement, measure: () => T): [T, number] => {
+  const style = getComputedStyle(doc);
+  const width =
+    parseFloat(style.getPropertyValue("--vt-print-width")) ||
+    doc.getBoundingClientRect().width;
+  const zoom = parseFloat(style.getPropertyValue("--vt-page-zoom")) || 1;
+  const pageHeight = parseFloat(style.getPropertyValue("--vt-print-height"));
+  const fitted = Array.from(
+    doc.querySelectorAll<HTMLElement>(".vt-items:is(.is-cards, .is-grid)")
+  ).map((table) => [table, table.className] as const);
+  fitted.forEach(([table]) => table.classList.remove("is-cards", "is-grid"));
+  const { width: docWidth, maxWidth } = doc.style;
+  const result = withReadableStylesheet(() =>
+    withPrintRules(width, () => {
+      doc.style.width = `${width}px`;
+      doc.style.maxWidth = "none";
+      if (pageHeight > 0) {
+        doc.style.setProperty("--vt-vh", `${pageHeight / 100}px`);
+      }
+      return measure();
+    })
+  );
+  doc.style.width = docWidth;
+  doc.style.maxWidth = maxWidth;
+  doc.style.removeProperty("--vt-vh");
+  fitted.forEach(([table, className]) => {
+    // eslint-disable-next-line no-param-reassign
+    table.className = className;
+  });
+  return [result, zoom];
+};
+
+/*
+ * Sets the cut (variable `name` on <html>) so the root measures `target`: an empty frame
+ * shows what the rest of the document takes, and the frame gets the remainder.
+ */
+const cutPagelessFrame = (
+  doc: HTMLElement,
+  name: string,
+  target: number,
+  zoom = 1
+): void => {
+  const html = document.documentElement.style;
+  html.setProperty(name, "0px");
+  const rest = doc.scrollHeight * zoom;
+  html.setProperty(name, `${Math.max(0, (target - rest) / zoom)}px`);
+};
+
+export const fitPagelessReport = (root: ParentNode = document): void => {
+  if (!isDibellaMode()) return;
+  resetPagelessReport();
+  if (pagelessPrinting) return;
+  const doc = root.querySelector<HTMLElement>(".vt-doc.is-pageless");
+  if (!doc?.querySelector(":scope > .vt-page-frame")) return;
+  const print =
+    typeof window.matchMedia === "function" &&
+    window.matchMedia("print").matches;
+  if (print) {
+    const height = doc.scrollHeight;
+    const target = pagelessReportHeight(height);
+    if (height > target) cutPagelessFrame(doc, "--vt-pageless-frame", target);
+    return;
+  }
+  // On screen: the printed height from the print layout, the print cut for the moment the
+  // service switches to print, and the screen cut the service measures.
+  const [target] = inPrintLayout(doc, () => {
+    const zoom =
+      parseFloat(getComputedStyle(doc).getPropertyValue("--vt-page-zoom")) || 1;
+    const height = doc.scrollHeight * zoom;
+    const printTarget = pagelessReportHeight(height);
+    if (height > printTarget) {
+      cutPagelessFrame(doc, "--vt-pageless-frame", printTarget, zoom);
+    }
+    return printTarget;
+  });
+  cutPagelessFrame(doc, "--vt-pageless-screen", target);
+};
+
 /* Registers the browser-side fits: the summaries' equal columns and the print table. */
 export const registerVirajTableFit = (): void => {
   const state = window as typeof window & { vtTableFitRegistered?: boolean };
@@ -5613,6 +6071,7 @@ export const registerVirajTableFit = (): void => {
   // The table first (its columns set the totals' room), then the totals.
   run = () => {
     observer?.disconnect();
+    resetPagelessReport();
     joinTotals();
     equalizeSummaries();
     fitPrintTable();
@@ -5622,6 +6081,7 @@ export const registerVirajTableFit = (): void => {
     stretchItemTable();
     fitItemsToScreen();
     labelSummaryCells();
+    fitPagelessReport();
     observer?.takeRecords();
     watch();
   };
@@ -5766,9 +6226,33 @@ export const registerVirajPrint = (): void => {
   state.vtPrintRegistered = true;
   if (new URLSearchParams(window.location.search).has("isLydiaMode")) return;
 
+  /*
+   * Pageless PDF on Refrens' PDF service: the cut follows the print layout as it settles
+   * (images, fits) until the printout starts, then the whole document prints. Registered
+   * before the fits (registerVirajTableFit), so they see the flag.
+   */
+  let pagelessTimer = 0;
+  const stopPageless = () => {
+    window.clearInterval(pagelessTimer);
+    pagelessTimer = 0;
+  };
+  window.addEventListener("beforeprint", () => {
+    pagelessPrinting = true;
+    stopPageless();
+    resetPagelessReport();
+  });
   window.matchMedia("print").addEventListener("change", (event) => {
     if (event.matches) placeFootersOnPageEdge();
     else resetFootersOnPageEdge();
+    stopPageless();
+    if (event.matches && isDibellaMode() && !pagelessPrinting) {
+      fitPagelessReport();
+      pagelessTimer = window.setInterval(() => fitPagelessReport(), 50);
+    }
   });
-  window.addEventListener("afterprint", () => resetFootersOnPageEdge());
+  window.addEventListener("afterprint", () => {
+    pagelessPrinting = false;
+    endBrowserPrint();
+    resetFootersOnPageEdge();
+  });
 };
