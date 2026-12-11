@@ -88,7 +88,7 @@
   width: min(100vw, 1000px);
   max-width: 100%;
   margin: 0 auto;
-  padding: 0 var(--bp-gutter);
+  padding: 0; /* no side margin: the frame runs to the page edge (user, 11 Dec) */
   background: var(--bp-paper);
   color: var(--bp-ink);
   font-family: var(--bp-font);
@@ -181,7 +181,7 @@
 .bp-doc .bp-letterhead,
 .bp-doc .bp-letterhead-footer {
   width: auto;
-  margin-inline: calc(-1 * var(--bp-gutter));
+  margin-inline: 0;
 }
 
 /* The letterhead sits in the flow or in the print frame's header: either way, none, gutter. */
