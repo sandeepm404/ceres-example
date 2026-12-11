@@ -78,7 +78,10 @@
   --bp-font-size-tagline: 20px;
   --bp-font-size-xl: 22px;
   --bp-font-size-status: 13px; /* 0.6 of the title, as Refrens' tag */
-  --bp-gutter: 20px;
+
+  /* No page margin of its own on any document type: Refrens' preview card (32px on some pages)
+     or the PDF/print margins are the only margin, never doubled (user, 11 Dec). */
+  --bp-gutter: 0px;
   --bp-section-gap: 0px; /* the frame's parts meet on one rule */
   --bp-pad: 8px; /* inside every ruled cell */
 
@@ -1382,12 +1385,6 @@
  */
 .bp-doc {
   container: bp-doc / inline-size;
-}
-
-@media screen and (width <= 720px) {
-  .bp-doc {
-    --bp-gutter: 12px;
-  }
 }
 
 /* Under 600 px: the rows' cells stack, a rule between them; the header's QR goes under the
