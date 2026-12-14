@@ -1,0 +1,426 @@
+{{!--
+  DevKripa Tex Program Order (client mock, 2026-12-10). Root is normalizeInvoiceTemplateState's
+  output; every block reads the view model built once by `dkView` (helpers.ts). The print frame
+  (letterhead, footer, page margins, text scale) is the Classic / AiSensy engine's. Card labels
+  are the document's own item-table column names; nothing is hardcoded but the invocation and the fixed "Note:" line.
+--}}
+{{#with (dkView @root) as |view|}}
+<div class="dk-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-dk-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-dk-side-margin="{{view.print.sideMargin}}" data-dk-paper-width="{{view.print.paperWidth}}" data-dk-paper-size="{{view.print.paperSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--dk-text-scale: {{view.print.textScale}}; --dk-print-scale: {{view.print.printScale}}; --dk-print-width: {{view.print.printWidth}}px; --dk-browser-print-width: {{view.print.browserPrintWidth}}px; --dk-print-base: {{view.print.printBase}}px; --dk-browser-print-height: {{view.print.browserPrintHeight}}px; --dk-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --dk-theme: {{view.theme.accent}}; --dk-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --dk-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --dk-script-font: {{{view.script.font}}};{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
+  {{#if view.print.ownPrintZoom}}<style id="dk-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
+  {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
+  {{#if view.script.fontUrl}}<link rel="stylesheet" href="{{view.script.fontUrl}}" />{{/if}}
+  {{#unless view.letterheadEveryPage}}
+    {{!-- Letterhead on the first page only (pdfOptions.letterHeadOnFirstPage): in the flow. --}}
+    <div class="{{#if view.serviceLetterhead}}no-dibella {{/if}}invoice-letterhead dk-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="first">
+      {{#if @root.invoice.letterHead}}
+        <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+      {{else}}
+        <img alt="Letterhead" data-ceres-height="letterhead" />
+      {{/if}}
+    </div>
+  {{/unless}}
+
+  {{!--
+    Print frame: transparent on screen (display: contents). In print, the letterhead repeats
+    at the top of every page in the <thead> unless it is for the first page only; when the
+    footer repeats on every page (pdfOptions.footerOnLastPage off), the real footer is fixed
+    to the foot of each page and the repeating <tfoot> holds an invisible copy of it, so
+    content never runs under it.
+  --}}
+  <table class="dk-page-frame" role="presentation">
+    {{!-- The page's top margin in a browser's own print, whose page margins are 0 there so Chrome
+          prints no date / title / URL / page-number stamps (helpers.ts applyBrowserPrintPage);
+          hidden otherwise, and under an every-page letterhead, which sits on the page's edge. --}}
+    <thead class="dk-page-frame-header">
+      <tr class="dk-page-margin" aria-hidden="true"><td></td></tr>
+      {{#if view.letterheadEveryPage}}
+        {{!-- What the PDF service's stamped letterhead takes past its margin (helpers.ts placeStampRoom). --}}
+        <tr class="dk-stamp-room is-top" aria-hidden="true"><td></td></tr>
+        <tr>
+          <td>
+            <div class="no-dibella invoice-letterhead dk-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="all">
+              {{#if @root.invoice.letterHead}}
+                <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+              {{else}}
+                <img alt="Letterhead" data-ceres-height="letterhead" />
+              {{/if}}
+            </div>
+          </td>
+        </tr>
+      {{/if}}
+    </thead>
+    <tfoot class="dk-page-frame-footer">
+      {{#if view.footerEveryPage}}
+        <tr>
+          <td>
+            <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer dk-letterhead-footer dk-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
+              {{#if @root.invoice.letterHeadFooter}}<img src="{{@root.invoice.letterHeadFooter}}" alt="" />{{else}}<img alt="" />{{/if}}
+            </div>
+          </td>
+        </tr>
+        <tr class="dk-stamp-room is-bottom" aria-hidden="true"><td></td></tr>
+      {{/if}}
+      {{#if view.ownSignatureNote}}
+        <tr class="dk-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
+      {{/if}}
+      <tr class="dk-page-margin" aria-hidden="true"><td></td></tr>
+    </tfoot>
+    <tbody>
+      <tr>
+        <td class="dk-page-frame-cell">
+          <div class="dk-page-body">
+          {{!--
+            DevKripa Tex Program Order (user's mock + notes, 2026-12-10/11). The header is Billed By:
+            logo | invocation, name and address | its other fields; then the document title
+            centred over a rule. Then the document details:
+            custom fields (MP) first, the number and date last. Each line item prints as one block:
+            its item-table columns as cards, the column name (grey) beside the item's value
+            (black), the name first, its original image in the panel beside them. Then the notes
+            box ("Design Note") and the fixed "Note:" line. Every other Refrens field prints too, in
+            the same card style (user, 2026-12-11): parties, totals and words (once the items
+            carry prices), bank and UPI, terms, additional info, attachments, signature, summaries.
+          --}}
+          <div class="dk-sheet">
+          <header class="dk-head" data-testid="section" data-section="header">
+            {{!-- Billed By (user, 2026-12-11): the logo | the invocation (fixed), the business's name and
+                  its address | its other fields, "Label: value". --}}
+            <div class="dk-head-row{{#unless view.brand.logo}} has-no-logo{{/unless}}" data-section="billed-by">
+              <div class="dk-logo">{{#if view.brand.logo}}{{> CeresImage src=view.brand.logo alt=view.brand.name class="dk-logo-image"}}{{/if}}</div>
+              <div class="dk-brand">
+                <p class="dk-invocation" lang="hi">|| श्री गणेशाय नमः ||</p>
+                {{#if view.brand.name}}<p class="dk-brand-name" dir="auto">{{view.brand.name}}</p>{{/if}}
+                {{#each view.sellerAddress}}<p class="dk-brand-address">{{this}}</p>{{/each}}
+              </div>
+              <div class="dk-contacts">
+                {{#each view.sellerFields}}
+                  <p class="dk-contact-line">{{#if label}}<span class="dk-contact-label">{{label}}:</span> {{/if}}<span class="dk-contact-value{{#if noWrap}} dk-num{{else if isEmail}} dk-email{{/if}}">{{#if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+                {{/each}}
+              </div>
+            </div>
+            {{#if view.title}}
+              <div class="dk-title-row">
+                <h1 class="dk-title" data-role="title">{{view.title}}</h1>
+                {{#if view.status}}
+                  <span class="dk-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>
+                {{/if}}
+              </div>
+            {{/if}}
+            {{#if view.subtitle}}<p class="dk-subtitle">{{view.subtitle}}</p>{{/if}}
+            {{#if view.copy}}<p class="dk-copy" data-role="tag">{{view.copy}}</p>{{/if}}
+            {{!-- Shipped From | Shipped To | Transport (Billed To hidden for now): cards under the
+                  title (user, 2026-12-14; under Billed By since 2026-12-11), the caption grey, the name bold, address and fields under it. --}}
+            {{#if view.programParties.length}}
+              <section class="dk-parties" data-testid="section" data-section="parties">
+                {{#each view.programParties}}
+                  <div class="dk-card dk-party dk-{{role}}" data-role="{{role}}">
+                    {{#if title}}<h2 class="dk-card-title">{{title}}</h2>{{/if}}
+                    {{#if name}}<p class="dk-party-name" dir="auto">{{name}}</p>{{/if}}
+                    {{#if address}}<p class="dk-party-address" data-role="address">{{address}}</p>{{/if}}
+                    {{#each fields}}
+                      <p class="dk-field"{{#if attr}} {{attr}}{{/if}}><span class="dk-field-label">{{label}}:</span> <span class="dk-field-value{{#if noWrap}} dk-num{{else if isNum}} dk-num{{else if isEmail}} dk-email{{/if}}">{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dkDate value 0}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+                    {{/each}}
+                  </div>
+                {{/each}}
+              </section>
+            {{/if}}
+          </header>
+
+          {{#each view.programBlocks}}
+            <section class="dk-program{{#if @first}} is-first{{/if}}{{#unless hasPhotos}} has-no-photos{{/unless}}" data-testid="section" data-section="items">
+              <div class="dk-program-row">
+                <div class="dk-left">
+                {{#if @first}}
+          <section class="dk-details" data-testid="section" data-section="details">
+            {{#each view.detailCells}}
+              <p class="dk-detail dk-meta-{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="dk-detail-label">{{label}}:</span> <span class="dk-detail-value{{#if isNum}} dk-num{{/if}}{{#if isToken}} dk-break{{/if}}"{{#if isNum}} data-testid="num"{{/if}}{{#if isIrn}} data-ceres-field="irn"{{/if}}>{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dkDate value 0}}{{else}}{{value}}{{/if}}</span></p>
+            {{/each}}
+            {{!-- One QR: the e-invoice QR while the IRN is active, else the document QR (standing rule). --}}
+            <div class="dk-qr-list">
+              <div class="dk-qr dk-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
+              {{#unless view.compliance.isBelowItems}}
+                <div class="dk-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                <div class="dk-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                <div class="dk-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+              {{/unless}}
+            </div>
+          </section>
+                {{/if}}
+                {{#each groupTitles}}<h2 class="dk-group-title" data-testid="group-title">{{this}}</h2>{{/each}}
+                <div class="dk-cards">
+                  {{#each cards}}
+                    <div class="dk-card dk-card-{{key}}{{#if isName}} is-name{{/if}}" data-testid="item-card" data-col="{{key}}">
+                      <span class="dk-card-label">{{label}}:</span>
+                      <span class="dk-card-value">{{#if isQty}}<span class="dk-qty dk-num">{{value}}</span>{{#if unit}} {{unit}}{{/if}}{{else}}{{value}}{{/if}}</span>
+                      {{#if isName}}
+                        {{#if ../codes.length}}<span class="dk-item-codes">{{#each ../codes}}<span class="dk-item-code">{{this}}</span>{{/each}}</span>{{/if}}
+                        {{#if ../description}}<div class="dk-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData ../description) }}</div>{{/if}}
+                        {{#if ../thumbs.length}}<div class="dk-thumbs">{{#each ../thumbs}}{{> CeresImage src=this alt="" class="dk-thumb" href=this}}{{/each}}</div>{{/if}}
+                      {{/if}}
+                    </div>
+                  {{/each}}
+                </div>
+                </div>
+                {{#if hasPhotos}}
+                  <div class="dk-photos" data-testid="item-photos">
+                    <div class="dk-photo-strip">
+                      {{#each photos}}<img class="dk-photo" src="{{this}}" alt="{{../cards.[0].value}}" referrerpolicy="no-referrer" />{{/each}}
+                    </div>
+                  </div>
+                {{/if}}
+              </div>
+              {{#if groupTotal}}
+                <div class="dk-card dk-group-total" data-testid="group-total">
+                  <span class="dk-card-label">{{groupTotal.label}}</span>
+                  {{#each groupTotal.cards}}<span class="dk-group-total-item"><span class="dk-card-label">{{label}}:</span> <span class="dk-card-value dk-num">{{value}}{{#if unit}} {{unit}}{{/if}}</span></span>{{/each}}
+                </div>
+              {{/if}}
+            </section>
+          {{/each}}
+
+          {{#if view.compliance.isBelowItems}}
+            <section class="dk-cards dk-logistics" data-testid="section" data-section="logistics-below">
+              <div class="dk-card dk-compliance dk-col-2{{#unless view.hasCompliance}} is-empty{{/unless}}" data-testid="section" data-section="compliance">
+                <div class="dk-compliance-text">
+                  {{#if view.compliance.title}}<h2 class="dk-card-title">{{view.compliance.title}}</h2>{{/if}}
+                  <div class="dk-kv">
+                    {{#if view.compliance.showIrn}}
+                      <span class="dk-kv-label dk-irn-row"{{#unless view.compliance.irn}} style="display:none"{{/unless}}>{{view.compliance.irnLabel}}</span>
+                      <span class="dk-kv-value dk-irn-value"{{#unless view.compliance.irn}} style="display:none"{{/unless}} data-ceres-field="irn">{{view.compliance.irn}}</span>
+                    {{/if}}
+                    {{#each view.compliance.rows}}
+                      <span class="dk-kv-label">{{label}}</span>
+                      <span class="dk-kv-value dk-num" data-testid="num">{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dkDate value 0}}{{else}}{{value}}{{/if}}</span>
+                    {{/each}}
+                  </div>
+                </div>
+                <div class="dk-qr-list">
+                  <div class="dk-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                  <div class="dk-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                  <div class="dk-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+                </div>
+              </div>
+            </section>
+          {{/if}}
+
+          {{!-- Totals beside the amount in words, the bank details and UPI beside them. They always
+                print, as Refrens prints them; only Refrens' own Hide Totals / Hide Total in Words
+                settings hide them (user, 2026-12-14: nothing hidden that the user did not ask for). --}}
+          <section class="dk-money" data-testid="section" data-section="money">
+            <div class="dk-money-side">
+              {{#if view.words}}
+                <div class="dk-card dk-words ceres-subtotal-words{{#if view.totals.hidden}} is-hidden-by-totals{{/if}}{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}" data-ceres-total-in-words>
+                  <span class="dk-card-label dk-words-label">{{view.wordsLabel}}:</span>
+                  <span class="dk-card-value dk-words-value">{{view.words.value}}</span>
+                </div>
+              {{/if}}
+              {{#if view.bank.show}}
+                <section class="dk-card dk-bank" data-testid="section" data-section="bank">
+                  {{#if view.bank.title}}<h2 class="dk-card-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
+                  <div class="dk-bank-main">
+                    <div class="dk-kv dk-bank-rows">
+                      {{#each view.bank.rows}}
+                        <span class="dk-kv-label dk-bank-{{key}}">{{label}}</span>
+                        <span class="dk-kv-value{{#if isNum}} dk-num{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
+                      {{/each}}
+                      {{#if view.bank.upi}}{{#unless view.bank.upi.qr}}
+                        <span class="dk-kv-label dk-bank-upi">{{view.bank.upi.label}}</span>
+                        <span class="dk-kv-value dk-num" data-testid="num">{{view.bank.upi.id}}</span>
+                      {{/unless}}{{/if}}
+                    </div>
+                  </div>
+                  {{#if view.bank.upi.qr}}
+                    <figure class="dk-upi">
+                      <figcaption class="dk-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="dk-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                      <img class="dk-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
+                      <p class="dk-upi-id dk-num">{{view.bank.upi.id}}</p>
+                    </figure>
+                  {{/if}}
+                </section>
+              {{/if}}
+            </div>
+            <div class="dk-card dk-totals-card{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}">
+              <table class="dk-totals-table" data-testid="totals-table">
+                <tbody class="dk-totals ceres-subtotal" data-ceres-subtotal data-testid="section" data-section="totals">
+                  {{#each view.totals.rows}}
+                    <tr
+                      class="ceres-subtotal-row ceres-subtotal-row-{{emphasis}}{{#if isGrand}} dk-grand-row{{/if}}{{#if isTaxRow}} dk-tax-row{{/if}}{{#if isExtra}} dk-extra-row{{/if}}{{#if view.totals.hidden}}{{#unless survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}{{#if isTaxRow}}{{#if view.totals.hideTaxes}} is-hidden-by-taxes{{/if}}{{/if}}"
+                      data-ceres-subtotal-row="{{key}}"
+                      {{#if isTaxRow}}data-ceres-subtotal-taxes{{/if}}
+                      {{#if survivesHideTotals}}data-ceres-subtotal-keep{{/if}}
+                    >
+                      <th class="ceres-subtotal-label" scope="row">
+                        {{label}}
+                        {{#if note}}<div class="ceres-subtotal-note">{{note}}</div>{{/if}}
+                      </th>
+                      <td class="ceres-subtotal-value">
+                        <span class="dk-num"{{#if isNum}} data-testid="num"{{/if}}{{#if isGrand}} data-role="grand-total-row"{{/if}}>{{value}}</span>
+                        {{#if converted}}<div class="ceres-subtotal-converted">{{converted}}</div>{{/if}}
+                        {{#if extra}}
+                          <div class="ceres-subtotal-extra">
+                            {{extra.value}}
+                            {{#if extra.converted}}<div class="ceres-subtotal-converted">{{extra.converted}}</div>{{/if}}
+                          </div>
+                        {{/if}}
+                      </td>
+                    </tr>
+                  {{/each}}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          {{!-- Order under the items (user, 2026-12-11): notes, T&C, attachments, additional
+                information, summary tables, signature; the fixed note last. --}}
+          {{!-- The document's notes: the full-width box under the items, its heading the business's
+                notes label ("Design Note", user 2026-12-10). --}}
+          {{#if view.notes}}
+            <section class="dk-card dk-design-note" data-testid="section" data-section="notes">
+              {{!-- "Label: text" on one line, the text wrapping back to the card's left edge, as the item
+                    name card (user, 2026-12-14, with a picture; replaces the label above the text). --}}
+              <span class="dk-card-label">{{#if view.notes.title}}{{view.notes.title}}{{else}}{{view.noteLabel}}{{/if}}:</span>
+              <div class="dk-card-value dk-note-value">{{#if view.notesPlain}}{{view.notesPlain}}{{else}}{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}{{/if}}</div>
+            </section>
+          {{/if}}
+
+          {{!-- Terms: each group a card, its title grey, its terms numbered. --}}
+          {{#each view.programTerms}}
+            <section class="dk-card dk-terms" data-testid="section" data-section="terms">
+              {{#if title}}<h2 class="dk-card-title" data-role="title">{{title}}</h2>{{/if}}
+              <ol class="dk-terms-list">{{#each items}}<li>{{this}}</li>{{/each}}</ol>
+            </section>
+          {{/each}}
+
+          {{#if view.attachments}}
+            <section class="dk-card dk-attachments-card" data-testid="section" data-section="attachments">
+              {{#if view.attachments.title}}<h2 class="dk-card-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
+              <ol class="dk-attachments">
+                {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
+              </ol>
+            </section>
+          {{/if}}
+
+          {{#if view.additional}}
+            <section class="dk-card dk-additional" data-testid="section" data-section="additional">
+              {{#if view.additional.title}}<h2 class="dk-card-title" data-role="title">{{view.additional.title}}</h2>{{/if}}
+              <div class="dk-kv">
+                {{#each view.additional.rows}}
+                  <span class="dk-kv-label" data-role="ai-label">{{label}}</span>
+                  <span class="dk-kv-value{{#if isDate}} dk-num{{/if}}" data-role="ai-value">{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>
+                {{/each}}
+              </div>
+            </section>
+          {{/if}}
+
+          {{!-- Summary tables above the signature (user, 2026-12-11). --}}
+          <section class="dk-card dk-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
+            {{#if view.hsn.title}}<h3 class="dk-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
+            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          <section class="dk-card dk-widget-table" data-testid="section" data-section="tax-summary" data-ceres-tax-summary{{#if view.taxSummary.hidden}} style="display: none;"{{/if}}>
+            {{#if view.taxSummary.title}}<h3 class="dk-card-title" data-role="title">{{view.taxSummary.title}}</h3>{{/if}}
+            {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          {{#if view.stock}}
+            <section class="dk-card dk-widget-table" data-testid="section" data-section="stock-summary" data-ceres-batch-summary{{#if view.stock.hidden}} style="display: none;"{{/if}}>
+              {{#if view.stock.title}}<h3 class="dk-card-title" data-role="title">{{view.stock.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table dk-stock-table">
+                  <thead><tr>{{#each view.stock.columns}}<th>{{label}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.stock.rows}}
+                      <tr>{{#each this}}<td{{#if isNum}} class="dk-num" data-testid="num"{{/if}}>{{value}}</td>{{/each}}</tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
+          {{#if view.payments.show}}
+            <section class="dk-card dk-widget-table" data-testid="section" data-section="payments" data-ceres-payment-table{{#if view.payments.hidden}} style="display: none;"{{/if}}>
+              {{#if view.payments.title}}<h3 class="dk-card-title" data-role="title">{{view.payments.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table dk-payments-table">
+                  <thead><tr>{{#each view.payments.columns}}<th>{{this}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.payments.rows}}
+                      <tr data-testid="payment">
+                        {{#each this}}
+                          <td{{#unless isText}} class="dk-num"{{/unless}}>{{#if isDate}}{{dkDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}{{#if converted}}<span class="dk-payment-converted">{{converted}}</span>{{/if}}</td>
+                        {{/each}}
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                  {{#if view.payments.total}}
+                    <tfoot><tr data-testid="payments-total">{{#each view.payments.total}}<td class="dk-num">{{value}}</td>{{/each}}</tr></tfoot>
+                  {{/if}}
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
+          {{#if view.signature.show}}
+            <section class="dk-signature" data-testid="signature">
+              <div class="dk-signature-mark">
+                {{#if view.signature.image}}
+                  {{> CeresImage src=view.signature.image alt=view.signature.label class="dk-signature-image"}}
+                {{else if view.signature.awaitingDigital}}
+                  <p class="dk-signature-banner">Awaiting Digital Signature</p>
+                {{else if view.signature.signedDigital}}
+                  <p class="dk-signature-banner">
+                    Digitally signed{{#if view.signature.signerName}} by {{view.signature.signerName}}{{/if}}
+                    {{#if view.signature.verifyUrl}}<a href="{{view.signature.verifyUrl}}" target="_blank" rel="noopener noreferrer">Verify</a>{{/if}}
+                  </p>
+                {{/if}}
+              </div>
+              {{#if view.signature.forLine}}<p class="dk-signature-for">{{view.signature.forLine}}</p>{{/if}}
+            </section>
+          {{/if}}
+
+          {{!-- Fixed text, on every Program Order (user, 2026-12-10); only the enquiry line comes after it (2026-12-14). --}}
+          <section class="dk-closing dk-fixed-note" data-testid="section" data-section="fixed-note">
+            <span class="dk-note-label">Note:</span>
+            <p class="dk-note-body">Please check your design number and other details against the photo once, let us know if any issue.</p>
+          </section>
+
+          {{!-- The document's enquiry line (Refrens' contact email / phone), the last thing on the
+                document, under the fixed note (user, 2026-12-14). --}}
+          {{#if view.enquiry}}
+            <p class="dk-enquiry" data-testid="section" data-section="enquiry">{{view.enquiry.lead}}{{#if view.enquiry.email}} {{view.enquiry.emailLabel}} <a class="dk-email" href="mailto:{{view.enquiry.email}}">{{view.enquiry.email}}</a>{{/if}}{{#if view.enquiry.phone}}{{#if view.enquiry.email}},{{/if}} {{view.enquiry.phoneLabel}} <span class="dk-num">{{formatPhoneNumber view.enquiry.phone}}</span>{{/if}}</p>
+          {{/if}}
+
+          </div>
+          {{> RefrensBranding @root.invoice}}
+          {{!-- On the last page only: the content's last block, so in print the content before it
+                goes over to a new page with it rather than leave it alone there. --}}
+          {{#unless view.footerEveryPage}}
+        <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer dk-letterhead-footer{{#if view.footerEveryPage}} dk-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
+          {{#if @root.invoice.letterHeadFooter}}
+            <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+          {{else}}
+            <img alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+          {{/if}}
+        </div>
+          {{/unless}}
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {{!-- On every page: fixed to each printed page's foot (print rules), outside the frame. --}}
+  {{#if view.footerEveryPage}}
+  <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer dk-letterhead-footer{{#if view.footerEveryPage}} dk-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
+    {{#if @root.invoice.letterHeadFooter}}
+      <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+    {{else}}
+      <img alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+    {{/if}}
+  </div>
+  {{/if}}
+</div>
+{{/with}}

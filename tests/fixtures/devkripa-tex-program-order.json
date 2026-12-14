@@ -1,0 +1,134 @@
+{
+  "copy": "",
+  "invoice": {
+    "_id": "fixture-devkripa",
+    "billType": "PURCHASEORDER",
+    "invoiceType": "PURCHASEORDER",
+    "status": "CREATED",
+    "invoiceTitle": "PROGRAM ORDER",
+    "invoiceNumber": "DVT-0926-97",
+    "invoiceDate": "2026-09-11",
+    "ownerOffset": "+05:30",
+    "currency": "INR",
+    "subUnitLength": 2,
+    "locale": "en-IN",
+    "taxType": "INDIA",
+    "billedBy": {
+      "name": "DevKripa Tex",
+      "country": "IN",
+      "state": "Gujarat",
+      "city": "Surat",
+      "pincode": "395002",
+      "address": "Shop 12, Textile Market, Ring Road",
+      "customFields": [
+        {
+          "label": "Himanshu",
+          "value": "99095 34200",
+          "params": {
+            "showInInvoice": true
+          }
+        },
+        {
+          "label": "Accounts",
+          "value": "99095 57747",
+          "params": {
+            "showInInvoice": true
+          }
+        }
+      ]
+    },
+    "billedTo": {
+      "name": "Shree Mill Processors",
+      "country": "IN",
+      "state": "Gujarat",
+      "city": "Surat"
+    },
+    "columns": [
+      {
+        "key": "name",
+        "label": "MP Design No",
+        "dataType": "text"
+      },
+      {
+        "key": "designCategory",
+        "label": "Design Category",
+        "dataType": "text"
+      },
+      {
+        "key": "pannaWidth",
+        "label": "Panna Width",
+        "dataType": "text"
+      },
+      {
+        "key": "baseFabric",
+        "label": "Base Fabric",
+        "dataType": "text"
+      },
+      {
+        "key": "designType",
+        "label": "Design Type",
+        "dataType": "text"
+      },
+      {
+        "key": "quantity",
+        "label": "Order Quantity",
+        "dataType": "number"
+      },
+      {
+        "key": "rate",
+        "label": "Rate",
+        "dataType": "number",
+        "isHidden": true
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "dataType": "number",
+        "isHidden": true
+      }
+    ],
+    "items": [
+      {
+        "_id": "i1",
+        "name": "5364(FBS) 5347(DPT) 30 PANNA",
+        "quantity": 60,
+        "unit": "Piece",
+        "rate": 0,
+        "amount": 0,
+        "custom": {
+          "designCategory": "Kurti + Dupatta 30 Panna",
+          "pannaWidth": "30",
+          "baseFabric": "Giraffe",
+          "designType": "Other"
+        },
+        "originalImages": [
+          "https://example.com/design.png"
+        ],
+        "images": [
+          "https://example.com/design.png"
+        ]
+      }
+    ],
+    "subTotal": 0,
+    "finalTotal": {
+      "total": 0
+    },
+    "customLabels": {
+      "invoiceNumber": "Program No",
+      "invoiceDate": "Program Date",
+      "notes": "Design Note"
+    },
+    "notes": "-",
+    "advanceOptions": {},
+    "owner": {
+      "configuration": {}
+    },
+    "customHeaders": [
+      {
+        "label": "MP",
+        "value": "20094-AT"
+      }
+    ],
+    "logo": "https://example.com/logo.png"
+  }
+}
