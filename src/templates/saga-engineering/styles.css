@@ -219,8 +219,12 @@ p {
 
 /* Item table */
 
+/* 1px of room past the table's right edge: a 100%-wide table puts its
+   0.75pt right border exactly on the wrapper's clip/page edge, and the PDF
+   scaling shaved it to a hairline lighter than every other rule. */
 .sg-table-wrap {
   overflow-x: auto;
+  padding-right: 1px;
 }
 
 .sg-item-table {
@@ -303,9 +307,34 @@ th.sg-col-desc {
    UI's own serialized HTML (not just genuine line breaks) as a forced
    visual break — that's what kept showing up as a dead extra line. */
 .sg-item-desc {
-  color: #444;
+  color: inherit;
   font-size: var(--sg-font-size-s);
   display: flex !important;
+}
+
+/* Description text, points and their markers print in the body colour, the
+   same as the item name (Toast UI ships greys: #ccc dots, #aaa numbers). */
+.sg-item-desc .toastui-editor-contents,
+.sg-item-desc .toastui-editor-contents :is(p, li, span, em, i) {
+  color: inherit;
+}
+
+/* Bold set in the description box stays bold. */
+.sg-item-desc .toastui-editor-contents :is(strong, b) {
+  color: inherit;
+  font-weight: 700;
+}
+
+.sg-item-desc .toastui-editor-contents ol > li::before {
+  color: inherit;
+}
+
+/* Toast UI drops the dot a fixed 6px below the line top, which sits it above
+   the middle of the line at this text size. 0.75em from the top puts the
+   dot's centre on the middle of the first line's letters at any size. */
+.sg-item-desc .toastui-editor-contents ul > li::before {
+  background-color: currentcolor;
+  margin-top: calc(0.75em - 2.5px);
 }
 
 /* A blank line in the source (two-plus consecutive `<br>`s) renders as a
