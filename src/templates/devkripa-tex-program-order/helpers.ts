@@ -1927,6 +1927,17 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
   const labels = asRecord(invoice.customLabels);
 
   const rows: LabelValue[] = [
+    // An expenditure carries its number in expenseNumber (refrens.com labels it "Expense No"
+    // or "Purchase No"); its invoiceNumber is the vendor's own bill number and is often
+    // empty, so without this row the document printed no number at all (2026-12-15).
+    {
+      key: "expenseNumber",
+      label: labelOr(labels, "expenseNumber", "Expense No"),
+      value:
+        invoice.isExpenditure === true || invoice.isQuickExpenditure === true
+          ? text(invoice.expenseNumber)
+          : "",
+    },
     {
       key: "invoiceNumber",
       label: labelOr(labels, "invoiceNumber", "Invoice No."),
@@ -2020,7 +2031,9 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
       isNum:
         Boolean(row.isDate) ||
         (Boolean(row.isNum) && isFigureLike(row.value)) ||
-        (["invoiceNumber", "purchaseOrderNumber"].includes(row.key) &&
+        (["expenseNumber", "invoiceNumber", "purchaseOrderNumber"].includes(
+          row.key
+        ) &&
           isFigureLike(row.value)) ||
         (row.key.startsWith("custom") && /^\S+$/.test(row.value)),
     }));
@@ -5113,9 +5126,12 @@ export const buildDevKripaView = (root: unknown) => {
         cell,
         index,
         rank:
-          { customHeader: 0, invoiceNumber: 2, invoiceDate: 3 }[
-            text(cell.key)
-          ] ?? 1,
+          {
+            customHeader: 0,
+            expenseNumber: 2,
+            invoiceNumber: 2,
+            invoiceDate: 3,
+          }[text(cell.key)] ?? 1,
       }))
       .sort((a, b) => a.rank - b.rank || a.index - b.index)
       .map(({ cell }) => cell)

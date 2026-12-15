@@ -394,6 +394,28 @@ describe("devkripa-tex-program-order", () => {
     expect(expense.brand.name).toBe("Devkripa Tex");
   });
 
+  it("prints an expenditure's own number (expenseNumber), labelled as Refrens labels it", () => {
+    const cells = (
+      view((invoice) => {
+        invoice.billType = "INVOICE";
+        invoice.isExpenditure = true;
+        invoice.expenseNumber = "A00025";
+        invoice.invoiceNumber = "";
+        invoice.customLabels = {
+          ...(invoice.customLabels || {}),
+          expenseNumber: "Expense No",
+        };
+      }).detailCells as Json[]
+    ).map((cell) => [cell.key, cell.label, cell.value]);
+    expect(cells).toContainEqual(["expenseNumber", "Expense No", "A00025"]);
+    // Not on any other document type: a purchase order keeps its own number.
+    expect(
+      (view().detailCells as Json[]).some(
+        (cell) => cell.key === "expenseNumber"
+      )
+    ).toBe(false);
+  });
+
   it("orders the closing blocks: notes, T&C, attachments, additional info, summaries, signature, note", () => {
     const html = render((invoice) => {
       invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];
