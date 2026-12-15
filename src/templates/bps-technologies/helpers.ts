@@ -2135,20 +2135,6 @@ export const mapSubsidy = (state: UnknownRecord): number => {
   return field ? subsidyAmount(field) : 0;
 };
 
-/*
- * A subsidy entered as a Refrens deduction instead ("Subsidy …" additional charge): Refrens
- * prints that row itself and its total is already less the subsidy, so the template only marks
- * the amount before it, the item's or the items' Total, "(Net Payable)".
- */
-export const hasSubsidyDeduction = (state: UnknownRecord): boolean =>
-  asArray(asRecord(state.invoice).additionalCharges)
-    .map(asRecord)
-    .some(
-      (charge) =>
-        SUBSIDY_LABEL.test(firstText(charge.label, charge.name)) &&
-        toAmount(charge.amount) !== 0
-    );
-
 export const mapAdditionalInfo = (state: UnknownRecord, ctx: FormatContext) => {
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
@@ -4255,6 +4241,17 @@ const PAPER_HEIGHT_MM: Record<string, number> = {
 const PRINT_BASE_SCALE = 1;
 export const printScaleFor = (): number => PRINT_BASE_SCALE;
 
+/*
+ * The client's two fixed pages (Premium Services, Terms & Conditions) always print at Text Scale
+ * "Larger" (user, 2026-12-15): their own zoom undoes the page's print zoom (the renderer's html
+ * zoom or the template's own, × the document's) and sets 1.2 in its place (styles.css .bp-fixed).
+ */
+export const FIXED_PAGES_SCALE = 1.2;
+export const fixedPagesZoom = (htmlZoom: number): string =>
+  compactDecimal(
+    FIXED_PAGES_SCALE / ((htmlZoom > 0 ? htmlZoom : 1) * printScaleFor())
+  );
+
 export const mapPrint = (state: UnknownRecord) => {
   const pdfOptions = asRecord(state.pdfOptions);
   const format = text(pdfOptions.format).toLowerCase();
@@ -4317,6 +4314,7 @@ export const mapPrint = (state: UnknownRecord) => {
   return {
     textScale: compactDecimal(textScale),
     printScale: compactDecimal(printScaleFor()),
+    fixedZoom: fixedPagesZoom(rendererZoom),
     ownPrintZoom,
     printWidth,
     browserPrintWidth,
@@ -4677,23 +4675,8 @@ export const buildBpsView = (root: unknown) => {
   );
   const status = statusTag(invoice);
   const print = mapPrint(state);
-  // "(Net Payable)" under the amount the customer pays (client's quotation), only with a
-  // subsidy: under the one item's amount, else under the items' Total row, else under the
-  // grand total.
   const subsidy = mapSubsidy(state);
-  const deduction = !subsidy && hasSubsidyDeduction(state);
   const grandTotal = toAmount(asRecord(invoice.finalTotal).total);
-  const itemRows = asArray(table.rows)
-    .map(asRecord)
-    .filter((row) => !row.isGroupHeader && !row.isGroupTotal && !row.isFiller);
-  let netPayableAt = "";
-  if ((subsidy || deduction) && itemRows.length === 1) {
-    netPayableAt = "item";
-    itemRows[0].netPayable = true;
-  } else if ((subsidy || deduction) && asRecord(table.footer).show) {
-    netPayableAt = "footer";
-    asRecord(table.footer).netPayable = true;
-  } else if (subsidy) netPayableAt = "grand";
   return {
     brand: { name: seller ? seller.name : "", logo },
     title: firstText(invoice.invoiceTitle),
@@ -4773,13 +4756,7 @@ export const buildBpsView = (root: unknown) => {
       // One list in the side column: the totals, the grand total between its rules, then
       // what was paid and what is due.
       rows: [
-        ...totals.main
-          .map(minusSubsidy)
-          .map((row) =>
-            row.isGrand && subsidy && netPayableAt === "grand"
-              ? { ...row, netPayable: true }
-              : row
-          ),
+        ...totals.main.map(minusSubsidy),
         ...totals.extra.map(minusSubsidy).map((row) => ({
           ...row,
           isExtra: true,
@@ -5521,6 +5498,13 @@ const drawnPrintZoom = (): number => {
 };
 
 export const syncPrintWidths = (root: ParentNode = document): void => {
+  // The fixed pages keep their size under whatever print zoom is drawn now (Lydia's live change).
+  const fixedZoom = fixedPagesZoom(drawnPrintZoom());
+  root.querySelectorAll<HTMLElement>(".bp-doc").forEach((doc) => {
+    if (doc.style.getPropertyValue("--bp-fixed-zoom") !== fixedZoom) {
+      doc.style.setProperty("--bp-fixed-zoom", fixedZoom);
+    }
+  });
   if (document.getElementById(ZOOM_STYLE_ID)) zoomStyleSeen = true;
   if (!zoomStyleSeen) return;
   const zoom = drawnPrintZoom();

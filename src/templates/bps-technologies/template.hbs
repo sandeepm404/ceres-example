@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (bpView @root) as |view|}}
-<div class="bp-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-bp-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-bp-side-margin="{{view.print.sideMargin}}" data-bp-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--bp-text-scale: {{view.print.textScale}}; --bp-print-scale: {{view.print.printScale}}; --bp-print-width: {{view.print.printWidth}}px; --bp-browser-print-width: {{view.print.browserPrintWidth}}px; --bp-print-base: {{view.print.printBase}}px; --bp-browser-print-height: {{view.print.browserPrintHeight}}px; --bp-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --bp-theme: {{view.theme.accent}}; --bp-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --bp-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --bp-script-font: {{{view.script.font}}};{{/if}}">
+<div class="bp-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-bp-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-bp-side-margin="{{view.print.sideMargin}}" data-bp-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--bp-text-scale: {{view.print.textScale}}; --bp-print-scale: {{view.print.printScale}}; --bp-fixed-zoom: {{view.print.fixedZoom}}; --bp-print-width: {{view.print.printWidth}}px; --bp-browser-print-width: {{view.print.browserPrintWidth}}px; --bp-print-base: {{view.print.printBase}}px; --bp-browser-print-height: {{view.print.browserPrintHeight}}px; --bp-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --bp-theme: {{view.theme.accent}}; --bp-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --bp-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --bp-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="bp-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -284,7 +284,7 @@
                               {{/if}}
                             </td>
                           {{else}}
-                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if isNum}}<span class="bp-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}{{#if @last}}{{#if ../netPayable}}<span class="bp-net-payable">(Net Payable)</span>{{/if}}{{/if}}</td>
+                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if isNum}}<span class="bp-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}</td>
                           {{/if}}
                         {{/each}}
                       </tr>
@@ -322,7 +322,7 @@
                     <tr class="bp-total-row" data-testid="items-total">
                       <td class="bp-col-serial" data-col="sr">{{#if view.table.footer.labelInSerial}}{{view.table.footer.label}}{{/if}}</td>
                       {{#each view.table.footer.cells}}
-                        <td class="{{className}}" data-col="{{col}}"{{#unless isName}} data-label="{{label}}"{{/unless}}>{{#if isName}}{{view.table.footer.label}}{{else if isNum}}<span class="bp-num" data-testid="num">{{value}}</span>{{/if}}{{#if @last}}{{#if view.table.footer.netPayable}}<span class="bp-net-payable">(Net Payable)</span>{{/if}}{{/if}}</td>
+                        <td class="{{className}}" data-col="{{col}}"{{#unless isName}} data-label="{{label}}"{{/unless}}>{{#if isName}}{{view.table.footer.label}}{{else if isNum}}<span class="bp-num" data-testid="num">{{value}}</span>{{/if}}</td>
                       {{/each}}
                     </tr>
                   </tbody>
@@ -382,7 +382,6 @@
                   </th>
                   <td class="ceres-subtotal-value">
                     <span class="bp-num"{{#if isNum}} data-testid="num"{{/if}}{{#if isGrand}} data-role="grand-total-row"{{/if}}>{{value}}</span>
-                    {{#if netPayable}}<span class="bp-net-payable">(Net Payable)</span>{{/if}}
                     {{#if converted}}<div class="ceres-subtotal-converted">{{converted}}</div>{{/if}}
                     {{#if extra}}
                       <div class="ceres-subtotal-extra">
