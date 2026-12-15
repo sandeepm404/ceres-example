@@ -28,6 +28,19 @@
   line-height: 1.5;
 }
 
+/* The host body is a flex row, so #documentOutput shrinks to its content: a short
+   document came out narrow (452 px in a 1000 px frame) with white space either side.
+   A width taken from the viewport (the iframe) fills the frame, up to 1000 px, as the
+   Professional and Modern Manufacturing templates do. Screen only: print fills the paper
+   already (the host body is a block there). */
+@media screen {
+  .fpe-shell {
+    width: min(100vw, 1000px);
+    max-width: 100%;
+    margin: 0 auto;
+  }
+}
+
 .fpe-shell *,
 .fpe-shell *::before,
 .fpe-shell *::after {
@@ -292,8 +305,10 @@
   width: 100%;
 }
 
+/* 60%: room for the total in words to run over two lines at most, as the
+   design shows; the labels keep the rest. */
 .fpe-totals .ceres-subtotal-table .ceres-subtotal-value {
-  width: 45%;
+  width: 60%;
 }
 
 .fpe-totals .ceres-subtotal-label {
@@ -316,6 +331,25 @@
 .fpe-totals .fpe-settlement .fpe-settlement-due>.ceres-subtotal-label,
 .fpe-totals .fpe-settlement .fpe-settlement-due>.ceres-subtotal-value {
   font-weight: 700;
+}
+
+/* Total in words: a row under the amount to pay. Bold label in the label column;
+   the words, regular weight, in the figure column(s), right-aligned and wrapping
+   onto as many lines as they need (they are not a number). */
+.fpe-totals .fpe-settlement .fpe-words-row > .ceres-subtotal-label,
+.fpe-totals .fpe-settlement .fpe-words-row > .ceres-subtotal-value {
+  padding-top: 12px;
+}
+
+.fpe-totals .fpe-settlement .fpe-words-row > .ceres-subtotal-label {
+  font-weight: 700;
+}
+
+.fpe-totals .fpe-settlement .fpe-words-row > .ceres-subtotal-value {
+  font-weight: 400;
+  text-align: end;
+  white-space: normal;
+  overflow-wrap: break-word;
 }
 
 .fpe-totals .ceres-subtotal-row-grand>.ceres-subtotal-label,

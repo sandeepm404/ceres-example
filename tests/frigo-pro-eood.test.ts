@@ -20,6 +20,7 @@ import {
   BGN_SYMBOL,
   frigoTotals,
   settlementFigures,
+  settlementTotals,
   TAX_BASE_LABEL,
   DUE_LABEL,
   totalsFigure,
@@ -911,6 +912,79 @@ describe("frigo-pro-eood settlement rows", () => {
     expect(settlement(render({ hideTotals: true }))).toContain(
       "is-hidden-by-totals"
     );
+  });
+});
+
+describe("frigo-pro-eood total in words", () => {
+  // The totals table's own <tbody>, as rendered.
+  const totalsTable = (html: string): string => {
+    const start = html.indexOf("data-ceres-settlement");
+    return html.slice(start, html.indexOf("</table>", start));
+  };
+
+  it("is a row of the totals table: label cell, then the words in the figure column", () => {
+    const table = totalsTable(render());
+    expect(table).toMatch(
+      /<tr\s+class="ceres-subtotal-words fpe-words-row[^"]*"\s+data-ceres-total-in-words\s*>\s*<th class="ceres-subtotal-label ceres-subtotal-words-label">[^<]+:<\/th>\s*<td class="ceres-subtotal-value ceres-subtotal-words-value">[^<]+<\/td>/
+    );
+    // The row comes after the amount to pay.
+    expect(table.indexOf('data-ceres-settlement-row="due"')).toBeLessThan(
+      table.indexOf("data-ceres-total-in-words")
+    );
+  });
+
+  it("spans the business column too when the totals print one", () => {
+    // The business-currency setup of the business-currency tests.
+    const foreign = {
+      currency: "BGN",
+      businessCurrency: "INR",
+      conversionRates: { INR: 57.22 },
+    };
+    const html = render(foreign);
+    expect(html).toContain("fpe-has-business");
+    expect(totalsTable(html)).toMatch(
+      /ceres-subtotal-words-value" colspan="2">/
+    );
+  });
+
+  it("wraps the words, right-aligned, in regular weight under a bold label", () => {
+    const css = fs.readFileSync(
+      path.join(__dirname, "../src/templates/frigo-pro-eood/styles.css"),
+      "utf8"
+    );
+    expect(css).toMatch(
+      /\.fpe-words-row > \.ceres-subtotal-value \{\s*font-weight: 400;\s*text-align: end;\s*white-space: normal;/
+    );
+    expect(css).toMatch(
+      /\.fpe-words-row > \.ceres-subtotal-label \{\s*font-weight: 700;/
+    );
+  });
+});
+
+describe("frigo-pro-eood VAT row label", () => {
+  // A totals model with no tax row, as the widget gives for an all-0% document.
+  const noTaxRow = { groups: { main: [] } };
+  const vatLabelOf = (invoice: any, totals: any = noTaxRow): string =>
+    settlementTotals(invoice, {}, totals).rows.find(
+      (row: any) => row.key === "vat"
+    )!.label;
+
+  it("keeps the tax row's label, rate dropped", () => {
+    expect(
+      vatLabelOf(
+        { taxName: "Tax" },
+        { groups: { main: [{ isTaxRow: true, label: "ДДС (20%)" }] } }
+      )
+    ).toBe("ДДС");
+  });
+
+  it("with no tax row falls back to the tax name, then ДДС — never a bare colon", () => {
+    expect(
+      vatLabelOf({ customLabels: { taxName: "GST" }, taxName: "Tax" })
+    ).toBe("GST");
+    expect(vatLabelOf({ customLabels: {}, taxName: "VAT" })).toBe("VAT");
+    expect(vatLabelOf({ customLabels: {}, taxName: "" })).toBe("ДДС");
+    expect(vatLabelOf({})).toBe("ДДС");
   });
 });
 
