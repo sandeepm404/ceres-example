@@ -4738,6 +4738,17 @@ const withUnitPlacement = (
     !["HIDE", "HIDDEN", "NONE", "DONOTSHOW", "OFF"].includes(plain);
 };
 
+/*
+ * A purchase-side document: Refrens stores a purchase order and an expenditure (an INVOICE
+ * carrying isExpenditure / isQuickExpenditure) with the vendor in Billed By and this business
+ * in Billed To. Every other type, a debit and a credit note included, keeps this business in
+ * Billed By (checked on real documents of each type, 2026-12-15).
+ */
+export const isPurchaseSide = (invoice: UnknownRecord): boolean =>
+  text(invoice.billType).toUpperCase() === "PURCHASEORDER" ||
+  invoice.isExpenditure === true ||
+  invoice.isQuickExpenditure === true;
+
 export const buildDevKripaView = (root: unknown) => {
   const state = asRecord(root);
   const invoice = asRecord(state.invoice);
@@ -4746,11 +4757,23 @@ export const buildDevKripaView = (root: unknown) => {
   withUnitPlacement(visibility, invoice);
   const labels = asRecord(invoice.customLabels);
   const ctx = formatContext(invoice);
-  const seller = mapParty(
-    invoice,
-    invoice.billedBy,
-    heading(labels, "billedBy", "Billed By")
-  );
+  /*
+   * A purchase order and an expenditure are kept the other way round by Refrens: Billed By is
+   * the vendor and Billed To is this business (checked on real documents, 2026-12-15). The
+   * header is this business's letterhead on every document type, so those two swap there and
+   * the vendor takes the hidden party's place (user, 2026-12-15).
+   */
+  const ownSide = isPurchaseSide(invoice) ? invoice.billedTo : invoice.billedBy;
+  const otherSide = isPurchaseSide(invoice)
+    ? invoice.billedBy
+    : invoice.billedTo;
+  const ownHeading = isPurchaseSide(invoice)
+    ? heading(labels, "billedTo", "Billed To")
+    : heading(labels, "billedBy", "Billed By");
+  const otherHeading = isPurchaseSide(invoice)
+    ? heading(labels, "billedBy", "Billed By")
+    : heading(labels, "billedTo", "Billed To");
+  const seller = mapParty(invoice, ownSide, ownHeading);
   // The document's own logo only: with it removed Refrens' native DevKripa prints none (the
   // business profile's logo does not stand in).
   const logo = text(invoice.logo);
@@ -4789,13 +4812,7 @@ export const buildDevKripaView = (root: unknown) => {
   // Billed By | Billed To, side by side (Figma).
   const parties = [
     seller ? { ...withFields(seller), role: "billed-by" } : null,
-    withFields(
-      mapParty(
-        invoice,
-        invoice.billedTo,
-        heading(labels, "billedTo", "Billed To")
-      )
-    ),
+    withFields(mapParty(invoice, otherSide, otherHeading)),
   ]
     .filter(Boolean)
     .map((party, index) =>
@@ -4839,11 +4856,7 @@ export const buildDevKripaView = (root: unknown) => {
 
   // DevKripa's ruled grid (devkripaBands): Billed To | Shipped From, Contact Information |
   // Shipped To (Country / Place of Supply under it, standing rule), then Transport.
-  const buyer = mapParty(
-    invoice,
-    invoice.billedTo,
-    heading(labels, "billedTo", "Billed To")
-  );
+  const buyer = mapParty(invoice, otherSide, otherHeading);
   const supplyRows = supply.show
     ? supply.rows.map((row) =>
         devkripaDetail({
@@ -5128,7 +5141,7 @@ export const buildDevKripaView = (root: unknown) => {
         ]
       : [],
     brand: { name: seller ? seller.name : "", logo },
-    headerAddress: headerAddress(invoice.billedBy),
+    headerAddress: headerAddress(ownSide),
     detailsTitle: detailsTitle(invoice),
     title: firstText(invoice.invoiceTitle),
     subtitle: text(invoice.invoiceSubTitle),
