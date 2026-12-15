@@ -1,0 +1,166 @@
+{
+  "invoice": {
+    "_id": "of1",
+    "billType": "QUOTATION",
+    "invoiceType": "INVOICE",
+    "status": "CREATED",
+    "invoiceTitle": "Order-Form",
+    "invoiceSubTitle": "Pure Viscose Jacquard & Designer Fabric",
+    "invoiceNumber": "1120",
+    "invoiceDate": "2026-12-08T06:30:00.000Z",
+    "ownerOffset": 330,
+    "currency": "INR",
+    "subUnitLength": 2,
+    "locale": "en-IN",
+    "taxType": "INDIA",
+    "igst": true,
+    "billedBy": {
+      "name": "DevKripa Tex",
+      "country": "IN",
+      "state": "Gujarat",
+      "city": "Surat",
+      "pincode": "394210",
+      "gstin": "24CIGPS1173N1ZV",
+      "address": "Ground Floor, T-41 & 42, Laxmi Narayan Industrial Estate, Baroda Rayon Corporation (BRC) Compound, Jeevan Jyoti Nagar, Udhana",
+      "customFields": [
+        {
+          "label": "Sales",
+          "value": "99095 98512",
+          "params": {
+            "showInInvoice": true
+          }
+        },
+        {
+          "label": "Sales",
+          "value": "99095 04595",
+          "params": {
+            "showInInvoice": true
+          }
+        },
+        {
+          "label": "Accounts",
+          "value": "99095 57747",
+          "params": {
+            "showInInvoice": true
+          }
+        }
+      ]
+    },
+    "billedTo": {
+      "name": "RADHIKA BOUTIQUE",
+      "country": "IN",
+      "state": "Telangana",
+      "city": "HYDRABAD",
+      "phone": "+91 1002002255"
+    },
+    "customHeaders": [
+      {
+        "label": "Transport",
+        "value": "NA"
+      },
+      {
+        "label": "Agent",
+        "value": "NA"
+      }
+    ],
+    "columns": [
+      {
+        "key": "name",
+        "label": "Design No",
+        "dataType": "text"
+      },
+      {
+        "key": "description2",
+        "label": "Description",
+        "dataType": "text"
+      },
+      {
+        "key": "base",
+        "label": "Base",
+        "dataType": "text"
+      },
+      {
+        "key": "designType",
+        "label": "Design Type",
+        "dataType": "text"
+      },
+      {
+        "key": "quantity",
+        "label": "Qty",
+        "dataType": "number"
+      },
+      {
+        "key": "unit",
+        "label": "Unit",
+        "dataType": "text"
+      },
+      {
+        "key": "rate",
+        "label": "Sale Rate",
+        "dataType": "number"
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "dataType": "number"
+      },
+      {
+        "key": "gstRate",
+        "label": "GST Rate",
+        "dataType": "number",
+        "isHidden": true
+      },
+      {
+        "key": "igst",
+        "label": "IGST",
+        "dataType": "number",
+        "isHidden": true
+      },
+      {
+        "key": "total",
+        "label": "Total",
+        "dataType": "number",
+        "isHidden": true
+      }
+    ],
+    "items": [
+      {
+        "_id": "i1",
+        "name": "SANTOON 10KG",
+        "quantity": 30,
+        "unit": "Meter",
+        "rate": 52,
+        "amount": 1560,
+        "subTotal": 1560,
+        "gstRate": 5,
+        "igst": 78,
+        "total": 1638,
+        "custom": {
+          "description2": "",
+          "base": "Other",
+          "designType": "Other"
+        }
+      }
+    ],
+    "subTotal": 1560,
+    "finalTotal": {
+      "subTotal": 1560,
+      "amount": 1560,
+      "igst": 78,
+      "total": 1638
+    },
+    "customLabels": {
+      "invoiceNumber": "Order No.",
+      "invoiceDate": "Order Date",
+      "invoiceTitle": "Order-Form"
+    },
+    "notes": "THIS IS AN ESTIMATE ORDER FORM, AND NOT AN INVOICE.",
+    "advanceOptions": {},
+    "owner": {
+      "configuration": {}
+    },
+    "logo": "https://example.com/logo.png",
+    "isInterState": true
+  },
+  "copy": ""
+}

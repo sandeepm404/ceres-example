@@ -1,0 +1,495 @@
+{{!--
+  DevKripa Order Form (client mock, 2026-12-11). Root is normalizeInvoiceTemplateState's output;
+  every block reads the view model built once by `dfView` (helpers.ts). The print frame
+  (letterhead, footer, page margins, text scale) is the Classic / AiSensy engine's. Fixed text:
+  the invocation, "M/s", "City", "Mobile" (unless the business named its phone label) and the
+  Remark box; every other label is the document's own.
+--}}
+{{#with (dfView @root) as |view|}}
+<div class="df-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-df-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-df-side-margin="{{view.print.sideMargin}}" data-df-paper-width="{{view.print.paperWidth}}" data-df-paper-size="{{view.print.paperSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--df-text-scale: {{view.print.textScale}}; --df-print-scale: {{view.print.printScale}}; --df-print-width: {{view.print.printWidth}}px; --df-browser-print-width: {{view.print.browserPrintWidth}}px; --df-print-base: {{view.print.printBase}}px; --df-browser-print-height: {{view.print.browserPrintHeight}}px; --df-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --df-theme: {{view.theme.accent}}; --df-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --df-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --df-script-font: {{{view.script.font}}};{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
+  {{#if view.print.ownPrintZoom}}<style id="df-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
+  {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
+  {{#if view.script.fontUrl}}<link rel="stylesheet" href="{{view.script.fontUrl}}" />{{/if}}
+  {{#unless view.letterheadEveryPage}}
+    {{!-- Letterhead on the first page only (pdfOptions.letterHeadOnFirstPage): in the flow. --}}
+    <div class="{{#if view.serviceLetterhead}}no-dibella {{/if}}invoice-letterhead df-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="first">
+      {{#if @root.invoice.letterHead}}
+        <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+      {{else}}
+        <img alt="Letterhead" data-ceres-height="letterhead" />
+      {{/if}}
+    </div>
+  {{/unless}}
+
+  {{!--
+    Print frame: transparent on screen (display: contents). In print, the letterhead repeats
+    at the top of every page in the <thead> unless it is for the first page only; when the
+    footer repeats on every page (pdfOptions.footerOnLastPage off), the real footer is fixed
+    to the foot of each page and the repeating <tfoot> holds an invisible copy of it, so
+    content never runs under it.
+  --}}
+  <table class="df-page-frame" role="presentation">
+    {{!-- The page's top margin in a browser's own print, whose page margins are 0 there so Chrome
+          prints no date / title / URL / page-number stamps (helpers.ts applyBrowserPrintPage);
+          hidden otherwise, and under an every-page letterhead, which sits on the page's edge. --}}
+    <thead class="df-page-frame-header">
+      <tr class="df-page-margin" aria-hidden="true"><td></td></tr>
+      {{#if view.letterheadEveryPage}}
+        {{!-- What the PDF service's stamped letterhead takes past its margin (helpers.ts placeStampRoom). --}}
+        <tr class="df-stamp-room is-top" aria-hidden="true"><td></td></tr>
+        <tr>
+          <td>
+            <div class="no-dibella invoice-letterhead df-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="all">
+              {{#if @root.invoice.letterHead}}
+                <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
+              {{else}}
+                <img alt="Letterhead" data-ceres-height="letterhead" />
+              {{/if}}
+            </div>
+          </td>
+        </tr>
+      {{/if}}
+      {{!-- Print: the frame's top edge on every page (styles.css), inside the letterhead. --}}
+      <tr class="df-frame-edge is-top" aria-hidden="true"><td><div></div></td></tr>
+    </thead>
+    <tfoot class="df-page-frame-footer">
+      {{!-- Print: the frame's bottom edge on every page, above the footer. --}}
+      <tr class="df-frame-edge is-bottom" aria-hidden="true"><td><div></div></td></tr>
+      {{#if view.footerEveryPage}}
+        <tr>
+          <td>
+            <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer df-letterhead-footer df-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
+              {{#if @root.invoice.letterHeadFooter}}<img src="{{@root.invoice.letterHeadFooter}}" alt="" />{{else}}<img alt="" />{{/if}}
+            </div>
+          </td>
+        </tr>
+        <tr class="df-stamp-room is-bottom" aria-hidden="true"><td></td></tr>
+      {{/if}}
+      {{#if view.ownSignatureNote}}
+        <tr class="df-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
+      {{/if}}
+      <tr class="df-page-margin" aria-hidden="true"><td></td></tr>
+    </tfoot>
+    <tbody>
+      <tr>
+        <td class="df-page-frame-cell">
+          <div class="df-page-body">
+          {{!--
+            DevKripa Order Form (client mock, 2026-12-11), all inside one ruled frame: Billed By's
+            logo | invocation, name, subtitle, tax numbers | the document title and Billed By's
+            contacts; its address under them over a heavy rule. Then the buyer (M/s, City, its
+            fields, the custom fields, transport) | the document details (number, date, …, the
+            buyer's Mobile). The item table with Sub Total and the taxes inside it; under it the
+            Remark box, the Grand Total and the Notes line. Then every other Refrens section in
+            the same plain style.
+          --}}
+          <div class="df-sheet">
+          <header class="df-head" data-testid="section" data-section="header">
+            <div class="df-head-row{{#unless view.brand.logo}} has-no-logo{{/unless}}" data-section="billed-by">
+              <div class="df-logo">{{#if view.brand.logo}}{{> CeresImage src=view.brand.logo alt=view.brand.name class="df-logo-image"}}{{/if}}</div>
+              <div class="df-brand">
+                <p class="df-invocation" lang="hi">|| श्री गणेशाय नमः ||</p>
+                {{#if view.brand.name}}<p class="df-brand-name" dir="auto">{{view.brand.name}}</p>{{/if}}
+                {{#if view.subtitle}}<p class="df-subtitle">{{view.subtitle}}</p>{{/if}}
+                {{#each view.sellerIds}}<p class="df-brand-id"><span class="df-brand-id-label">{{label}} :</span> <span class="df-num">{{value}}</span></p>{{/each}}
+              </div>
+              <div class="df-head-side">
+                {{#if view.title}}<h1 class="df-title" data-role="title">{{view.title}}</h1>{{/if}}
+                {{#if view.status}}<span class="df-status{{#unless view.status.inPrint}} no-print{{/unless}}"><span class="invoice-tag {{view.status.color}}">{{view.status.text}}</span></span>{{/if}}
+                {{#if view.copy}}<p class="df-copy" data-role="tag">{{view.copy}}</p>{{/if}}
+                {{#each view.sellerFields}}
+                  <p class="df-contact-line"><span class="df-contact-label">{{label}} :</span><span class="df-contact-value{{#if noWrap}} df-num{{else if isEmail}} df-email{{/if}}">{{#if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+                {{/each}}
+              </div>
+            </div>
+            {{#if view.sellerAddressLines.length}}<p class="df-brand-address" data-role="address">{{#each view.sellerAddressLines}}<span class="df-brand-address-line">{{this}}</span>{{/each}}</p>{{/if}}
+          </header>
+
+          <section class="df-order" data-testid="section" data-section="details">
+            <div class="df-order-col df-order-buyer" data-role="billed-to">
+              {{#each view.orderLeft}}
+                <p class="df-detail df-meta-{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="df-detail-label">{{label}}:</span> <span class="df-detail-value{{#if isNum}} df-num{{/if}}{{#if isToken}} df-break{{/if}}{{#if isEmail}} df-email{{/if}}">{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dfDate value 0}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+              {{/each}}
+            </div>
+            <div class="df-order-col df-order-meta">
+              {{#each view.orderRight}}
+                <p class="df-detail df-meta-{{key}}"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="df-detail-label">{{label}}:</span> <span class="df-detail-value{{#if isNum}} df-num{{/if}}{{#if isToken}} df-break{{/if}}"{{#if isNum}} data-testid="num"{{/if}}{{#if isIrn}} data-ceres-field="irn"{{/if}}>{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dfDate value 0}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+              {{/each}}
+              {{!-- One QR: the e-invoice QR while the IRN is active, else the document QR (standing rule). --}}
+              <div class="df-qr-list">
+                <div class="df-qr df-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
+                {{#unless view.compliance.isBelowItems}}
+                  <div class="df-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                  <div class="df-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                  <div class="df-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+                {{/unless}}
+              </div>
+            </div>
+          </section>
+
+          {{!-- Shipped From | Shipped To (Country / Place of Supply under it, standing rule). --}}
+          {{#if view.orderParties.length}}
+            <section class="df-parties" data-testid="section" data-section="parties">
+              {{#each view.orderParties}}
+                <div class="df-party df-{{role}}" data-role="{{role}}">
+                  {{#if title}}<h2 class="df-block-title">{{title}}</h2>{{/if}}
+                  {{#if name}}<p class="df-party-name" dir="auto">{{name}}</p>{{/if}}
+                  {{#if address}}<p class="df-party-address" data-role="address">{{address}}</p>{{/if}}
+                  {{#each fields}}
+                    <p class="df-detail"{{#if attr}} {{attr}}{{/if}}{{#if isHidden}} style="display:none"{{/if}}><span class="df-detail-label">{{label}}:</span> <span class="df-detail-value{{#if noWrap}} df-num{{else if isNum}} df-num{{else if isEmail}} df-email{{/if}}">{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dfDate value 0}}{{else if isPhone}}{{formatPhoneNumber value}}{{else}}{{value}}{{/if}}</span></p>
+                  {{/each}}
+                </div>
+              {{/each}}
+            </section>
+          {{/if}}
+
+          <section class="df-items-section" data-testid="section" data-section="items">
+            <div class="df-items-scroll" data-testid="items-scroll">
+              <table class="df-items{{#if view.table.onGrid}} is-on-grid{{/if}}{{#if view.printTight}} is-print-tight{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}" data-testid="items-table" style="--df-figures: {{view.table.figureCount}}; --df-serial-width: {{view.table.serialWidth}}px;">
+                <thead>
+                  <tr data-testid="items-header">
+                    {{#each view.table.header}}
+                      <th class="{{className}}" data-col="{{col}}"{{#if width}} style="width: {{width}}px"{{/if}}>
+                        
+                        {{#each labelParts}}{{this}}{{#unless @last}}<wbr />{{/unless}}{{/each}}
+                      </th>
+                    {{/each}}
+                  </tr>
+                </thead>
+                <tbody>
+                  {{#each view.table.rows}}
+                    {{#if isGroupHeader}}
+                      <tr class="df-group-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-row">
+                        <td colspan="{{colspan}}">
+                          <span class="df-group-name">{{name}}</span>
+                          {{#if images.length}}{{> CeresImageGallery (prepareImageGallery images variant="thumbnail" alt=name) }}{{/if}}
+                        </td>
+                      </tr>
+                      {{#if originalImages.length}}
+                        <tr class="df-image-row df-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{colspan}}">
+                            {{#each originalImages}}<img class="df-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          </td>
+                        </tr>
+                      {{/if}}
+                    {{else}}
+                      {{#if nameRow}}
+                        <tr class="df-name-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-name-row" data-item-index="{{itemIndex}}">
+                          <td colspan="{{detailColspan}}">
+                            <span class="df-item-name">{{name}}</span>
+                            {{#if inlineCodes.length}}<span class="df-item-codes">{{#each inlineCodes}}<span class="df-item-code">{{this}}</span>{{/each}}</span>{{/if}}
+                          </td>
+                        </tr>
+                      {{/if}}
+                      <tr class="df-item-row{{#if isStripe}} is-stripe{{/if}}{{#if isRich}} is-rich{{/if}}{{#if isGroupTotal}} df-group-total-row{{/if}}{{#if nameRow}} has-name-row{{/if}}" data-testid="item-row" data-item-index="{{itemIndex}}">
+                        {{#each cells}}
+                          {{#if isName}}
+                            <td class="{{className}}" data-col="{{col}}">
+                              {{#if ../thumbnail}}
+                                <div class="df-item-thumbnail">{{> CeresImage src=../thumbnail alt=../name class="df-thumbnail" href=../thumbnail}}</div>
+                              {{/if}}
+                              {{#unless ../nameRow}}
+                                <span class="df-item-name">{{../name}}</span>
+                                {{#if ../inlineCodes.length}}<span class="df-item-codes">{{#each ../inlineCodes}}<span class="df-item-code">{{this}}</span>{{/each}}</span>{{/if}}
+                              {{/unless}}
+                              {{#if ../hasDetail}}
+                                <div class="df-item-detail" data-ceres-description-inline{{#if ../detailRow}} style="display: none;"{{/if}}>
+                                  {{#unless ../detailRow}}
+                                    <div data-ceres-description-content>
+                                      {{#if ../description}}<div class="df-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData ../description) }}</div>{{/if}}
+                                      {{#if ../images.length}}{{> CeresImageGallery (prepareImageGallery ../images variant="thumbnail" alt=../name) }}{{/if}}
+                                    </div>
+                                  {{/unless}}
+                                </div>
+                              {{/if}}
+                            </td>
+                          {{else if isDesc}}
+                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}" data-testid="item-description">{{#if description}}<div class="df-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData description) }}</div>{{else}}{{value}}{{/if}}</td>
+                          {{else}}
+                            <td class="{{className}}" data-col="{{col}}" data-label="{{label}}">{{#if isNum}}<span class="df-num" data-testid="num">{{value}}</span>{{else}}{{value}}{{/if}}</td>
+                          {{/if}}
+                        {{/each}}
+                      </tr>
+                      {{#if hasDetail}}
+                        {{!-- Full-width description row (isDescriptionFullWidth), kept for the live toggle. --}}
+                        <tr class="df-detail-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}" data-ceres-description-row{{#unless detailRow}} style="display: none;"{{/unless}}>
+                          <td colspan="{{detailColspan}}">
+                            <div class="df-item-detail" data-ceres-description-full-width>
+                              {{#if detailRow}}
+                                <div data-ceres-description-content>
+                                  {{#if description}}<div class="df-item-desc">{{> MarkdownViewer (prepareMarkdownViewerData description) }}</div>{{/if}}
+                                  {{#if images.length}}{{> CeresImageGallery (prepareImageGallery images variant="thumbnail" alt=name) }}{{/if}}
+                                </div>
+                              {{/if}}
+                            </div>
+                          </td>
+                        </tr>
+                      {{/if}}
+                      {{#if imageRow}}
+                        {{!-- Original images: their own row under the item, across the whole table at
+                              full size (Enterprise's structure; user, 2026-11-26: in the item's cell
+                              the big image printed smaller than the thumbnails' row). --}}
+                        <tr class="df-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
+                          <td colspan="{{colspan}}">
+                            {{#each originalImages}}<img class="df-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          </td>
+                        </tr>
+                      {{/if}}
+                    {{/if}}
+                  {{/each}}
+                </tbody>
+                {{#if view.table.footer.show}}
+                  <tbody class="df-items-total">
+                    <tr class="df-total-row" data-testid="items-total">
+                      {{#each view.table.footer.cells}}
+                        <td class="{{className}}" data-col="{{col}}"{{#unless isName}} data-label="{{label}}"{{/unless}}>{{#if isName}}{{view.table.footer.label}}{{else if isNum}}<span class="df-num" data-testid="num">{{value}}</span>{{/if}}</td>
+                      {{/each}}
+                    </tr>
+                  </tbody>
+                {{/if}}
+                {{!-- Sub Total and the taxes inside the table (the mock): an empty cell across the
+                      item's columns, the label in the second-last column, the figure in the last.
+                      The Grand Total prints under the Remark box. --}}
+                {{#if view.sumRows.length}}
+                  <tbody class="df-sum ceres-subtotal" data-ceres-subtotal data-testid="section" data-section="totals">
+                    {{#each view.sumRows}}
+                      <tr
+                        class="ceres-subtotal-row ceres-subtotal-row-{{emphasis}}{{#if isTaxRow}} df-tax-row{{/if}}{{#if isExtra}} df-extra-row{{/if}}{{#if view.totals.hidden}}{{#unless survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}{{#if isTaxRow}}{{#if view.totals.hideTaxes}} is-hidden-by-taxes{{/if}}{{/if}}"
+                        data-ceres-subtotal-row="{{key}}"
+                        {{#if isTaxRow}}data-ceres-subtotal-taxes{{/if}}
+                        {{#if survivesHideTotals}}data-ceres-subtotal-keep{{/if}}
+                      >
+                        {{#if view.sumGapSpan}}<td class="df-sum-gap" colspan="{{view.sumGapSpan}}"></td>{{/if}}
+                        <th class="ceres-subtotal-label df-sum-label" scope="row">
+                          <span class="df-sum-text">{{label}}:</span>
+                          {{#if note}}<div class="ceres-subtotal-note">{{note}}</div>{{/if}}
+                        </th>
+                        <td class="ceres-subtotal-value df-sum-value">
+                          <span class="df-num"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
+                          {{#if converted}}<div class="ceres-subtotal-converted">{{converted}}</div>{{/if}}
+                          {{#if extra}}
+                            <div class="ceres-subtotal-extra">
+                              {{extra.value}}
+                              {{#if extra.converted}}<div class="ceres-subtotal-converted">{{extra.converted}}</div>{{/if}}
+                            </div>
+                          {{/if}}
+                        </td>
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                {{/if}}
+                {{!-- Stretch: the spare height of a one-page printout (or the preview's A4 sheet) goes
+                      under the table, borderless, so Remark, Grand Total and Notes sit at the foot. --}}
+                <tbody class="df-tail" aria-hidden="true">
+                  <tr class="df-filler"><td colspan="{{view.table.colspan}}"></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+
+          {{#if view.compliance.isBelowItems}}
+            <section class="df-block df-compliance{{#unless view.hasCompliance}} is-empty{{/unless}}" data-testid="section" data-section="compliance">
+              <div class="df-compliance-text">
+                {{#if view.compliance.title}}<h2 class="df-block-title">{{view.compliance.title}}</h2>{{/if}}
+                {{#if view.compliance.showIrn}}
+                  <p class="df-detail df-irn-row"{{#unless view.compliance.irn}} style="display:none"{{/unless}}><span class="df-detail-label">{{view.compliance.irnLabel}}:</span> <span class="df-detail-value df-break" data-ceres-field="irn">{{view.compliance.irn}}</span></p>
+                {{/if}}
+                {{#each view.compliance.rows}}
+                  <p class="df-detail"><span class="df-detail-label">{{label}}:</span> <span class="df-detail-value df-num" data-testid="num">{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{dfDate value 0}}{{else}}{{value}}{{/if}}</span></p>
+                {{/each}}
+              </div>
+              <div class="df-qr-list">
+                <div class="df-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                <div class="df-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                <div class="df-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+              </div>
+            </section>
+          {{/if}}
+
+          <div class="df-closing" data-testid="section" data-section="closing">
+            {{!-- The document's notes (Refrens' Additional Notes) in the "Remark:" box (user, 2026-12-14).
+                  The box prints on every Order Form, empty when there are no notes (the mock). --}}
+            <div class="df-remark" data-testid="remark" data-section="notes">
+              <span class="df-remark-label">Remark:</span>
+              {{#if view.notes}}<div class="df-remark-body">{{#if view.notesPlain}}{{view.notesPlain}}{{else}}{{> MarkdownViewer (prepareMarkdownViewerData view.notes.body) }}{{/if}}</div>{{/if}}
+            </div>
+
+            {{#if view.grand}}
+              <p class="df-grand ceres-subtotal-row ceres-subtotal-row-{{view.grand.emphasis}}{{#if view.totals.hidden}}{{#unless view.grand.survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}" data-ceres-subtotal-row="{{view.grand.key}}"{{#if view.grand.survivesHideTotals}} data-ceres-subtotal-keep{{/if}} data-testid="grand-total">
+                <span class="df-grand-label">{{view.grand.label}}:</span>
+                <span class="df-grand-value df-num" data-role="grand-total-row">{{view.grand.value}}</span>
+                {{#if view.grand.converted}}<span class="ceres-subtotal-converted">{{view.grand.converted}}</span>{{/if}}
+              </p>
+            {{/if}}
+            {{#each view.afterGrand}}
+              <p class="df-after-grand ceres-subtotal-row{{#if view.totals.hidden}}{{#unless survivesHideTotals}} is-hidden-by-totals{{/unless}}{{/if}}" data-ceres-subtotal-row="{{key}}"{{#if survivesHideTotals}} data-ceres-subtotal-keep{{/if}}>
+                <span class="df-grand-label">{{label}}:</span>
+                <span class="df-num"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
+                {{#if converted}}<span class="ceres-subtotal-converted">{{converted}}</span>{{/if}}
+              </p>
+            {{/each}}
+            {{#if view.words}}
+              <p class="df-words ceres-subtotal-words{{#if view.totals.hidden}} is-hidden-by-totals{{/if}}{{#if view.words.hiddenBySetting}} is-hidden-by-words-setting{{/if}}" data-ceres-total-in-words>
+                <span class="df-words-label">{{view.wordsLabel}}:</span> <span class="df-words-value">{{view.words.value}}</span>
+              </p>
+            {{/if}}
+
+          </div>
+
+          {{#if view.bank.show}}
+            <section class="df-block df-bank" data-testid="section" data-section="bank">
+              {{#if view.bank.title}}<h2 class="df-block-title" data-role="title">{{view.bank.title}}</h2>{{/if}}
+              <div class="df-bank-main">
+                <div class="df-kv df-bank-rows">
+                  {{#each view.bank.rows}}
+                    <span class="df-kv-label df-bank-{{key}}">{{label}}</span>
+                    <span class="df-kv-value{{#if isNum}} df-num{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{value}}</span>
+                  {{/each}}
+                  {{#if view.bank.upi}}{{#unless view.bank.upi.qr}}
+                    <span class="df-kv-label df-bank-upi">{{view.bank.upi.label}}</span>
+                    <span class="df-kv-value df-num" data-testid="num">{{view.bank.upi.id}}</span>
+                  {{/unless}}{{/if}}
+                </div>
+                {{#if view.bank.upi.qr}}
+                  <figure class="df-upi">
+                    <figcaption class="df-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                    {{#if view.bank.upi.note}}<p class="df-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                    <img class="df-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
+                    <p class="df-upi-id df-num">{{view.bank.upi.id}}</p>
+                  </figure>
+                {{/if}}
+              </div>
+            </section>
+          {{/if}}
+
+          {{#each view.programTerms}}
+            <section class="df-block df-terms" data-testid="section" data-section="terms">
+              {{#if title}}<h2 class="df-block-title" data-role="title">{{title}}</h2>{{/if}}
+              <ol class="df-terms-list">{{#each items}}<li>{{this}}</li>{{/each}}</ol>
+            </section>
+          {{/each}}
+
+          {{#if view.additional}}
+            <section class="df-block df-additional" data-testid="section" data-section="additional">
+              {{#if view.additional.title}}<h2 class="df-block-title" data-role="title">{{view.additional.title}}</h2>{{/if}}
+              <div class="df-kv">
+                {{#each view.additional.rows}}
+                  <span class="df-kv-label" data-role="ai-label">{{label}}</span>
+                  <span class="df-kv-value{{#if isDate}} df-num{{/if}}" data-role="ai-value">{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}</span>
+                {{/each}}
+              </div>
+            </section>
+          {{/if}}
+
+          {{#if view.attachments}}
+            <section class="df-block df-attachments-block" data-testid="section" data-section="attachments">
+              {{#if view.attachments.title}}<h2 class="df-block-title" data-role="title">{{view.attachments.title}}</h2>{{/if}}
+              <ol class="df-attachments">
+                {{#each view.attachments.files}}<li><a href="{{url}}" target="_blank" rel="noopener noreferrer" title="{{name}}">{{name}}</a></li>{{/each}}
+              </ol>
+            </section>
+          {{/if}}
+
+          {{#if view.signature.show}}
+            <section class="df-signature" data-testid="signature">
+              <div class="df-signature-mark">
+                {{#if view.signature.image}}
+                  {{> CeresImage src=view.signature.image alt=view.signature.label class="df-signature-image"}}
+                {{else if view.signature.awaitingDigital}}
+                  <p class="df-signature-banner">Awaiting Digital Signature</p>
+                {{else if view.signature.signedDigital}}
+                  <p class="df-signature-banner">
+                    Digitally signed{{#if view.signature.signerName}} by {{view.signature.signerName}}{{/if}}
+                    {{#if view.signature.verifyUrl}}<a href="{{view.signature.verifyUrl}}" target="_blank" rel="noopener noreferrer">Verify</a>{{/if}}
+                  </p>
+                {{/if}}
+              </div>
+              {{#if view.signature.forLine}}<p class="df-signature-for">{{view.signature.forLine}}</p>{{/if}}
+            </section>
+          {{/if}}
+
+          <section class="df-block df-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
+            {{#if view.hsn.title}}<h3 class="df-block-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
+            {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          <section class="df-block df-widget-table" data-testid="section" data-section="tax-summary" data-ceres-tax-summary{{#if view.taxSummary.hidden}} style="display: none;"{{/if}}>
+            {{#if view.taxSummary.title}}<h3 class="df-block-title" data-role="title">{{view.taxSummary.title}}</h3>{{/if}}
+            {{> TaxSummaryTable (computeTaxSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
+          </section>
+
+          {{#if view.stock}}
+            <section class="df-block df-widget-table" data-testid="section" data-section="stock-summary" data-ceres-batch-summary{{#if view.stock.hidden}} style="display: none;"{{/if}}>
+              {{#if view.stock.title}}<h3 class="df-block-title" data-role="title">{{view.stock.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table df-stock-table">
+                  <thead><tr>{{#each view.stock.columns}}<th>{{label}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.stock.rows}}
+                      <tr>{{#each this}}<td{{#if isNum}} class="df-num" data-testid="num"{{/if}}>{{value}}</td>{{/each}}</tr>
+                    {{/each}}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
+          {{#if view.payments.show}}
+            <section class="df-block df-widget-table" data-testid="section" data-section="payments" data-ceres-payment-table{{#if view.payments.hidden}} style="display: none;"{{/if}}>
+              {{#if view.payments.title}}<h3 class="df-block-title" data-role="title">{{view.payments.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table df-payments-table">
+                  <thead><tr>{{#each view.payments.columns}}<th>{{this}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.payments.rows}}
+                      <tr data-testid="payment">
+                        {{#each this}}
+                          <td{{#unless isText}} class="df-num"{{/unless}}>{{#if isDate}}{{dfDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}{{#if converted}}<span class="df-payment-converted">{{converted}}</span>{{/if}}</td>
+                        {{/each}}
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                  {{#if view.payments.total}}
+                    <tfoot><tr data-testid="payments-total">{{#each view.payments.total}}<td class="df-num">{{value}}</td>{{/each}}</tr></tfoot>
+                  {{/if}}
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
+          {{!-- Fixed text, the last line of every Order Form (user, 2026-12-14): not editable. --}}
+          <p class="df-notes" data-testid="fixed-note"><span class="df-notes-label">Notes:</span> <span class="df-notes-body">THIS IS AN ESTIMATE ORDER FORM, AND NOT AN INVOICE.</span></p>
+
+          </div>
+          {{> RefrensBranding @root.invoice}}
+          {{!-- On the last page only: the content's last block, so in print the content before it
+                goes over to a new page with it rather than leave it alone there. --}}
+          {{#unless view.footerEveryPage}}
+        <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer df-letterhead-footer{{#if view.footerEveryPage}} df-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
+          {{#if @root.invoice.letterHeadFooter}}
+            <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+          {{else}}
+            <img alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+          {{/if}}
+        </div>
+          {{/unless}}
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+
+  {{!-- On every page: fixed to each printed page's foot (print rules), outside the frame. --}}
+  {{#if view.footerEveryPage}}
+  <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer df-letterhead-footer{{#if view.footerEveryPage}} df-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
+    {{#if @root.invoice.letterHeadFooter}}
+      <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+    {{else}}
+      <img alt="Letterhead footer" data-ceres-height="letterhead-footer" />
+    {{/if}}
+  </div>
+  {{/if}}
+</div>
+{{/with}}
