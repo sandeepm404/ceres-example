@@ -416,6 +416,37 @@ describe("devkripa-tex-program-order", () => {
     ).toBe(false);
   });
 
+  it("fills the header from the business profile when a purchase order carries only a name (user, 2026-12-15)", () => {
+    const v = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedBy = { name: "Electronics Supplier", country: "IN" };
+      invoice.billedTo = { name: "DevKripa Tex", country: "IN" };
+      invoice.clientProfile = {
+        name: "DevKripa Tex",
+        country: "IN",
+        billedTo: {
+          name: "DevKripa Tex",
+          address: "Shop 12, Textile Market, Ring Road",
+          city: "Surat",
+          state: "Gujarat",
+          country: "IN",
+          gstin: "24AAAAA0000A1Z5",
+        },
+      };
+    });
+    expect(v.brand.name).toBe("DevKripa Tex");
+    expect(v.headerAddress).toContain("Shop 12, Textile Market, Ring Road");
+    expect(JSON.stringify(v.sellerFields)).toContain("24AAAAA0000A1Z5");
+    // What the document itself carries always wins over the profile.
+    const typed = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedTo = { name: "DevKripa Tex", city: "Navsari" };
+      invoice.clientProfile = { billedTo: { city: "Surat" } };
+    });
+    expect(typed.headerAddress).toContain("Navsari");
+    expect(typed.headerAddress).not.toContain("Surat");
+  });
+
   it("orders the closing blocks: notes, T&C, attachments, additional info, summaries, signature, note", () => {
     const html = render((invoice) => {
       invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];

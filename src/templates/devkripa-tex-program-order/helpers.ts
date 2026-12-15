@@ -4762,6 +4762,55 @@ export const isPurchaseSide = (invoice: UnknownRecord): boolean =>
   invoice.isExpenditure === true ||
   invoice.isQuickExpenditure === true;
 
+/*
+ * This business's own party, filled in. On a purchase order Refrens can keep no more than the
+ * name and the country on the document itself (seen on a real purchase order, 2026-12-15),
+ * while the business profile it sends beside it (clientProfile.billedTo, then the profile's
+ * own name and country) holds the billing details the letterhead needs. The document's own
+ * values always win; a profile value only fills a field the document left empty, so nothing
+ * the user typed on the document is ever overwritten (user, 2026-12-15).
+ */
+const businessProfileParty = (invoice: UnknownRecord): UnknownRecord => {
+  const profile = asRecord(invoice.clientProfile);
+  const owner = asRecord(invoice.owner);
+  const business = asRecord(invoice.business);
+  return {
+    ...asRecord(profile.billedTo),
+    name: firstText(
+      asRecord(profile.billedTo).name,
+      profile.name,
+      business.name,
+      owner.name
+    ),
+    country: firstText(
+      asRecord(profile.billedTo).country,
+      profile.country,
+      business.country,
+      owner.country
+    ),
+  };
+};
+
+const withProfileFields = (
+  invoice: UnknownRecord,
+  partyValue: unknown
+): unknown => {
+  if (!isPurchaseSide(invoice)) return partyValue;
+  const party = asRecord(partyValue);
+  const profile = businessProfileParty(invoice);
+  const filled: UnknownRecord = { ...profile };
+  Object.keys(party).forEach((key) => {
+    const value = party[key];
+    const isEmpty =
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && value.length === 0);
+    if (!isEmpty || filled[key] === undefined) filled[key] = value;
+  });
+  return filled;
+};
+
 export const buildDevKripaView = (root: unknown) => {
   const state = asRecord(root);
   const invoice = asRecord(state.invoice);
@@ -4776,7 +4825,9 @@ export const buildDevKripaView = (root: unknown) => {
    * header is this business's letterhead on every document type, so those two swap there and
    * the vendor takes the hidden party's place (user, 2026-12-15).
    */
-  const ownSide = isPurchaseSide(invoice) ? invoice.billedTo : invoice.billedBy;
+  const ownSide = isPurchaseSide(invoice)
+    ? withProfileFields(invoice, invoice.billedTo)
+    : invoice.billedBy;
   const otherSide = isPurchaseSide(invoice)
     ? invoice.billedBy
     : invoice.billedTo;
