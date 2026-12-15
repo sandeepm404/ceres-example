@@ -78,6 +78,10 @@
   --bp-font-size-tagline: 20px;
   --bp-font-size-xl: 22px;
   --bp-font-size-status: 13px; /* 0.6 of the title, as Refrens' tag */
+
+  /* The page's own margin on screen, on every page: Lydia's editor, every share page (on the
+     quotation / proforma / PO / invoice share page it sits inside Refrens' 32px card too) and the
+     app's own view (user, 15 Dec: the page touched the card's edges with 0). Print: 0. */
   --bp-gutter: 20px;
   --bp-section-gap: 0px; /* the frame's parts meet on one rule */
   --bp-pad: 8px; /* inside every ruled cell */
@@ -2635,14 +2639,6 @@ body[class~="isDibella"]
 
 /* ------------------------------------------------------------ subsidy (user, 2026-11-16) */
 
-/* "(Net Payable)" under the amount the customer pays, bold, on its own line (client's table). */
-.bp-doc .bp-net-payable {
-  display: block;
-  margin-top: 8px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
 /* The subsidy line and the Net Effective Price after the grand total, as large as it. */
 .bp-totals-table .bp-totals :is(.bp-subsidy-row, .bp-effective-row) > * {
   padding-block: 6px;
@@ -2660,7 +2656,20 @@ body[class~="isDibella"]
  * text justified with open line spacing.
  */
 .bp-fixed {
+  /* The client's fixed pages always print at Text Scale "Larger" (1.2), whatever the document's
+     text scale (user, 2026-12-15): their sizes leave --bp-text-scale out, and a zoom of their
+     own sets them to 1.2 on screen and, in print, 1.2 ÷ the page's print zoom (helpers.ts
+     FIXED_PAGES_SCALE, fixedPagesZoom), so the renderer's html zoom never changes them. */
+  --bp-text-scale: 1;
+
+  zoom: var(--bp-fixed-zoom, 1.2);
   gap: 12px;
+}
+
+@media screen {
+  .bp-fixed {
+    zoom: 1.2;
+  }
 }
 
 .bp-fixed-title {
