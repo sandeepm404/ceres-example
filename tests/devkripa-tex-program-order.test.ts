@@ -190,7 +190,8 @@ describe("devkripa-tex-program-order", () => {
   it("maps the rest in the card style: parties, description, terms, signature, due date", () => {
     const html = render((invoice) => {
       invoice.dueDate = "2026-09-20";
-      invoice.billedTo = { name: "Mill One", country: "IN", city: "Surat" };
+      // The vendor side of a purchase order (Refrens keeps it in billedBy).
+      invoice.billedBy = { name: "Mill One", country: "IN", city: "Surat" };
       invoice.terms = [{ label: "Terms", terms: ["Shown term"] }];
       invoice.items[0].description = "Shown description";
       invoice.signature = "https://example.com/sign.png";
@@ -199,12 +200,12 @@ describe("devkripa-tex-program-order", () => {
     expect(html).toContain("Shown description");
     expect(html).toContain("example.com/sign.png");
     expect(html).toContain("dk-meta-dueDate");
-    // Billed To is hidden for now (user, 2026-12-11).
+    // The other party is hidden for now (user, 2026-12-11).
     expect(html).not.toContain('data-role="billed-to"');
     expect(html).not.toContain("Mill One");
   });
 
-  it("prints Billed By as the header: name, address, its fields", () => {
+  it("prints this business as the header: name, address, its fields", () => {
     const html = render();
     expect(html).toContain(
       '<p class="dk-brand-name" dir="auto">DevKripa Tex</p>'
@@ -362,6 +363,88 @@ describe("devkripa-tex-program-order", () => {
       };
     });
     expect(html).toMatch(/data-ceres-subtotal-row="(subTotal|amount)"/);
+  });
+
+  it("keeps this business in the header on a purchase order and an expenditure (user, 2026-12-15)", () => {
+    const vendor = { name: "Electronics Supplier", country: "IN" };
+    const own = { name: "Devkripa Tex", city: "Surat", country: "IN" };
+    // Refrens keeps a sales document this way round: the business is Billed By.
+    const sales = view((invoice) => {
+      invoice.billType = "INVOICE";
+      invoice.billedBy = own;
+      invoice.billedTo = vendor;
+    });
+    expect(sales.brand.name).toBe("Devkripa Tex");
+    // A purchase order and an expenditure keep the vendor in Billed By: the header is still
+    // this business, never the vendor.
+    const order = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedBy = vendor;
+      invoice.billedTo = own;
+    });
+    expect(order.brand.name).toBe("Devkripa Tex");
+    expect(order.headerAddress).toContain("Surat");
+    expect(order.buyer.name).toBe("Electronics Supplier");
+    const expense = view((invoice) => {
+      invoice.billType = "INVOICE";
+      invoice.isExpenditure = true;
+      invoice.billedBy = vendor;
+      invoice.billedTo = own;
+    });
+    expect(expense.brand.name).toBe("Devkripa Tex");
+  });
+
+  it("prints an expenditure's own number (expenseNumber), labelled as Refrens labels it", () => {
+    const cells = (
+      view((invoice) => {
+        invoice.billType = "INVOICE";
+        invoice.isExpenditure = true;
+        invoice.expenseNumber = "A00025";
+        invoice.invoiceNumber = "";
+        invoice.customLabels = {
+          ...(invoice.customLabels || {}),
+          expenseNumber: "Expense No",
+        };
+      }).detailCells as Json[]
+    ).map((cell) => [cell.key, cell.label, cell.value]);
+    expect(cells).toContainEqual(["expenseNumber", "Expense No", "A00025"]);
+    // Not on any other document type: a purchase order keeps its own number.
+    expect(
+      (view().detailCells as Json[]).some(
+        (cell) => cell.key === "expenseNumber"
+      )
+    ).toBe(false);
+  });
+
+  it("fills the header from the business profile when a purchase order carries only a name (user, 2026-12-15)", () => {
+    const v = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedBy = { name: "Electronics Supplier", country: "IN" };
+      invoice.billedTo = { name: "DevKripa Tex", country: "IN" };
+      invoice.clientProfile = {
+        name: "DevKripa Tex",
+        country: "IN",
+        billedTo: {
+          name: "DevKripa Tex",
+          address: "Shop 12, Textile Market, Ring Road",
+          city: "Surat",
+          state: "Gujarat",
+          country: "IN",
+          gstin: "24AAAAA0000A1Z5",
+        },
+      };
+    });
+    expect(v.brand.name).toBe("DevKripa Tex");
+    expect(v.headerAddress).toContain("Shop 12, Textile Market, Ring Road");
+    expect(JSON.stringify(v.sellerFields)).toContain("24AAAAA0000A1Z5");
+    // What the document itself carries always wins over the profile.
+    const typed = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedTo = { name: "DevKripa Tex", city: "Navsari" };
+      invoice.clientProfile = { billedTo: { city: "Surat" } };
+    });
+    expect(typed.headerAddress).toContain("Navsari");
+    expect(typed.headerAddress).not.toContain("Surat");
   });
 
   it("orders the closing blocks: notes, T&C, attachments, additional info, summaries, signature, note", () => {

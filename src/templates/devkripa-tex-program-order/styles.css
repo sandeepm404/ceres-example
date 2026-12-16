@@ -2185,13 +2185,11 @@
   container: dk-doc / inline-size;
 }
 
-/* No padding of the template's own on screen: the Refrens card (Lydia) gives the only margin
-   (user, 2026-12-14). The black border was tried and dropped the same day (user). */
-@media screen {
-  .dk-doc {
-    --dk-gutter: 0px;
-  }
-}
+/* The template keeps its own 24 px margin on screen (--dk-gutter, the page box): the Refrens
+   card pads the document on some document types and not on others (a debit note printed flush
+   against the card's edge), so the document is never left touching it (user, 2026-12-15;
+   reverses the 2026-12-14 "no padding of the template's own" rule). The black border was tried
+   and dropped on 2026-12-14 (user). */
 
 /* Under 600 px: the cards stack one per row, the totals take the full width under the cards,
    the UPI QR goes under the bank rows. */

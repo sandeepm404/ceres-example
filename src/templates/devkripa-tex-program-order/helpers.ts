@@ -1927,6 +1927,17 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
   const labels = asRecord(invoice.customLabels);
 
   const rows: LabelValue[] = [
+    // An expenditure carries its number in expenseNumber (refrens.com labels it "Expense No"
+    // or "Purchase No"); its invoiceNumber is the vendor's own bill number and is often
+    // empty, so without this row the document printed no number at all (2026-12-15).
+    {
+      key: "expenseNumber",
+      label: labelOr(labels, "expenseNumber", "Expense No"),
+      value:
+        invoice.isExpenditure === true || invoice.isQuickExpenditure === true
+          ? text(invoice.expenseNumber)
+          : "",
+    },
     {
       key: "invoiceNumber",
       label: labelOr(labels, "invoiceNumber", "Invoice No."),
@@ -2020,7 +2031,9 @@ export const mapMeta = (state: UnknownRecord, transportRows: LabelValue[]) => {
       isNum:
         Boolean(row.isDate) ||
         (Boolean(row.isNum) && isFigureLike(row.value)) ||
-        (["invoiceNumber", "purchaseOrderNumber"].includes(row.key) &&
+        (["expenseNumber", "invoiceNumber", "purchaseOrderNumber"].includes(
+          row.key
+        ) &&
           isFigureLike(row.value)) ||
         (row.key.startsWith("custom") && /^\S+$/.test(row.value)),
     }));
@@ -4738,6 +4751,66 @@ const withUnitPlacement = (
     !["HIDE", "HIDDEN", "NONE", "DONOTSHOW", "OFF"].includes(plain);
 };
 
+/*
+ * A purchase-side document: Refrens stores a purchase order and an expenditure (an INVOICE
+ * carrying isExpenditure / isQuickExpenditure) with the vendor in Billed By and this business
+ * in Billed To. Every other type, a debit and a credit note included, keeps this business in
+ * Billed By (checked on real documents of each type, 2026-12-15).
+ */
+export const isPurchaseSide = (invoice: UnknownRecord): boolean =>
+  text(invoice.billType).toUpperCase() === "PURCHASEORDER" ||
+  invoice.isExpenditure === true ||
+  invoice.isQuickExpenditure === true;
+
+/*
+ * This business's own party, filled in. On a purchase order Refrens can keep no more than the
+ * name and the country on the document itself (seen on a real purchase order, 2026-12-15),
+ * while the business profile it sends beside it (clientProfile.billedTo, then the profile's
+ * own name and country) holds the billing details the letterhead needs. The document's own
+ * values always win; a profile value only fills a field the document left empty, so nothing
+ * the user typed on the document is ever overwritten (user, 2026-12-15).
+ */
+const businessProfileParty = (invoice: UnknownRecord): UnknownRecord => {
+  const profile = asRecord(invoice.clientProfile);
+  const owner = asRecord(invoice.owner);
+  const business = asRecord(invoice.business);
+  return {
+    ...asRecord(profile.billedTo),
+    name: firstText(
+      asRecord(profile.billedTo).name,
+      profile.name,
+      business.name,
+      owner.name
+    ),
+    country: firstText(
+      asRecord(profile.billedTo).country,
+      profile.country,
+      business.country,
+      owner.country
+    ),
+  };
+};
+
+const withProfileFields = (
+  invoice: UnknownRecord,
+  partyValue: unknown
+): unknown => {
+  if (!isPurchaseSide(invoice)) return partyValue;
+  const party = asRecord(partyValue);
+  const profile = businessProfileParty(invoice);
+  const filled: UnknownRecord = { ...profile };
+  Object.keys(party).forEach((key) => {
+    const value = party[key];
+    const isEmpty =
+      value === undefined ||
+      value === null ||
+      value === "" ||
+      (Array.isArray(value) && value.length === 0);
+    if (!isEmpty || filled[key] === undefined) filled[key] = value;
+  });
+  return filled;
+};
+
 export const buildDevKripaView = (root: unknown) => {
   const state = asRecord(root);
   const invoice = asRecord(state.invoice);
@@ -4746,11 +4819,25 @@ export const buildDevKripaView = (root: unknown) => {
   withUnitPlacement(visibility, invoice);
   const labels = asRecord(invoice.customLabels);
   const ctx = formatContext(invoice);
-  const seller = mapParty(
-    invoice,
-    invoice.billedBy,
-    heading(labels, "billedBy", "Billed By")
-  );
+  /*
+   * A purchase order and an expenditure are kept the other way round by Refrens: Billed By is
+   * the vendor and Billed To is this business (checked on real documents, 2026-12-15). The
+   * header is this business's letterhead on every document type, so those two swap there and
+   * the vendor takes the hidden party's place (user, 2026-12-15).
+   */
+  const ownSide = isPurchaseSide(invoice)
+    ? withProfileFields(invoice, invoice.billedTo)
+    : invoice.billedBy;
+  const otherSide = isPurchaseSide(invoice)
+    ? invoice.billedBy
+    : invoice.billedTo;
+  const ownHeading = isPurchaseSide(invoice)
+    ? heading(labels, "billedTo", "Billed To")
+    : heading(labels, "billedBy", "Billed By");
+  const otherHeading = isPurchaseSide(invoice)
+    ? heading(labels, "billedBy", "Billed By")
+    : heading(labels, "billedTo", "Billed To");
+  const seller = mapParty(invoice, ownSide, ownHeading);
   // The document's own logo only: with it removed Refrens' native DevKripa prints none (the
   // business profile's logo does not stand in).
   const logo = text(invoice.logo);
@@ -4789,13 +4876,7 @@ export const buildDevKripaView = (root: unknown) => {
   // Billed By | Billed To, side by side (Figma).
   const parties = [
     seller ? { ...withFields(seller), role: "billed-by" } : null,
-    withFields(
-      mapParty(
-        invoice,
-        invoice.billedTo,
-        heading(labels, "billedTo", "Billed To")
-      )
-    ),
+    withFields(mapParty(invoice, otherSide, otherHeading)),
   ]
     .filter(Boolean)
     .map((party, index) =>
@@ -4839,11 +4920,7 @@ export const buildDevKripaView = (root: unknown) => {
 
   // DevKripa's ruled grid (devkripaBands): Billed To | Shipped From, Contact Information |
   // Shipped To (Country / Place of Supply under it, standing rule), then Transport.
-  const buyer = mapParty(
-    invoice,
-    invoice.billedTo,
-    heading(labels, "billedTo", "Billed To")
-  );
+  const buyer = mapParty(invoice, otherSide, otherHeading);
   const supplyRows = supply.show
     ? supply.rows.map((row) =>
         devkripaDetail({
@@ -5100,9 +5177,12 @@ export const buildDevKripaView = (root: unknown) => {
         cell,
         index,
         rank:
-          { customHeader: 0, invoiceNumber: 2, invoiceDate: 3 }[
-            text(cell.key)
-          ] ?? 1,
+          {
+            customHeader: 0,
+            expenseNumber: 2,
+            invoiceNumber: 2,
+            invoiceDate: 3,
+          }[text(cell.key)] ?? 1,
       }))
       .sort((a, b) => a.rank - b.rank || a.index - b.index)
       .map(({ cell }) => cell)
@@ -5128,7 +5208,7 @@ export const buildDevKripaView = (root: unknown) => {
         ]
       : [],
     brand: { name: seller ? seller.name : "", logo },
-    headerAddress: headerAddress(invoice.billedBy),
+    headerAddress: headerAddress(ownSide),
     detailsTitle: detailsTitle(invoice),
     title: firstText(invoice.invoiceTitle),
     subtitle: text(invoice.invoiceSubTitle),
