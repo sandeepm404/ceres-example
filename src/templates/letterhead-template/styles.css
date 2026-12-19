@@ -1,0 +1,3047 @@
+@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+
+/* Currency symbols the main face may lack (₹ ₱ ₩ ₦ ₽ ₺ ₴ ₸ ₿ …; ฿ ৳ ៛): Noto Sans, instead of a
+   heavier system face that reads too dark (currency-symbol-font rule, user 2026-11-25). Google
+   serves them by unicode-range, so only the subsets a page uses download. */
+@import "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Khmer:wght@400;600&display=swap";
+
+/*
+ * Letterhead Template — the user's "letterhead.pdf" design (2026-11-19), built on the Modern
+ * template's print engine.
+ *
+ * Design canvas 1000 px, 24 px page padding, 24 px between sections, 12 / 20 text.
+ * Colours are the design's (primary #0f9a4b, its 8 % tint for the bands and tab titles); the item
+ * table's header, the card titles and the tinted party cards follow the document's theme
+ * colour (helpers.ts sets --lh-theme, Lydia's live picker --primary-color). Inter throughout;
+ * the business's Heading / Body fonts (--title-font / --subtitle-font) replace it when set.
+ *
+ * Every rule is scoped to .lh-doc; the page box and margins belong to the browser or the PDF
+ * service (no @page: it would break Lydia's Pageless PDF). Headings, labels and table headers
+ * are the business's own editable text, so no rule changes their case, but for the summary
+ * tables' titles (capitals, the user's pick, 2026-10-24). Text sizes follow the
+ * document's text scale (--lh-text-scale).
+ */
+
+/* Antialiased text everywhere on the page, the host's wrappers included (user, 2026-11-26:
+   a rule for every template). */
+:root:has(.lh-doc),
+:root:has(.lh-doc) body {
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.lh-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
+  /* The host's live colour (Lydia's theme picker sets --primary-color on <html>) wins over the
+     document's colour as rendered, so a change shows without a re-render. */
+  --lh-accent: var(--primary-color, var(--lh-theme, #0f9a4b));
+  --lh-on-accent: #fff;
+
+  /* The theme colour as text and rules on the white paper (headings, the table's outline). A
+     light theme colour (white, yellow) would vanish there: the template sets the ink colour
+     instead for it (helpers.ts mapSettings accentText); any other follows the live colour. */
+  --lh-accent-text: var(--lh-accent);
+
+  /* The party, shipping, transport and bank cards' ground and the table's zebra rows: the
+     theme colour at 10 %, as refrens.com's own Letterhead template paints them
+     (rgba(theme, 0.1) on white; user, 2026-11-04). */
+  --lh-tint: color-mix(in srgb, var(--lh-accent) 8%, var(--lh-paper)); /* the bands and tab titles (#ecf9f2 on #0f9a4b) */
+
+  /* No zebra in the Letterhead design: rows on white, ruled in the theme colour. */
+  --lh-zebra: var(--lh-paper);
+
+  /* The item table's heading row: the theme at 20 % (Letterhead design, #d5e6fd on #2d81f7). */
+  --lh-head-tint: var(--lh-accent); /* Letterhead design: a solid theme heading row, white text */
+
+  /*
+   * Change Color & Font's other colours are shades of the theme, not the page or the text:
+   * refrens.com paints Primary Background in its table header and Secondary Color /
+   * Secondary Background (the theme at 20 %) under Billed By / To, on a white page with
+   * neutral text. Here the theme colour already drives the header and the 3 % tint (user
+   * request, 2026-10-23), so the page stays white and the text neutral (an orange-themed
+   * quotation printed on an orange page in 20 % orange text, 2026-10-24).
+   */
+
+  /* Text colours as refrens.com prints this layout (user request, 2026-10-24): #1d1d1d text,
+     50 % black for the details' labels and the subtitle, #666670 item codes. */
+  --lh-ink: #313944; /* Letterhead design */
+  --lh-strong: #313944; /* the grand total */
+  --lh-muted: #737982; /* the subtitle (Letterhead design) */
+  --lh-caption: color-mix(in srgb, var(--lh-ink) 60%, var(--lh-paper)); /* summary titles */
+  --lh-code: #666670;
+  --lh-desc: #4b5058;
+  --lh-label: #696f77; /* field names under the items, the totals' labels (Letterhead design: grey) */ /* an item's description under its name (Letterhead design: grey) */ /* SKU, HSN/SAC and the other codes under an item's name */
+  --lh-paper: #fff;
+  --lh-card: #fbfcfd; /* neutral-25: card ground */
+  --lh-fill: #f7f8fa; /* neutral-50: signature, group rows */
+  --lh-line: #e8eaed; /* neutral-200: card borders and table rules */
+
+  /* Body line height 1.4 (13 px text on 18.2 px), tighter than the first design's 13/20 (user,
+     2026-11-02: the lines read too far apart). Every line height is a ratio of its text, so it
+     follows the text scale. */
+  --lh-lh: 1.6667; /* 12 px on 20 px (Letterhead design) */
+
+  /*
+   * --lh-script-font is the Noto face for the document's Language/Script setting (set inline
+   * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
+   */
+  --lh-symbol-fonts: "Noto Sans", "Noto Sans Thai", "Noto Sans Bengali", "Noto Sans Khmer";
+  --lh-font: var(--subtitle-font, "Inter"), var(--lh-script-font, "Inter"), var(--lh-symbol-fonts), sans-serif;
+  --lh-title-font: var(--title-font, "Inter"), var(--lh-script-font, "Inter"), var(--lh-symbol-fonts), sans-serif;
+  --lh-table-font: var(--lh-font);
+  --lh-label-font: var(--lh-title-font);
+
+  /*
+   * Type scale: every text 13 px (user request, 2026-10-23; 14 → 13 again 2026-11-12) but the title (24) and the item
+   * codes under an item's name (11, user request); weight and colour carry the hierarchy.
+   * Print uses the same sizes (user, 2026-10-21: print 1:1).
+   */
+  --lh-font-size-code: 11px;
+  --lh-font-size-xs: 12px;
+  --lh-font-size-sm: 12px;
+  --lh-font-size-s: 12px;
+  --lh-font-size-base: 12px;
+  --lh-font-size-m: 12px;
+  --lh-font-size-l: 12px;
+  --lh-font-size-lg: 12px;
+  --lh-font-size-xl: 24px;
+  --lh-font-size-heading: 14px;
+  --lh-font-size-subheading: 12px;
+  --lh-font-size-grand: 18px;
+  --lh-font-size-name: 14px;
+  --lh-font-size-brand: 16px;
+  --lh-font-size-section: 12px;
+  --lh-font-size-label: 10px;
+  --lh-font-size-words: 12px;
+  --lh-font-size-grand-figure: 18px;
+  --lh-font-size-caption: 12px;
+
+  /* The content sits 32 px in from the sides; the letterhead and footer run to the edges. */
+  --lh-gutter: 24px; /* Letterhead design: 24 px in from the page's sides */
+  --lh-section-gap: 24px; /* Letterhead design */
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--lh-section-gap);
+  width: min(100vw, 1000px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--lh-gutter);
+  background: var(--lh-paper);
+  color: var(--lh-ink);
+  font-family: var(--lh-font);
+  font-size: calc(var(--lh-font-size-base) * var(--lh-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--lh-lh);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.lh-doc,
+.lh-doc *,
+.lh-doc *::before,
+.lh-doc *::after {
+  box-sizing: border-box;
+}
+
+/* Flex children default to min-width:auto, which would let a wide table stretch the page. */
+.lh-doc > *,
+.lh-page-body > * {
+  min-width: 0;
+}
+
+/* The print frame (template.hbs) is transparent on screen. */
+.lh-page-frame,
+.lh-page-frame > tbody,
+.lh-page-frame > tbody > tr,
+.lh-page-frame-cell,
+.lh-page-frame-header,
+.lh-page-frame-header > tr,
+.lh-page-frame-header > tr > td,
+.lh-page-body {
+  display: contents;
+}
+
+.lh-page-frame-footer {
+  display: none;
+}
+
+/* The page margin rows of a browser's own print only (print rules below); the signature note
+   in Refrens' PDF only. */
+.lh-page-frame > * > tr.lh-signature-note,
+.lh-page-frame > * > tr.lh-page-margin,
+.lh-page-frame > * > tr.lh-stamp-room {
+  display: none;
+}
+
+.lh-doc p,
+.lh-doc h1,
+.lh-doc h2,
+.lh-doc h3,
+.lh-doc ol,
+.lh-doc ul,
+.lh-doc figure {
+  margin: 0;
+}
+
+/*
+ * Figures, codes, dates, IDs and phone numbers never wrap (user request): the box holding
+ * one widens to fit it instead — columns, cards and table cells alike.
+ */
+.lh-num {
+  white-space: nowrap;
+}
+
+/* An email stays on one line while it fits and breaks only when its box is too narrow. */
+.lh-email {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ letterhead */
+
+.lh-doc .invoice-letterhead,
+.lh-doc .invoice-letterhead-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.lh-doc .invoice-letterhead img,
+.lh-doc .invoice-letterhead-footer img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.lh-doc .invoice-letterhead.is-empty,
+.lh-doc .invoice-letterhead-footer.is-empty {
+  display: none;
+}
+
+.lh-doc .lh-letterhead,
+.lh-doc .lh-letterhead-footer {
+  width: auto;
+  margin-inline: calc(-1 * var(--lh-gutter));
+}
+
+/* The letterhead sits in the flow or in the print frame's header: either way, none, gutter. */
+.lh-doc:has(.lh-letterhead.is-empty) {
+  padding-top: var(--lh-gutter);
+}
+
+.lh-doc:has(.lh-letterhead-footer.is-empty:not(.lh-footer-spacer)) {
+  padding-bottom: var(--lh-gutter);
+}
+
+
+/* An image that failed to load prints nothing (helpers.ts registerLetterheadImages). */
+.lh-doc img.is-broken,
+.lh-logo:has(> .is-broken, .lh-logo-image.is-broken) {
+  display: none;
+}
+
+/* ------------------------------------------------------------ band (header) */
+
+/*
+ * The header band (Letterhead design): on the theme's 8 % tint, edge to edge, 24 px inside;
+ * the title, status and subtitle | the seller's name and address | the logo straight on the band.
+ * Each takes its own width; the seller sits from the middle of the page.
+ */
+.lh-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  gap: 16px 24px;
+  align-items: start;
+  margin-inline: calc(-1 * var(--lh-gutter));
+  padding: 20px var(--lh-gutter);
+  background: var(--lh-tint);
+}
+
+.lh-band:not(:has(> .lh-logo)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+/* The band opens the page: no white strip above it when there is no letterhead. */
+.lh-doc:has(.lh-letterhead.is-empty) {
+  padding-top: 0;
+}
+
+.lh-doc .lh-band {
+  margin-bottom: -4px; /* 20 px to the cards (Letterhead design) */
+}
+
+.lh-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lh-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+/* The document title in the theme colour (user, 2026-11-30); the ink colour on a light theme
+   (--lh-accent-text), and Lydia's live colour picker repaints it. */
+.lh-title {
+  color: var(--lh-accent-text);
+  font-family: var(--lh-title-font);
+  font-size: calc(var(--lh-font-size-xl) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.3333; /* 24 on 32 */
+  overflow-wrap: anywhere;
+}
+
+.lh-subtitle,
+.lh-copy {
+  color: var(--lh-muted);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+  overflow-wrap: break-word;
+}
+
+/* The status tag as Refrens prints it (standing rule): the status word as written, white on
+   a solid Ant Design fill picked by the widget's kind, 14 px on a 28 px chip (Letterhead
+   design: "Paid" on #12b759 — Refrens' success green #52c41a used, as in every template). */
+.lh-status {
+  line-height: 0;
+}
+
+.lh-doc .lh-status .invoice-tag {
+  --lh-status-fill: #52c41a;
+
+  display: inline-flex;
+  align-items: center;
+  height: calc(28px * var(--lh-text-scale, 1));
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lh-status-fill);
+  color: var(--lh-paper);
+  font-size: calc(14px * var(--lh-text-scale, 1));
+  font-weight: 600;
+  line-height: 1;
+}
+
+.lh-doc .lh-status .invoice-tag.danger {
+  --lh-status-fill: #f5222d;
+}
+
+.lh-doc .lh-status .invoice-tag.warning {
+  --lh-status-fill: #faad14;
+}
+
+.lh-doc .lh-status .invoice-tag.info {
+  --lh-status-fill: #1890ff;
+}
+
+.lh-doc .lh-status .invoice-tag.devider {
+  --lh-status-fill: #8c8c8c;
+}
+
+.lh-doc .lh-status .invoice-tag.magenta {
+  --lh-status-fill: #eb2f96;
+}
+
+.lh-band-seller {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lh-band-seller .lh-seller-name {
+  color: var(--lh-ink);
+  font-family: var(--lh-title-font);
+  font-size: calc(var(--lh-font-size-brand) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+
+/* The logo as Refrens' own Letterhead sizes it: up to 240 x 120, never enlarged (scale-down),
+   straight on the band: no tile, padding, border or corners (user, 1 Dec). */
+.lh-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  line-height: 0;
+}
+
+.lh-logo .lh-logo-image,
+.lh-logo img {
+  display: block;
+  width: auto;
+  max-width: calc(240px * var(--lh-text-scale, 1));
+  height: auto;
+  max-height: calc(120px * var(--lh-text-scale, 1));
+  border: 0;
+  border-radius: 0;
+  object-fit: scale-down;
+}
+
+/* A logo with no size of its own (an SVG with only a viewBox) drew at 0 x 0 in the band's auto
+   column (a credit note, 1 Dec): helpers.ts markSizelessLogo marks it, and it takes the standard
+   width; its height follows its shape, still within 120. */
+.lh-logo img.is-sizeless {
+  width: calc(240px * var(--lh-text-scale, 1));
+}
+
+/* ------------------------------------------------------------ cards grid */
+
+/* Every box above the items in three columns, 20 px apart across and 24 down; a missing box
+   leaves no gap. */
+.lh-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px 20px;
+  align-items: start;
+}
+
+.lh-grid:not(:has(> *)) {
+  display: none;
+}
+
+.lh-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* The tab title: theme-coloured 14 px text on the tint, a 4 px theme bar on its left, as wide
+   as its text (Letterhead design). */
+.lh-tab {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-bottom: 2px;
+  padding: 4px 16px 4px 12px;
+  border-inline-start: 4px solid var(--lh-accent-text);
+  background: var(--lh-tint);
+  color: var(--lh-accent-text);
+  font-family: var(--lh-label-font);
+  font-size: calc(var(--lh-font-size-heading) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  line-height: 1.4286; /* 14 on 20 */
+  overflow-wrap: anywhere;
+}
+
+.lh-party-name {
+  color: var(--lh-ink);
+  font-family: var(--lh-title-font);
+  font-size: calc(var(--lh-font-size-name) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.4286;
+  overflow-wrap: break-word;
+}
+
+/* dir="auto" keeps an Arabic / Hebrew name's letters in their own order, but it lines up with
+   its caption and address on the document's start side, not at the card's far edge (user,
+   2026-11-30 on Minimal, again 2026-12-01: "العميل 2" sat at the right of an English invoice).
+   The seller's name in the header band too. */
+.lh-doc:not([dir="rtl"]) .lh-party-name {
+  text-align: left; /* the document's start side, whatever the name's own direction */
+}
+
+.lh-doc[dir="rtl"] .lh-party-name {
+  text-align: right;
+}
+
+.lh-party-address {
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+  overflow-wrap: break-word;
+  white-space: pre-line;
+}
+
+/* Label | value rows: the label column as wide as the card's longest label (at most 45 %, a
+   longer label wraps), the value 12 px after it (user, 2026-11-30: the fixed 132 px column left
+   too big a gap); 4 px between rows. */
+.lh-fields {
+  display: grid;
+
+  /* The value column never wider than the card (minmax 0): text wraps inside it, and a value
+     that cannot wrap (a long document number) widens the card instead (helpers fitCards: it
+     spans two columns or the row), never runs into the card beside it (user, 2026-12-01). */
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  gap: 4px 12px;
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+}
+
+.lh-fields .lh-fields,
+.lh-fields > .lh-compliance {
+  display: contents;
+}
+
+.lh-field {
+  display: contents;
+}
+
+.lh-field-label {
+  color: var(--lh-label);
+  font-family: var(--lh-label-font);
+  overflow-wrap: break-word;
+}
+
+.lh-field-value {
+  min-width: 0;
+  color: var(--lh-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lh-field-value.lh-num {
+  overflow-wrap: normal;
+}
+
+/* An email or a long code breaks only at the box's edge; a figure never does. */
+.lh-field-value.lh-break:not(.lh-num) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* Wider than a whole row (fitCards): the value breaks inside its column, the last resort. */
+.lh-box.is-squeezed .lh-field-value {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* The amount due goes with the totals: hidden while they are (Hide Totals, live too). */
+.lh-payment-record.is-hidden-by-totals,
+.lh-doc:has(.lh-grand-row.is-hidden-by-totals) .lh-payment-record {
+  display: none;
+}
+
+/* The QRs under the details (one QR: the e-invoice's while the IRN is active). */
+.lh-details-qrs:not(:has(> .lh-qr:not(.is-empty))) {
+  display: none;
+}
+
+.lh-details-qrs .lh-qr {
+  padding: 0;
+  background: var(--lh-paper);
+}
+
+.lh-details-qrs .lh-qr img {
+  width: 120px; /* every QR 120 px (standing rule) */
+  height: 120px;
+}
+
+/* ------------------------------------------------------------ cards */
+
+.lh-card {
+  grid-column: auto;
+}
+
+.lh-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--lh-line);
+  border-radius: 8px;
+  background: var(--lh-card);
+}
+
+/* Under the items the sections sit on the paper, no box (Letterhead design): Bank and UPI, terms,
+   notes, additional information, attachments, the summaries. */
+.lh-bottom .lh-card,
+.lh-card.lh-widget-table,
+[data-section="logistics-below"] .lh-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Section headings in the theme colour at 16 px (user request, 2026-10-24). */
+.lh-card-title {
+  color: var(--lh-accent-text);
+  font-family: var(--lh-label-font);
+  font-size: calc(var(--lh-font-size-heading) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/*
+ * Every card heading medium in the theme colour (user request, 2026-10-24): 16 px above the
+ * item table (Billed / Shipped, Transport, E-Invoice), 14 px under it (Bank Details, Scan to
+ * pay via UPI, Terms, Notes, Additional Information, Attachments, an E-Invoice card placed
+ * under the items). No weight above 600 anywhere (user request, 2026-10-24).
+ */
+
+/* Under the items every heading is a small theme-coloured capital caption (Letterhead design:
+   BANK AND UPI DETAILS, TERMS AND CONDITIONS, INVOICE TOTAL IN WORDS). */
+.lh-bottom .lh-card-title,
+.lh-section-title,
+[data-section="logistics-below"] .lh-card-title {
+  color: var(--lh-accent-text);
+  font-family: var(--lh-label-font);
+  font-size: calc(var(--lh-font-size-section) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--lh-lh);
+  letter-spacing: 0;
+}
+
+/* The summaries' titles a quiet grey caption in capitals, as in Professional, so the coloured
+   tables under them don't make the page too colourful (user request, 2026-11-12). */
+.lh-card.lh-widget-table > .lh-card-title {
+  color: var(--lh-caption);
+  font-size: calc(var(--lh-font-size-section) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+/* Bold text in descriptions, notes and terms at 600 too, not the browser's or the markdown
+   viewer's 700. */
+.lh-doc :is(strong, b),
+.lh-doc .toastui-editor-contents :is(strong, b) {
+  font-weight: 600;
+}
+
+.lh-card[data-section="additional"] .lh-kv-label {
+  color: var(--lh-muted);
+}
+
+.lh-card[data-section="additional"] .lh-kv-value {
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------ key / value grids */
+
+/* Transport, e-way bill, bank, additional info: a label column (116 px in the design, hugging
+   a shorter label), 16 px, the value. */
+.lh-kv {
+  display: grid;
+  grid-template-columns: fit-content(45%) minmax(min-content, 1fr); /* a figure stays whole */
+  gap: 4px 12px; /* as the cards' fields (user, 2026-11-30) */
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+}
+
+.lh-kv-label {
+  color: var(--lh-label);
+  font-family: var(--lh-label-font);
+  font-weight: 400;
+  letter-spacing: -0.25px;
+  overflow-wrap: break-word;
+}
+
+.lh-kv-value {
+  color: var(--lh-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.lh-kv-value.lh-num {
+  overflow-wrap: normal;
+}
+
+/* ------------------------------------------------------------ compliance */
+
+/* The E-Invoice / E-Way Bill card: the title across the top, then the details on the left and
+   the QR on the right, its top level with the first detail (Figma; user request, 2026-10-24).
+   Hidden until something fills it (the host can post the IRN and its QR in live). */
+
+/* An E-Invoice block placed under the items (irnPosition BELOW_LINE_ITEMS): on the paper. */
+.lh-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lh-cards > .lh-compliance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.lh-compliance > .lh-compliance-text {
+  display: contents;
+}
+
+.lh-compliance > .lh-compliance-text > .lh-card-title {
+  grid-column: 1 / -1;
+}
+
+.lh-compliance > .lh-qr-list {
+  grid-column: 2;
+}
+
+.lh-compliance.is-empty:not(:has(.lh-irn-value:not(:empty), .lh-qr:not(.is-empty))) {
+  display: none;
+}
+
+.lh-compliance-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lh-irn-value {
+  overflow-wrap: anywhere;
+}
+
+.lh-qr-list {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+
+/* Every QR is 120 px square: document, e-invoice, UPI (user request, 2026-10-24). They are
+   drawn as SVG, so the e-invoice's version-25 code keeps sharp modules in print. */
+.lh-qr img {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+.lh-qr.is-empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------ items */
+
+.lh-items-section {
+  /* The table's outline and rules in the theme colour (Letterhead design); the print pieces
+     (corners at a page break, the split totals' joint) read the same variable. */
+  --lh-line: #e8eaed; /* Letterhead design: a neutral outline and row rules */
+
+  /* Rows are parted as in Refrens' Letterhead (measured on its share page, user 2026-11-12: "too
+     thick"): a 1 px rule in the theme colour at 20 % (Refrens' secondary colour), lighter than
+     the table's outline, which stays the full theme colour. */
+  --lh-separator: 1px;
+  --lh-sep-color: #e8eaed;
+
+  min-width: 0;
+}
+
+/*
+ * Rounded at all four corners (user request, as refrens.com's Letterhead template): the
+ * wrapper clips the header's top corners; the body draws its own outline (side rules on its
+ * edge cells, the last row's bottom rule and corners), so no grey rule runs beside the header.
+ */
+.lh-items-scroll {
+  max-width: 100%;
+  overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
+  border-radius: 8px;
+}
+
+/*
+ * The table (Figma "Default Template Table"): a theme-coloured header row (13 / 500 white),
+ * 13 / 20 cells, rows ruled under and at the sides in neutral-200 with no column rules,
+ * figures centred, the item's name from the left, 6 px above and below, 8 px either side
+ * (user request, 2026-10-23).
+ */
+.lh-items {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--lh-ink);
+  font-family: var(--lh-table-font);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+  letter-spacing: -0.25px;
+  table-layout: auto;
+}
+
+.lh-items th,
+.lh-items td {
+  padding: 10px 12px; /* Letterhead design */
+  border: 0;
+  text-align: center;
+  vertical-align: top;
+}
+
+/* The separator is a 1 px bottom border in the separator colour (Refrens' Letterhead). Not an inset
+   shadow: Chrome stores a cell's inset shadow in a PDF as a tinted fill of the whole cell under
+   a white one, and PDF viewers and Chrome's print preview showed a faint vertical line at every
+   cell's edge (user, 2026-11-12). A row without a separator sets its own bottom border. */
+.lh-items > tbody > tr > td {
+  --lh-sep: 0 0 transparent;
+
+  border-bottom: var(--lh-separator) solid var(--lh-sep-color);
+  box-shadow: none;
+}
+
+.lh-items > tbody > tr > td:first-child {
+  border-inline-start: 1px solid var(--lh-line);
+}
+
+/* Under a full-width name row the serial cell above spans this row: no edge rule here. */
+.lh-items > tbody > tr.has-name-row > td:first-child {
+  border-inline-start: 0;
+}
+
+.lh-items > tbody > tr > td:last-child {
+  border-inline-end: 1px solid var(--lh-line);
+}
+
+/* The last visible row closes the table with rounded corners: the Total row when there is
+   one, else the last item's last visible row (the stretch row and a hidden live-toggle
+   detail row never count on screen) — only while the stretch row is the table's last: when a
+   group's Sub total follows it, the Sub total closes the table and the item above stays
+   square (user, 2026-11-12: two curves). The row above the space closes only while the space is
+   not shown: written as one selector, this outranked the .is-filled rules handing the corners
+   to the space, and the stretched space showed as a box of its own under a closed table (user,
+   2026-11-13). In print the Total row is a table of its own under the
+   items (splitTotals): the corners are its, the items' last row stays square. */
+.lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:last-child:not(.lh-filler) > td:first-child,
+.lh-doc:not(.is-filled) .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:is(:has(+ .lh-filler:last-child), :has(+ tr[style*="none"] + .lh-filler:last-child)) > td:first-child {
+  border-end-start-radius: 8px;
+}
+
+.lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:last-child:not(.lh-filler) > td:last-child,
+.lh-doc:not(.is-filled) .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:is(:has(+ .lh-filler:last-child), :has(+ tr[style*="none"] + .lh-filler:last-child)) > td:last-child {
+  border-end-end-radius: 8px;
+}
+
+/* That last row's bottom rule is the table's edge: the outline's 1 px, not a separator. */
+.lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:last-child:not(.lh-filler) > td,
+.lh-doc:not(.is-filled) .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr:is(:has(+ .lh-filler:last-child), :has(+ tr[style*="none"] + .lh-filler:last-child)) > td {
+  --lh-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--lh-close-line, var(--lh-line));
+}
+
+/* Zebra rows as refrens.com's Letterhead: the first item white, the second tinted, and so on;
+   an item's description and image rows share its colour. */
+.lh-items > tbody > tr.is-stripe > td {
+  background: var(--lh-zebra);
+}
+
+/* Cell by cell, fractional column widths leave hairline seams in a tinted row: each cell's
+   colour runs 1px under its neighbour. */
+.lh-items > tbody > tr.is-stripe > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/* The fill on the row, not on each heading: cell by cell, columns with fractional widths left
+   hairline seams between the headings. */
+.lh-items > thead > tr {
+  background: var(--lh-head-tint);
+}
+
+/* The headings white on the solid theme colour (Letterhead design), the business's own case.
+   Each heading paints the colour and runs it a pixel under its neighbours: the row's fill,
+   painted cell by cell at fractional widths, left light seams between the headings. */
+.lh-items > thead > tr > th:not(:first-child, :last-child) {
+  box-shadow: 1px 0 0 var(--lh-head-tint), -1px 0 0 var(--lh-head-tint);
+}
+
+.lh-items > thead > tr > th {
+  padding-block: 8px;
+  background: var(--lh-head-tint);
+  border-top: 1px solid var(--lh-head-tint);
+  color: var(--lh-on-accent);
+  font-family: var(--lh-label-font);
+  font-size: calc(var(--lh-font-size-section) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.lh-items > thead > tr > th:first-child {
+  border-inline-start: 1px solid var(--lh-head-tint);
+  border-start-start-radius: 8px;
+}
+
+.lh-items > thead > tr > th:last-child {
+  border-inline-end: 1px solid var(--lh-head-tint);
+  border-start-end-radius: 8px;
+}
+
+.lh-items .lh-col-serial {
+  width: 32px;
+  white-space: nowrap;
+}
+
+.lh-items td.is-fixed,
+.lh-items td.is-word {
+  white-space: nowrap;
+}
+
+.lh-items td.lh-col-name,
+.lh-items .lh-name-row > td + td {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+.lh-items > thead > tr > th.lh-col-name {
+  text-align: start;
+}
+
+.lh-items .lh-desc-min {
+  display: block;
+  height: 0;
+}
+
+/* An item's name and its description (or images) read as one row: no rule between them. */
+
+/* (A detail row is in the page for the live "full width" toggle even while hidden.) */
+.lh-items > tbody > tr:is(.lh-name-row, .lh-item-row:has(+ :is(.lh-detail-row:not([style*="none"]), .lh-image-row)), .lh-item-row:has(+ .lh-detail-row[style*="none"] + .lh-image-row), .lh-detail-row:has(+ .lh-image-row)) > td {
+  --lh-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.lh-items .lh-name-row > td,
+.lh-items .lh-item-row:has(+ :is(.lh-detail-row:not([style*="none"]), .lh-image-row)) > td,
+.lh-items .lh-item-row:has(+ .lh-detail-row[style*="none"] + .lh-image-row) > td {
+  padding-bottom: 0;
+}
+
+.lh-items .lh-detail-row > td,
+.lh-items .lh-image-row > td {
+  padding-top: 4px;
+}
+
+/* Group rows take their turn in the zebra, no grey of their own (user request, 2026-10-24). */
+.lh-group-row > td {
+  font-weight: 600;
+  text-align: start;
+}
+
+.lh-group-total-row > td {
+  font-weight: 600;
+}
+
+/* The item's name semibold (Letterhead design). */
+.lh-item-name {
+  display: block;
+  font-weight: 600;
+}
+
+/* SKU, HSN/SAC, unit, serial numbers under the item's name: 11 px (user request, 2026-10-23). */
+.lh-item-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--lh-code);
+  font-size: calc(var(--lh-font-size-code) * var(--lh-text-scale, 1));
+  line-height: 1.35; /* 11 px on 14.85 px */
+}
+
+.lh-item-thumbnail {
+  float: inline-end;
+  margin-block-end: 4px;
+  margin-inline-start: 8px;
+}
+
+/* The whole picture inside its 64 px box, a wide logo too, as refrens.com shows it. */
+.lh-items .lh-thumbnail {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.lh-items.has-thumbnails td.lh-col-name {
+  min-width: 200px;
+}
+
+.lh-item-detail {
+  clear: both;
+}
+
+.lh-item-desc {
+  padding-top: 4px;
+  color: var(--lh-desc);
+  line-height: var(--lh-lh);
+}
+
+.lh-items .ceres-image-gallery {
+  clear: both;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.lh-items .ceres-image-gallery-thumbnail .ceres-image {
+  width: 64px;
+  height: 64px;
+}
+
+/* Item images print bare: no frame, square corners (user request, 2026-10-24; the shared
+   image widget draws a grey border and 4 px corners, loaded after this file, so .lh-doc). */
+.lh-doc .lh-items :is(.lh-thumbnail, .ceres-image, .lh-large-image) {
+  border: 0;
+  border-radius: 0;
+}
+
+.lh-detail-row > td,
+.lh-image-row > td {
+  text-align: start;
+}
+
+.lh-large-image {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* An item's images, a row each, read as one block: 8 px between them, no rule. */
+.lh-items > tbody > tr.lh-image-row:has(+ tr.lh-image-row.is-more) > td {
+  --lh-sep: 0 0 transparent;
+
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+
+.lh-items .lh-image-row.is-more > td {
+  padding-top: 10px; /* the table's cell padding: the same gap under a repeated heading */
+}
+
+/* The column-sum row ("Total"): the zebra colour, closing the table's rounded bottom. */
+.lh-total-row > td {
+  background: var(--lh-zebra);
+  font-weight: 600;
+}
+
+/* Cell by cell, fractional column widths left faint vertical lines across the Total row in
+   the preview and a browser's print (user, 2026-11-04): each cell's colour runs 1px under its
+   neighbour, as the zebra rows'. */
+.lh-total-row > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+.lh-doc[dir="rtl"] .lh-total-row > td:not(:last-child) {
+  box-shadow: none;
+}
+
+/* The same across a summary table's total row (payments, tax summary). */
+.lh-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--lh-fill);
+}
+
+.lh-doc[dir="rtl"] .lh-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--lh-fill);
+}
+
+/* The stretch row (shown by .lh-doc.is-filled, below): empty, the side rules running through it. */
+.lh-items .lh-filler {
+  display: none;
+}
+
+/* ------------------------------------------------------------ bottom: cards | totals */
+
+/* Bank, terms, notes and the rest on the left; totals, words and signature in a 328 px
+   column on the right, 24 px apart (Figma). */
+
+/* When the cards' widest figure and the totals cannot share the row, the totals move under the
+   cards, kept to the right (never overlapping, never cut at the page edge). */
+.lh-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.lh-bottom-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 20px; /* 20 px between terms, notes and the rest; 28 under the bank details */
+  min-width: 0;
+}
+
+.lh-bottom-side {
+  display: flex;
+  flex: 0 0 340px; /* Letterhead design */
+  flex-direction: column;
+  gap: 24px;
+  min-width: min-content; /* a long total widens the column rather than wrap */
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.lh-bottom-side:not(:has(> *)) {
+  display: none;
+}
+
+
+/* Bank and UPI: the rows on the left, "Scan to pay via UPI" and the QR centred on the right. */
+
+/* A long account number widens the rows (figures never wrap); the QR then moves under them. */
+.lh-bottom-main > .lh-bank {
+  margin-bottom: 8px;
+}
+
+/* The UPI block follows the bank rows at a fixed 40 px, not at the card's far end: in a wide
+   card (landscape, the totals narrower) it sat far from the rows it belongs to (user,
+   2026-11-12). */
+.lh-bank {
+  flex-flow: row wrap;
+  gap: 20px 40px;
+  align-items: center;
+  justify-content: flex-start;
+}
+
+/* The rows take what the QR leaves and wrap there: a long account name sized them to its
+   one-line width and pushed the QR under them, leaving the card's right side empty (user,
+   2026-11-02). Only an unbreakable figure wider than that room moves the QR down. */
+
+/* The UPI block stays beside the rows only while they keep about 300 px (labels on one line,
+   values of some 20 characters); in less, the rows wrapped word by word into a tall narrow
+   column, so the UPI block moves under them and they take the card's width (user, 2026-11-12).
+   Short details ask only for their own width (max-width: max-content), so the QR stays beside
+   them; an unbreakable figure still widens them (min-width). */
+.lh-bank-main {
+  display: flex;
+  flex: 1 1 calc(300px * var(--lh-text-scale, 1));
+  flex-direction: column;
+  gap: 8px;
+  min-width: min-content;
+  max-width: max-content; /* no wider than its rows: the UPI block follows them */
+  align-self: flex-start;
+}
+
+.lh-bottom-main {
+  min-width: min-content;
+}
+
+/* Terms, notes, additional information and attachments take the column's width, never set it:
+   a wide table in the notes (a technical specification) made the column so wide the totals
+   wrapped under all of it, pages below the bank details (user, 2026-11-12). Their text and
+   tables wrap to the column instead. The bank details still widen it (a long account number). */
+.lh-bottom-main > .lh-card:not(.lh-bank) {
+  contain: inline-size;
+}
+
+/* As wide as its widest unbroken line (the UPI ID or the QR), at least 140 px; the note wraps
+   to it. A long ID (Mediexihealthcare@okhdfcbank) ran out of the card at a fixed 200 px. */
+.lh-upi {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: min-content;
+  min-width: 140px;
+  max-width: 100%;
+  text-align: center;
+}
+
+/* "Scan to pay via UPI" reads as a heading, as "Bank Details": theme colour, 16 px medium (user
+   requests, 2026-10-24). */
+
+/* "Scan to pay via UPI" in the theme colour, semibold, as the design's caption. */
+.lh-upi-caption {
+  color: var(--lh-accent-text);
+  font-family: var(--lh-label-font);
+  font-size: calc(var(--lh-font-size-section) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--lh-lh);
+  letter-spacing: 0;
+}
+
+.lh-upi-qr {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+.lh-upi-id {
+  max-width: 100%;
+  color: var(--lh-ink); /* semibold under the QR (Letterhead design) */
+  overflow-wrap: break-word; /* only an ID wider than the whole card breaks */
+  font-size: calc(var(--lh-font-size-sm) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  line-height: var(--lh-lh);
+}
+
+/* The UPI note at 11 px, like the item codes (user request, 2026-10-24). */
+.lh-upi-note {
+  margin-top: -6px;
+  color: var(--lh-label);
+  font-size: calc(var(--lh-font-size-label) * var(--lh-text-scale, 1)); /* 12 px, Refrens' Letterhead */
+  line-height: 1.35; /* 11 px on 14.85 px */
+}
+
+/* Terms: numbered as refrens.com numbers them, 4 px apart. */
+.lh-terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px; /* Refrens' Letterhead */
+  padding-inline-start: 1.5em;
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  letter-spacing: -0.25px;
+  line-height: var(--lh-lh);
+}
+
+.lh-terms-list > li {
+  overflow-wrap: anywhere; /* a long unbroken word or link breaks inside the card */
+}
+
+.lh-terms-list > li::marker {
+  color: var(--lh-ink); /* the numbers in the text colour, as refrens.com */
+}
+
+.lh-note-body {
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  letter-spacing: -0.25px;
+  line-height: var(--lh-lh);
+  overflow-wrap: break-word;
+}
+
+/* A long file name is cut with an ellipsis; it never sets the column's width. */
+.lh-attachments {
+  contain: inline-size;
+  padding: 0;
+  list-style: decimal inside; /* numbered, as Refrens' native Letterhead lists them; inside, so
+                                 the clipped (ellipsis) line keeps its number */
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+}
+
+.lh-attachments > li + li {
+  margin-top: 4px;
+}
+
+.lh-attachments > li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lh-attachments a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* A payment in another currency: its business-currency amount under it. */
+.lh-payment-converted {
+  display: block;
+  color: var(--lh-muted);
+}
+
+/* ------------------------------------------------------------ totals */
+
+/* Label on the left, figure on the right: a grid spaced by its gaps, rows 12 px apart and the
+   figure 20 px from its label, no padding (user request, 2026-10-24). Hidden rows (the
+   widget's display: none !important) take no gap. */
+.lh-totals-table {
+  display: block;
+  width: 100%;
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  letter-spacing: -0.25px;
+  line-height: var(--lh-lh);
+}
+
+.lh-totals-table .lh-totals {
+  display: grid;
+
+  /* The labels never narrower than their longest word, and the figures at most 60 % of the row:
+     a long custom total ("Custom Valuewswwwww BBVGUHUTTG") took nearly all of it and the labels
+     broke letter by letter ("CGS/T", "Tot/al"; real PDF, quotation A00052-E, 2026-11-01). */
+  grid-template-columns: minmax(min-content, 1fr) fit-content(60%);
+  gap: 4px 20px; /* rows 24 px apart (Letterhead design) */
+}
+
+/* A totals row left with only invisible characters takes no room (helpers removeHiddenSymbol). */
+.lh-totals-table .lh-totals > tr.is-blank-row {
+  display: none;
+}
+
+.lh-totals-table .lh-totals > tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+
+.lh-totals-table .lh-totals th,
+.lh-totals-table .lh-totals td {
+  padding: 0;
+  font-weight: 400;
+  text-align: start;
+}
+
+.lh-totals-table .lh-totals .ceres-subtotal-label {
+  color: var(--lh-label);
+  overflow-wrap: break-word;
+}
+
+/* Labels grey and regular, figures in the ink colour (Letterhead design). */
+.lh-totals-table .lh-totals .ceres-subtotal-value {
+  font-weight: 500;
+  white-space: nowrap;
+  text-align: end;
+}
+
+/* The grand total between two ink rules, label and figure 18 px bold (Letterhead design). */
+.lh-totals-table .lh-totals .lh-grand-row {
+  margin-top: 12px;
+}
+
+.lh-totals-table .lh-totals .lh-grand-row > * {
+  align-self: stretch;
+  padding: 10px 0;
+  border-top: 1px solid var(--lh-ink);
+  border-bottom: 1px solid var(--lh-ink);
+  color: var(--lh-strong);
+  font-size: calc(var(--lh-font-size-grand) * var(--lh-text-scale, 1));
+  font-weight: 600 /* never above 600 (user rule) */;
+  line-height: 1.3333;
+  letter-spacing: 0;
+}
+
+/* The grand total's figure in the theme colour, as Refrens' native Letterhead (user,
+   2026-12-01); the label stays in the ink colour. A light theme colour uses the ink
+   (--lh-accent-text). */
+.lh-totals-table .lh-totals .lh-grand-row > .ceres-subtotal-value {
+  color: var(--lh-accent-text);
+}
+
+/* Payment Record's Due Amount in the theme colour too (native Letterhead). */
+.lh-payment-record [class~="lh-meta-dueAmount"] > .lh-field-value {
+  color: var(--lh-accent-text);
+}
+
+/* The rules run across the column gap, so they read as one line. */
+.lh-totals-table .lh-totals .lh-grand-row > .ceres-subtotal-label {
+  margin-inline-end: -20px;
+  padding-inline-end: 20px;
+}
+
+.lh-totals-table .lh-totals .lh-grand-row .ceres-subtotal-converted {
+  color: var(--lh-muted);
+  font-size: calc(var(--lh-font-size-xs) * var(--lh-text-scale, 1));
+  font-weight: 400;
+}
+
+.lh-totals-table .lh-totals .ceres-subtotal-row-due > * {
+  font-weight: 600;
+}
+
+.lh-totals-table .lh-totals .ceres-subtotal-note,
+.lh-totals-table .lh-totals .ceres-subtotal-converted,
+.lh-totals-table .lh-totals .ceres-subtotal-extra {
+  color: var(--lh-muted);
+  font-size: calc(var(--lh-font-size-xs) * var(--lh-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--lh-lh);
+  letter-spacing: 0;
+}
+
+.lh-totals-table .lh-totals .lh-grand-row .ceres-subtotal-converted {
+  line-height: var(--lh-lh);
+}
+
+.lh-totals-table .lh-totals .lh-extra-row > td {
+  white-space: normal;
+  overflow-wrap: anywhere; /* a custom value wraps within its 60 %, however long its words */
+}
+
+/* A custom total's text value ("Custom Value …") wraps; its figures, if it has any, still do not
+   (only a figure carries data-testid="num", numbers never wrap). */
+.lh-totals-table .lh-totals .lh-extra-row .lh-num:not([data-testid="num"]) {
+  white-space: normal;
+}
+
+/* A custom field under the totals: its name bold, its value regular (refrens.com). */
+.lh-totals-table .lh-totals .lh-extra-row > .ceres-subtotal-label {
+  font-weight: 600;
+}
+
+/* The amount in words under the grand total: its caption, then the words (Letterhead design). */
+.lh-doc .lh-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  color: var(--lh-ink);
+  overflow-wrap: break-word;
+}
+
+.lh-doc .lh-words-value {
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-words) * var(--lh-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--lh-lh);
+}
+
+/* ------------------------------------------------------------ signature */
+
+/* "For <business>", the signature on a 60 px neutral-50 panel, "Authorised Signatory". */
+.lh-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  letter-spacing: -0.25px;
+}
+
+/* As refrens.com's own Letterhead template signs (user, 2026-11-03): on the paper, no panel,
+   centred, up to 110 px tall and 220 px wide in proportion (8.5 times the text there), the
+   name under it. */
+.lh-signature-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lh-signature-for,
+.lh-signature-label {
+  color: var(--lh-ink);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+}
+
+.lh-signature-mark .lh-signature-image {
+  display: block;
+  width: auto;
+  max-width: min(220px, 100%);
+  height: auto;
+  max-height: 110px;
+  object-fit: contain;
+}
+
+.lh-signature-banner {
+  padding: 8px;
+  color: var(--lh-muted);
+  font-size: calc(var(--lh-font-size-sm) * var(--lh-text-scale, 1));
+}
+
+.lh-signature-banner a {
+  color: var(--lh-accent-text);
+}
+
+/* ------------------------------------------------------------ foot band */
+
+/* A Long PDF in the PDF service is not laid out in print media, yet the service still stamps the
+   every-page letterhead and footer over its margins, wider than the margins it keeps: the same
+   room as a paged PDF's (helpers placeStampRoom) above and below the content (invoice 0030,
+   2026-12-01: the header band ran 21 pt under the stamped letterhead). */
+@media screen {
+  body[class~="isDibella"] .lh-doc.is-pageless {
+    padding-top: var(--lh-stamp-top, 0);
+    padding-bottom: var(--lh-stamp-bottom, 0);
+  }
+}
+
+/* The tinted header band sits straight under the letterhead image in the preview, no white
+   strip between them (user, 2026-12-01), as print already lays it; any other first block keeps
+   the 24 px letterhead gap. */
+@media screen {
+  body:not([class~="isDibella"]) .lh-doc:has(.lh-letterhead:not(.is-empty)) .lh-page-body > .lh-band:first-child {
+    margin-top: calc(-1 * var(--lh-section-gap));
+  }
+}
+
+/* The tinted foot band sits straight on the letterhead footer, no white strip between them
+   (user, 2026-11-30); any other last block keeps the 24 px letterhead gap. */
+.lh-doc .lh-page-body > .lh-foot-band + .lh-letterhead-footer,
+.lh-doc .lh-page-body > .lh-foot-band + .refrens-branding-widget:empty + .lh-letterhead-footer {
+  margin-top: calc(-1 * var(--lh-section-gap));
+}
+
+/* The tint, edge to edge, 24 px inside (Letterhead design), holding what Refrens' native
+   Letterhead puts there (quotation A00052-E): Terms and Notes | Bank and UPI, then Additional
+   Information, then Attachments, 24 px apart. */
+.lh-foot-band {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  margin-inline: calc(-1 * var(--lh-gutter));
+  padding: 24px var(--lh-gutter);
+  background: var(--lh-tint);
+}
+
+/* Terms and Notes in the left column, Bank and UPI in the right, as Refrens' native Letterhead
+   (about 2 : 3); a long account name wraps in its column (bank-wrap rule) instead of pushing
+   the bank details under the terms. Either one alone takes the whole row. */
+.lh-foot-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px 40px;
+  align-items: start;
+}
+
+.lh-foot-row > :only-child {
+  grid-column: 1 / -1;
+}
+
+.lh-foot-row:not(:has(> *)) {
+  display: none;
+}
+
+.lh-foot-terms {
+  display: flex;
+  flex: 1 1 calc(300px * var(--lh-text-scale, 1));
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+/* Their text wraps to the column and never widens it (a wide table in the notes). */
+.lh-foot-terms > .lh-card {
+  contain: inline-size;
+}
+
+/* Bank rows from the column's start, the UPI block right after them (bank-wrap rule); with no
+   terms or notes the bank details move to the left edge (user, 2026-12-01). */
+.lh-foot-row > .lh-bank {
+  justify-content: flex-start;
+  margin-inline-start: 0;
+}
+
+.lh-foot-band .lh-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.lh-foot-band .lh-card-title {
+  font-size: calc(var(--lh-font-size-section) * var(--lh-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--lh-lh);
+}
+
+/* Terms 12 px apart; numbered as refrens.com prints them (the design shows none: flagged). */
+.lh-foot-band .lh-terms-list {
+  gap: 12px;
+  letter-spacing: 0;
+}
+
+/* The UPI QR on the tint with no frame around it (user, 2026-12-01: no padding); 120 px, the
+   code's own white ground. */
+.lh-foot-band .lh-upi-qr {
+  padding: 0;
+  background: var(--lh-paper);
+}
+
+/* ------------------------------------------------------------ summaries (shared widgets) */
+
+/* The summaries in the item table's colours: a lighter theme rule between cells (ruled both
+   ways), the tinted heading row in theme-coloured capitals (Letterhead design). */
+.lh-widget-table {
+  --lh-line: color-mix(in srgb, var(--lh-accent-text) 45%, var(--lh-paper));
+
+  gap: 8px;
+}
+
+/* Rounded at all four corners like the item table (user request, 2026-10-23); never scrolls.
+   The wrapper clips the header's top corners; the cells draw the grid and the outline, the
+   last row its rounded bottom corners, and nothing grey runs beside the header. */
+.lh-widget-table .ceres-table-section {
+  margin: 0;
+  overflow: clip;
+  border-radius: 8px;
+}
+
+.lh-widget-table .ceres-table-section > .ceres-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* HSN and Tax Summary: every column the same width (user request, 2026-10-23). */
+.lh-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.lh-widget-table .ceres-table-heading {
+  display: none; /* the card's own title names the table */
+}
+
+.lh-widget-table .ceres-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--lh-ink);
+  font-family: var(--lh-table-font);
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  letter-spacing: -0.25px;
+  line-height: var(--lh-lh);
+}
+
+/* Summary tables are ruled both ways, header included, so each figure reads against its
+   column and row (user request, 2026-10-23). */
+.lh-widget-table .ceres-table th,
+.lh-widget-table .ceres-table td {
+  padding: 6px 8px;
+  border: 0;
+  border-inline-end: 1px solid var(--lh-line);
+  border-bottom: 1px solid var(--lh-line);
+  white-space: nowrap;
+}
+
+.lh-widget-table .ceres-table :is(tbody, tfoot) td:first-child {
+  border-inline-start: 1px solid var(--lh-line);
+}
+
+.lh-widget-table .ceres-table > :last-child > tr:last-child > td:first-child {
+  border-end-start-radius: 8px;
+}
+
+.lh-widget-table .ceres-table > :last-child > tr:last-child > td:last-child {
+  border-end-end-radius: 8px;
+}
+
+/*
+ * A summary wider than the page (a Batch Summary with many columns or a long item name)
+ * wraps its headings and text cells rather than run off the page; figures and dates still
+ * never wrap. A table that fits keeps every cell on one line.
+ */
+.lh-widget-table .ceres-table thead th,
+.lh-widget-table .lh-stock-table td:not(.lh-num) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.lh-widget-table .ceres-table thead tr {
+  background: var(--lh-head-tint);
+}
+
+.lh-widget-table .ceres-table thead th {
+  background: none;
+  color: var(--lh-on-accent);
+  font-size: calc(var(--lh-font-size-caption) * var(--lh-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.lh-widget-table .ceres-table thead tr:first-child th {
+  border-top: 1px solid var(--lh-line);
+}
+
+.lh-widget-table .ceres-table thead tr th:first-child {
+  border-inline-start: 1px solid var(--lh-line);
+}
+
+.lh-widget-table .ceres-table thead tr:first-child th:first-child {
+  border-start-start-radius: 8px;
+}
+
+.lh-widget-table .ceres-table thead tr:first-child th:last-child {
+  border-start-end-radius: 8px;
+}
+
+.lh-widget-table .ceres-table tbody tr:nth-child(even) {
+  background: none;
+}
+
+.lh-widget-table .ceres-table tfoot td {
+  background: var(--lh-fill);
+  font-weight: 600;
+}
+
+.lh-widget-table .ceres-table .ceres-table-words {
+  background: var(--lh-paper);
+  color: var(--lh-ink);
+  font-size: inherit;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* The summaries sit without a box: the title, then the table. Terms, notes, additional info
+   and attachments too: the title, then the text (user request, 2026-10-24). */
+.lh-card:is(
+    .lh-widget-table,
+    [data-section="terms"],
+    [data-section="notes"],
+    [data-section="additional"],
+    [data-section="attachments"]
+  ) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Right-to-left: the widgets' own first-column and words alignment, mirrored. */
+.lh-doc[dir="rtl"] .lh-widget-table .ceres-table :is(th, td):first-child {
+  text-align: right;
+}
+
+.lh-doc[dir="rtl"] .lh-widget-table .ceres-table .ceres-table-words {
+  text-align: right !important;
+}
+
+/* A summary with no rows renders nothing: no empty card. */
+.lh-widget-table:not(:has(.ceres-table)) {
+  display: none;
+}
+
+/* Refrens' closing line from the document's contact details: "For any enquiry, reach out via…". */
+.lh-enquiry {
+  color: var(--lh-ink);
+  text-align: center; /* user request, 2026-10-23 */
+  font-size: calc(var(--lh-font-size-s) * var(--lh-text-scale, 1));
+  line-height: var(--lh-lh);
+}
+
+/* ------------------------------------------------------------ markdown (notes, descriptions) */
+
+/*
+ * The markdown viewer brings its own stylesheet, loaded after the template's; these selectors
+ * outrank it, so descriptions and notes read the same whichever loads first.
+ */
+.lh-doc .lh-item-desc .toastui-editor-contents,
+.lh-doc .lh-note-body .toastui-editor-contents {
+  max-width: 100%;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.lh-doc .lh-item-desc .toastui-editor-contents *:not(table),
+.lh-doc .lh-note-body .toastui-editor-contents *:not(table) {
+  line-height: inherit;
+}
+
+.lh-doc .lh-item-desc .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6),
+.lh-doc .lh-note-body .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.lh-doc
+  .lh-item-desc
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div),
+.lh-doc
+  .lh-note-body
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div) {
+  margin-top: 4px; /* paragraphs close, like list points */
+}
+
+/* Right-to-left: the markdown widget places list numbers and bullets on the left (absolutely,
+   at a negative left margin), so in an RTL document they sat on top of the text ("properly3",
+   user 2026-12-01 with Enable right-to-left script). Mirrored: the marker on the right, in the
+   list's start padding, none at its end. */
+.lh-doc[dir="rtl"] .toastui-editor-contents :is(ol, ul) {
+  padding-inline-end: 0;
+}
+
+.lh-doc[dir="rtl"] .toastui-editor-contents ol > li::before {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  margin: 0;
+  margin-inline-start: -28px;
+}
+
+.lh-doc[dir="rtl"] .toastui-editor-contents ul > li::before {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  margin: 0;
+  margin-inline-start: -17px;
+}
+
+.lh-doc .lh-item-desc .toastui-editor-contents li + li,
+.lh-doc .lh-note-body .toastui-editor-contents li + li {
+  margin-top: 4px;
+}
+
+/*
+ * Tables written into a description or note, as Refrens' own Letterhead template draws them
+ * (user, 2026-11-04): the heading row in the theme colour with white text, the body on a light
+ * tint of it, no rules between the cells, a thin tinted outline, square corners; 6 px 8 px in
+ * every cell, like the items table.
+ */
+.lh-doc .lh-item-desc .toastui-editor-contents table,
+.lh-doc .lh-note-body .toastui-editor-contents table {
+  border: 1px solid color-mix(in srgb, var(--lh-accent) 22%, var(--lh-paper));
+  border-collapse: collapse;
+  background: color-mix(in srgb, var(--lh-accent) 12%, var(--lh-paper));
+}
+
+.lh-doc .lh-item-desc .toastui-editor-contents :is(th, td),
+.lh-doc .lh-note-body .toastui-editor-contents :is(th, td) {
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: var(--lh-ink);
+  text-align: start;
+  height: auto; /* the viewer's 32 px on top of the padding made every row 44 px tall */
+}
+
+.lh-doc .lh-item-desc .toastui-editor-contents th,
+.lh-doc .lh-note-body .toastui-editor-contents th {
+  background: var(--lh-accent);
+  color: var(--lh-on-accent);
+  font-weight: 500;
+}
+
+/* Each heading overlaps the next by a pixel, as the items table's: painted cell by cell, the
+   hairline seams between them showed the body's tint as light lines. */
+.lh-doc .lh-item-desc .toastui-editor-contents th:not(:last-child),
+.lh-doc .lh-note-body .toastui-editor-contents th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--lh-accent);
+}
+
+/* List markers in the text's own colour (user request): the viewer greys both. */
+.lh-doc .lh-item-desc .toastui-editor-contents :is(ul, ol) > li::before,
+.lh-doc .lh-note-body .toastui-editor-contents :is(ul, ol) > li::before {
+  color: currentcolor;
+}
+
+/* The bullet is a dot painted with a background, not text. */
+.lh-doc .lh-item-desc .toastui-editor-contents ul > li::before,
+.lh-doc .lh-note-body .toastui-editor-contents ul > li::before {
+  background-color: currentcolor;
+}
+
+
+/* ------------------------------------------------------------ narrow screens */
+
+/*
+ * Narrow pages. The layout answers to its own width, not the screen's (a container query):
+ * a phone, an A5 page and A4 at a large print size (zoomSize 1.1–1.2, which the renderer
+ * applies as html zoom) all leave it under the design's widths, and a media query sees
+ * none of the last two. The container is .lh-doc on screen and the page body in print, so
+ * the footer fixed to each printed page is never inside it.
+ */
+.lh-doc {
+  container: lh-doc / inline-size;
+}
+
+@media screen and (width <= 720px) {
+  .lh-doc {
+    --lh-gutter: 16px;
+  }
+}
+
+/* Under 600 px: the cards stack one per row, the totals take the full width under the cards,
+   the UPI QR goes under the bank rows. */
+@container lh-doc (width < 600px) {
+  /* The band stacks: the logo, the title, the seller; the cards two across. */
+  .lh-band {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .lh-band > .lh-logo {
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .lh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lh-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .lh-bottom-side {
+    flex-basis: auto;
+    margin-inline-start: 0;
+    padding-block: 0;
+  }
+
+  .lh-bank {
+    flex-wrap: wrap;
+  }
+
+  .lh-upi {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  /* Headings wrap; a summary's first column is a date, a code or a rate, and never does. */
+  .lh-widget-table .ceres-table th {
+    white-space: normal;
+  }
+}
+
+/* Under 640 px (A5, A4 at text scale 1.2, a tablet): the cards two across. Not 760: A4 at
+   margin 1 prints 734 px wide and its cards went two across, a long details card then ran a
+   page and left no room to stretch the table (quotation LTG3443, 2026-11-30). */
+@container lh-doc (width < 640px) {
+  .lh-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Under 420 px (a phone): the band's inset narrows with the page's. */
+@container lh-doc (width < 420px) {
+  .lh-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* refrens.com on a phone: up to 180 px wide. */
+  .lh-doc .lh-logo .lh-logo-image {
+    max-width: 180px;
+  }
+
+  .lh-doc .lh-logo img.is-sizeless {
+    width: 180px;
+  }
+}
+
+/* ------------------------------------------------------------------ print / PDF */
+
+/*
+ * Print at the screen's size, as the E-commerce template does (user, 2026-11-02, after a day at
+ * Refrens' 75 %: the print preview read too small): 13 px body text prints at 13 px at text
+ * scale 1; 0.8, 0.9, 1.1 and 1.2 print at 80, 90, 110 and 120 % (user, 2026-11-02: Smaller
+ * printed as Normal), by the renderer's html zoom or, at 0.8 and unset, the template's own
+ * (helpers.ts mapPrint ownPrintZoom). The page fills the printable width with
+ * no gutter of its own (margins belong to the browser or the PDF service).
+ */
+@media print {
+  .lh-doc {
+    /* Every text size prints as on screen, headings too (user, 2026-10-21: print 1:1). */
+    --lh-gutter: 0px;
+
+    /*
+     * Nothing shrinks to fit the paper: every text, the tables' included, prints at the print
+     * size (zoomSize, the renderer's html zoom), and a table too wide for the page is cut off at
+     * its edge (.lh-items-scroll clips it); landscape gives it room (user, 2026-11-01).
+     */
+    zoom: var(--lh-print-scale, 1);
+    width: calc(100% / var(--lh-print-scale, 1));
+
+    /* Never wider than the paper's printable width (helpers.ts mapPrint): Refrens' PDF
+       service lays the page out in a window wider than the paper before it prints. */
+    max-width: calc(var(--lh-print-width, 100000px) / var(--lh-print-scale, 1));
+
+    /* Centred: a browser's own print keeps 1 cm margins, so a document set to wider ones
+       (xMargins 2) sits in the middle of the page rather than against its left edge. */
+    margin: 0 auto;
+  }
+
+  /* Refrens' PDF service (body.isDibella) lays the page out in its own window before it
+     prints, narrower than a landscape or A3 page: the document takes the paper's printable
+     width there, so the table is fitted to the paper and not to the window. */
+  [class~="isDibella"] .lh-doc {
+    width: calc(var(--lh-print-width, 100%) / var(--lh-print-scale, 1));
+    max-width: none;
+  }
+
+  /* A browser's own print: the paper's whole width, whichever way its dialog turns it (user,
+     2026-11-03: landscape kept the portrait width, the sides left empty). */
+  body:not([class~="isDibella"]) .lh-doc.is-browser-print {
+    max-width: none;
+  }
+
+  .lh-status.no-print {
+    display: none;
+  }
+
+  /* The planner's widths are for the 1000 px canvas: on paper the table sizes to the page. */
+  .lh-doc .lh-items th[style]:not(.lh-col-serial) {
+    width: auto !important;
+  }
+
+  /* The screen's Description floor (.lh-items .lh-desc-min) gives way to the page width. */
+  .lh-items .lh-desc-min {
+    display: none;
+  }
+
+  .lh-items-scroll,
+  .lh-widget-table {
+    overflow: clip;
+  }
+
+  /* Column headings repeat on every page a table spans; its totals print once, at the end. */
+  .lh-items > thead,
+  .lh-widget-table .ceres-table thead {
+    display: table-header-group;
+  }
+
+  .lh-widget-table .ceres-table tfoot {
+    display: table-row-group;
+  }
+
+  /* Summary-table rows stay whole. Each line item prints whole: its name, description and
+     image rows move to the next page together (user rule, 2026-10-19). */
+  .lh-widget-table .ceres-table tr,
+  .lh-items > tbody > tr {
+    break-inside: avoid;
+  }
+
+  /* A group's heading row goes with its first item: never left alone at a page's foot (user
+     rule: a heading stays with its content, 2026-10-24). */
+  .lh-items .lh-item-row.has-name-row,
+  .lh-items .lh-detail-row,
+  .lh-items .lh-image-row,
+  .lh-items .lh-group-row + tr {
+    break-before: avoid;
+  }
+
+  /* The item's first image stays with it; a page may break before each later image (a row
+     each), never through one: a two-image row split under the repeated heading, the second
+     image's top touching it (quotation 2026/02/1355, 2026-12-01). */
+  .lh-items .lh-image-row.is-more {
+    break-before: auto;
+  }
+
+  .lh-items .lh-image-row {
+    break-inside: avoid;
+  }
+
+  /* An item's original images never taller than 55 % of a page, in proportion, so an item
+     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  .lh-large-image {
+    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --lh-vh is the
+       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
+    max-height: min(calc(0.55 * (100 * var(--lh-vh, 1vh) - var(--lh-repeat-height, 0px))), 600px); /* 55 % of what the repeated letterhead / footer leave (helpers prepareBrowserPrint) */
+
+    /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
+       page, past the table's room, and the whole table printed at 98 % to make way for it. */
+    max-width: 100%;
+    object-fit: contain;
+
+    /* Capped, the picture sits at the row's start, not in the middle of its box (user,
+       2026-11-12). */
+    object-position: left top;
+  }
+
+  .lh-doc[dir="rtl"] .lh-large-image {
+    object-position: right top;
+  }
+
+  /* A row cut by a page break (an item taller than what is left of the page) closes with a
+     rule at the page's foot, and every page's piece of the table with it (user rule,
+     2026-10-20): the item table's repeated footer (.lh-items-corners, below) draws that rule
+     and the rounded corners under each page's last row. The items wrapper draws no rule of
+     its own: a newer Chrome's print runs a box broken across pages down to the page's foot,
+     so its rule came out a second line under the table, apart from it (user, 2026-11-12).
+     Chrome 122 (the PDF service) ends the piece at the last row, where the footer is. */
+  .lh-doc.is-stretch .lh-items-scroll {
+    --lh-column-rule-width: 1px;
+  }
+
+  :where(.lh-doc.is-stretch .lh-items) > :where(thead, tbody, tfoot) {
+    background-color: var(--lh-paper);
+  }
+
+
+  /* A table in a description or note breaks between its rows, its headings repeated at the top
+     of every page it spans (user, 2026-10-19). */
+  .lh-doc :is(.lh-item-desc, .lh-note-body) .toastui-editor-contents thead {
+    display: table-header-group;
+  }
+
+  .lh-doc :is(.lh-item-desc, .lh-note-body) .toastui-editor-contents tr {
+    break-inside: avoid;
+  }
+
+
+  /* The totals stay together. */
+  .lh-totals-table {
+    break-inside: avoid;
+  }
+
+  /*
+   * A table split across pages would draw its outline down to the foot of the page; the
+   * cells draw it instead, so each page's table ends right under its last row.
+   */
+  .lh-items {
+    border: 0;
+  }
+
+  /* Boxes and short sections never split across pages; a heading stays with its content. The
+     totals column (totals, words, signature) stays whole; the left column beside it carries
+     its terms and notes on line by line (Letterhead design: they sit under the bank details). */
+  .lh-bottom-side,
+  .lh-card,
+  .lh-words,
+  .lh-signature,
+  .lh-doc .lh-letterhead-footer:not(.lh-footer-spacer) {
+    break-inside: avoid;
+  }
+
+  /* The last-page footer never starts a page by itself (a Legal or text-scale-1.2 PDF ended on
+     a page holding only the footer): the content before it goes over with it. */
+  .lh-page-body > .lh-letterhead-footer {
+    break-before: avoid-page;
+  }
+
+  /* Released (helpers releaseTallFooter) when the part before it and the footer together are
+     taller than a page: kept, Chrome left a page holding only the part before it. */
+  .lh-page-body > .lh-letterhead-footer.is-released {
+    break-before: auto;
+  }
+
+  .lh-card-title {
+    break-after: avoid-page;
+  }
+
+  /* The header band prints whole; the cards above the items break between their lines, a
+     long custom field line by line (field-line-breaks rule: moved whole, it left page 1 mostly
+     empty), each tab title with its first line. In print the page has no gutter of its own
+     (margins are the paper's), so the tinted bands keep 16 px inside. */
+  .lh-band {
+    break-inside: avoid;
+  }
+
+  .lh-box {
+    break-inside: auto;
+  }
+
+  .lh-doc .lh-band,
+  .lh-doc .lh-foot-band {
+    padding-inline: 16px;
+  }
+
+  /* The foot band split by a page break keeps its 24 px inside on every piece: the tint and
+     padding are drawn again at the foot of one page and the top of the next, so what continues
+     there never starts at the band's very edge (user, 2026-12-01). */
+
+  /*
+   * The foot band in print: its tint and padding are painted on its parts (the Terms | Bank row,
+   * Additional Information, Attachments), not on the band box, so it breaks between and inside
+   * them like any content. Kept whole it went to the next page and left the page above half
+   * empty (invoice 0011, 2026-12-01); painted on the band, a part that moved on left an empty
+   * tinted box behind (invoice 2253). Each part split by a page keeps its padding (clone).
+   */
+  .lh-doc .lh-page-body > .lh-foot-band {
+    gap: 0;
+    padding: 0;
+    background: none;
+  }
+
+  .lh-doc .lh-foot-band > * {
+    padding: 12px 16px;
+    background: var(--lh-tint);
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .lh-doc .lh-foot-band > :first-child {
+    padding-top: 24px;
+  }
+
+  .lh-doc .lh-foot-band > :last-child {
+    padding-bottom: 24px;
+  }
+
+  .lh-tab {
+    break-after: avoid-page;
+  }
+
+  /* A table too wide for the page at the design's 12 px cell padding prints with 6 px
+     (helpers.ts printTight): the text keeps its size. */
+  .lh-items.is-print-tight > * > tr > :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  .lh-title-block {
+    break-after: avoid-page;
+  }
+
+  /* The enquiry line never starts a page alone (user rule): the content before it comes along. */
+  .lh-doc .lh-enquiry {
+    break-before: avoid-page;
+  }
+
+  /*
+   * Terms and Conditions, Notes and Attachments carry on line by line across a page break
+   * (user rule), and so does the row that holds them; a list item still keeps its lines.
+   */
+  .lh-card:is(
+      [data-section="terms"],
+      [data-section="notes"],
+      [data-section="additional"],
+      [data-section="attachments"]
+    ) {
+    break-inside: auto;
+  }
+
+
+  /*
+   * Footer on every page (pdfOptions.footerOnLastPage off): the real footer is fixed to the
+   * foot of each printed page and the frame's repeating <tfoot> holds an invisible copy of it.
+   * Last page only: it follows the content, and helpers.ts sets it on the page's bottom edge.
+   */
+  .lh-page-frame {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .lh-page-frame > tbody {
+    display: table-row-group;
+  }
+
+  .lh-page-frame-header {
+    display: table-header-group;
+  }
+
+  /* The repeated letterhead keeps the 16 px section gap above each page's content. */
+  .lh-page-frame-header .lh-letterhead:not(.is-empty) {
+    margin-bottom: var(--lh-section-gap);
+  }
+
+  /*
+   * Chrome stops repeating a page header (and the footer's spacer) taller than about a quarter
+   * of the page: a full-width letterhead on a landscape page lost its copies after page 1
+   * (measured 2026-10-23, A4 / A5 / Letter landscape). The every-page copies keep within a
+   * fifth of the page height, scaled whole; portrait pages keep them at full width.
+   */
+  .lh-page-frame-header .lh-letterhead img,
+  .lh-letterhead-footer.lh-footer-fixed img,
+  .lh-footer-spacer img {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(20 * var(--lh-vh, 1vh));
+  }
+
+  .lh-page-frame-footer {
+    display: table-footer-group;
+  }
+
+  .lh-page-frame > * > tr {
+    display: table-row;
+  }
+
+  .lh-page-frame > * > tr > td {
+    display: table-cell;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  /*
+   * A browser's own print (Refrens' Print button, Ctrl+P): the page's top and bottom margins are
+   * 0 (helpers.ts applyBrowserPrintPage), which keeps Chrome from printing its date, title, URL
+   * and page-number stamps there (user, 2026-11-02). A row at the top and foot of the page frame,
+   * repeated on each page, gives every page its 1 cm back; an every-page letterhead or footer
+   * image sits on the page's edge instead, as the PDF service stamps it. Never in the PDF
+   * service (its own margins) nor on a Long PDF (one page, no @page rule).
+   */
+  .lh-page-frame > * > tr.lh-page-margin {
+    display: none;
+  }
+
+  body:not([class~="isDibella"]) .lh-doc:not(.is-pageless) .lh-page-frame > * > tr.lh-page-margin {
+    display: table-row;
+  }
+
+  .lh-page-frame > * > tr.lh-page-margin > td {
+    height: calc(1cm / var(--lh-page-zoom, 1));
+  }
+
+  /* The PDF service's stamped letterhead and footer, taller than their margins on a page wider
+     than A4 portrait: that much more room (helpers.ts placeStampRoom, user 2026-11-02). */
+  .lh-page-frame > * > tr.lh-stamp-room {
+    display: none;
+  }
+
+  body[class~="isDibella"] .lh-doc:not(.is-pageless) .lh-page-frame > * > tr.lh-stamp-room {
+    display: table-row;
+  }
+
+  .lh-page-frame > * > tr.lh-stamp-room.is-top > td {
+    height: var(--lh-stamp-top, 0);
+  }
+
+  .lh-page-frame > * > tr.lh-stamp-room.is-bottom > td {
+    height: var(--lh-stamp-bottom, 0);
+  }
+
+  /* The PDF service's own "electronically generated" line, as it prints it on Refrens'
+     templates: centred at the foot of every page, at the template's smallest size, 10 px
+     (helpers.ts ownSignatureNote). */
+  body[class~="isDibella"] .lh-doc:not(.is-pageless) .lh-page-frame > * > tr.lh-signature-note {
+    display: table-row;
+  }
+
+  .lh-page-frame > * > tr.lh-signature-note > td > p {
+    margin: 0;
+    padding-top: 12px;
+    color: var(--lh-ink);
+    font-size: calc(10px * var(--lh-text-scale, 1));
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  /* The stamped letterhead and footer reach into the page area there: the document's white
+     ground and the watermark painted over their edges (user, 2026-11-03). The paper is white;
+     the watermark keeps to the room between them (only where that room is added: A4 portrait
+     keeps its watermark as it was). */
+  body[class~="isDibella"] .lh-doc {
+    background: transparent;
+  }
+
+  /* The watermark setting's scale grows the box around its centre: the box is that much
+     smaller, so the scaled watermark still fits the room. */
+  :root[data-lh-stamp-room] body[class~="isDibella"]::after {
+    --lh-mark-room: calc(100% - var(--lh-stamp-page-top, 0px) - var(--lh-stamp-page-bottom, 0px));
+
+    /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
+    --lh-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
+    --lh-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --lh-mark-turn: calc(var(--lh-mark-cos) + var(--lh-mark-sin));
+    --lh-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--lh-mark-turn)));
+    --lh-mark-gap: calc((var(--lh-mark-room) - var(--lh-mark-room) / var(--lh-mark-shrink)) / 2);
+
+    top: calc(var(--lh-stamp-page-top, 0px) + var(--lh-mark-gap));
+    height: calc(var(--lh-mark-room) / var(--lh-mark-shrink));
+  }
+
+  body:not([class~="isDibella"]) .lh-doc:not(.is-pageless) .lh-page-frame-header:has(.lh-letterhead:not(.is-empty)) > tr.lh-page-margin,
+  body:not([class~="isDibella"]) .lh-doc:not(.is-pageless) .lh-page-frame-footer:has(.lh-footer-spacer:not(.is-empty)) > tr.lh-page-margin {
+    display: none;
+  }
+
+  /* The page body is the narrow-page container in print (see the container queries). The
+     letterhead, the template and the footer meet with no gap (user, 2026-11-12: a 16 px strip
+     under the letterhead in print and the PDF). */
+  .lh-doc {
+    container-type: normal;
+    row-gap: 0;
+  }
+
+  /* A browser's print: the frame's 1 cm top margin row is for the pages after the first; on
+     the first it fell under a first-page letterhead (already at the paper's top edge), a 1 cm
+     strip between it and the template. The frame starts under the letterhead instead. */
+  body:not([class~="isDibella"]) .lh-doc:not(.is-pageless) > .lh-letterhead:not(.is-empty) + .lh-page-frame {
+    margin-top: calc(-1cm / var(--lh-page-zoom, 1));
+  }
+
+  /* A plain block in print, its sections spaced by margins: as a flex column, Chrome 122
+     (Refrens' PDF service) moved the whole page body after a first-page letterhead to page 2 at
+     some sizes (text scale 0.9, 2026-11-06), leaving page 1 with the letterhead alone. */
+  .lh-page-body {
+    display: block;
+    container: lh-doc / inline-size;
+  }
+
+  /* Measured once more with the text a touch wider, as Chrome prints it a little wider than it
+     lays it out (helpers.ts stretchItemTable, flowBreakFills): on only while measuring. */
+  .lh-doc.is-flow-measure .lh-page-frame * {
+    letter-spacing: 0.02em;
+  }
+
+  .lh-doc.is-flow-measure .lh-items,
+  .lh-doc.is-flow-measure .lh-items * {
+    letter-spacing: calc(0.02em - 0.25px);
+  }
+
+  /* .lh-doc first: the paragraph reset (.lh-doc p { margin: 0 }) took the enquiry line's gap. */
+  .lh-doc .lh-page-body > * + * {
+    margin-top: var(--lh-section-gap);
+  }
+
+  /* The foot band straight on the last-page footer in print too (blocks are spaced by margins
+     here, not the flex gap). */
+  .lh-doc .lh-page-body > .lh-foot-band + .lh-letterhead-footer,
+  .lh-doc .lh-page-body > .lh-foot-band + .refrens-branding-widget:empty + .lh-letterhead-footer {
+    margin-top: 0;
+  }
+
+  /* 20 px from the band to the cards, as on screen. */
+  .lh-doc .lh-page-body > .lh-band + * {
+    margin-top: 20px;
+  }
+
+  .lh-footer-spacer {
+    padding-top: var(--lh-section-gap);
+    visibility: hidden;
+  }
+
+  .lh-doc .lh-footer-spacer.is-empty {
+    display: none;
+  }
+
+  .lh-letterhead-footer.lh-footer-fixed {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /*
+   * The PDF service draws an every-page letterhead and footer in its own page margins (from
+   * data-ceres-page-header / -footer, policy "all"), so those copies hide there; a first-page
+   * letterhead and a last-page footer stay in the document, as the other templates keep them.
+   */
+  body[class~="isDibella"]
+    .lh-doc
+    .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+    display: none;
+  }
+}
+
+/* A Long PDF is not laid out in print media: its stamped letterhead and footer hide there too
+   (user, 2026-11-02: printed twice). */
+body[class~="isDibella"]
+  .lh-doc.is-pageless
+  .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
+/*
+ * The filler row (helpers.ts stretchItemTable), on screen and in print alike: in print when the
+ * business stretches its tables (.is-stretch), on screen whenever the preview's A4 sheet has
+ * room to fill (user, 2026-10-31). Stretched, the empty row closes the table: the corners move
+ * to it, and the last item's rule goes so the space reads as the table running on, not an empty
+ * box under it (user, 2026-10-26). On screen the Total row stays in the table under it.
+ */
+.lh-doc.is-filled .lh-items .lh-filler {
+  display: table-row;
+}
+
+.lh-doc.is-filled .lh-items > tbody > tr:is(:has(+ .lh-filler), :has(+ tr[style*="none"] + .lh-filler)) > td {
+  --lh-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.lh-doc.is-filled .lh-items > tbody:last-of-type > tr:is(:has(+ .lh-filler), :has(+ tr[style*="none"] + .lh-filler)) > td {
+  border-radius: 0;
+}
+
+.lh-doc.is-filled .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr.lh-filler:last-child > td:first-child {
+  border-end-start-radius: 8px;
+}
+
+.lh-doc.is-filled .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr.lh-filler:last-child > td:last-child {
+  border-end-end-radius: 8px;
+}
+
+/* Stretched, the space closes the table: its bottom rule is the outline's. */
+.lh-doc.is-filled .lh-items:not(:has(+ [data-lh-totals-split])) > tbody:last-of-type > tr.lh-filler:last-child > td {
+  --lh-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--lh-close-line, var(--lh-line));
+}
+
+.lh-doc.is-filled .lh-items .lh-filler > td {
+  height: var(--lh-filler-height, 0);
+  padding-block: 0;
+}
+
+/* Not the table's end: the space carries no rule of its own (the separator is a border now,
+   2026-11-12) — an empty space row drew a 1 px line and took that pixel from a full page, a
+   line of the terms went over, and the last-page footer with it (quotation A00052-D). */
+.lh-doc.is-filled .lh-items .lh-filler:not(:last-child) > td {
+  border-bottom: 0;
+}
+
+/* A group's Sub total under the space: the separator above it, at the space's foot (the row
+   above the space gave its own up, so the page's fit is unchanged; user, 2026-11-13: no line
+   between the last item and the Sub total in the PDF). */
+.lh-doc.is-filled .lh-items .lh-filler:has(+ .lh-group-total-row) > td {
+  border-bottom: var(--lh-separator) solid var(--lh-sep-color);
+}
+
+/* A Sub total under the space (helpers.ts placeFiller) stays with it: the summary rows never
+   stretch, nor move to a page of their own (user, 2026-11-02). */
+@media print {
+  .lh-items .lh-filler + .lh-group-total-row {
+    break-before: avoid;
+  }
+}
+
+/* The space carries on the last item's zebra colour, so it reads as that row running on
+   (user, 2026-10-26). */
+.lh-doc.is-filled .lh-items > tbody > tr.is-stripe + .lh-filler > td,
+.lh-doc.is-filled .lh-items > tbody > tr.is-stripe + tr[style*="none"] + .lh-filler > td {
+  background: var(--lh-zebra);
+}
+
+.lh-doc.is-filled .lh-items > tbody > tr.is-stripe + .lh-filler > td:not(:last-child),
+.lh-doc.is-filled .lh-items > tbody > tr.is-stripe + tr[style*="none"] + .lh-filler > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/*
+ * A box split by a page break closes at the foot of the page and opens again at the top of the
+ * next: its border, corners and padding are drawn on each piece (user, 2026-10-19).
+ */
+@media print {
+  .lh-card {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* A card that can split (terms, notes, additional info, attachments) lays out as a block:
+     Chrome split a column flex card at its very start, leaving an empty box at the page's
+     foot. The 8 px between its parts moves from the gap to margins. */
+  .lh-bottom-main > .lh-card:not(.lh-bank),
+  .lh-foot-band .lh-card:not(.lh-bank) {
+    display: block;
+  }
+
+  .lh-bottom-main > .lh-card:not(.lh-bank) > * + *,
+  .lh-foot-band .lh-card:not(.lh-bank) > * + * {
+    margin-top: 8px;
+  }
+}
+
+/* The page-break corners (below) are print only. */
+.lh-items-corners {
+  display: none;
+}
+
+/*
+ * Corners at a page break (user request, 2026-10-24): every page's piece of the item table is
+ * rounded, as the whole table is. Chrome 122 (Refrens' PDF service) does not round each piece
+ * of a box broken across pages, but it repeats a table's header and footer on every page:
+ * the header's end cells round its top corners, and an empty footer row draws the bottom
+ * corners over the page's last row, the curve in the rule's colour and the paper outside it.
+ * Where the totals follow the items (splitTotals), the items' last row keeps square corners
+ * (helpers.ts marks its edge cells is-joint-left / is-joint-right), as the totals close the
+ * table with their own.
+ */
+@media print {
+  .lh-items > thead > tr {
+    background: none;
+  }
+
+  /* Cell by cell, in the heading row's 20 % tint (as on screen); each heading overlaps the
+     next by a pixel, so no hairline seam shows. */
+  .lh-items > thead > tr > th {
+    background: var(--lh-head-tint);
+  }
+
+  /* The seams are covered by the middle headings, each over both its neighbours: a rounded end
+     heading's shadow, shifted a pixel, showed past its own curve (a notch at the table's top
+     corner, user 2026-11-13). */
+  .lh-items > thead > tr > th:not(:first-child, :last-child) {
+    box-shadow: 1px 0 0 var(--lh-head-tint), -1px 0 0 var(--lh-head-tint);
+  }
+
+  .lh-items > thead > tr > th:first-child {
+    border-start-start-radius: 8px;
+  }
+
+  .lh-items > thead > tr > th:last-child {
+    border-start-end-radius: 8px;
+  }
+
+  /*
+   * The heading's outline in one shape over the row, not cell by cell: at a fractional print
+   * size Chrome snaps a square cell's border to the pixel grid but draws a rounded one as a
+   * curve, so the top rule stepped where the corner cells met the others and ran on past the
+   * curves (user, 2026-11-13). Drawn on every page's repeated heading.
+   */
+  .lh-items > thead > tr {
+    position: relative;
+  }
+
+  .lh-items > thead > tr > th {
+    border-color: transparent;
+  }
+
+  /* The heading's colour in one shape too (the outline below carries it, behind the headings):
+     painted cell by cell, the end cells (one layer) and the middle ones (overlapping layers)
+     left a lighter last line at a fractional print size, a pale notch under the first and last
+     columns on every repeated heading (quotation 2026/02/1355, 2026-12-01). A ::before would
+     lay out as an extra first cell and shift the columns. */
+  .lh-doc .lh-items > thead > tr > th {
+    position: relative;
+    z-index: 1;
+    background: none;
+    box-shadow: none;
+  }
+
+  .lh-items > thead > tr::after {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    z-index: 0;
+    border: 1px solid var(--lh-head-tint); /* the heading's own colour, as on screen: grey sides
+                                               and ends showed round the green heading */
+    border-bottom: 0;
+    border-radius: 8px 8px 0 0;
+    background: var(--lh-head-tint);
+    content: "";
+    pointer-events: none;
+  }
+
+  .lh-items > .lh-items-corners {
+    display: table-footer-group;
+  }
+
+  .lh-items > .lh-items-corners td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /*
+   * The page piece's foot in one shape, over the rows (positioned, it paints after them): the
+   * curves, the side rules' ends and the rule between them, in the outline's colour. Drawn as
+   * a rule over each cell, the last row's own separator, painted later, showed instead (a light
+   * line at each page break, running out past the curves; user, 2026-11-13). Its shadow, spread
+   * outward and kept below its top by the clip, is the paper over the rows' square corners;
+   * drawn as shapes, never a radial-gradient (a PDF stores that as a picture, 2026-11-04).
+   * Where the Total row follows in its own table, that table, positioned after it, covers it
+   * with its own top rule.
+   */
+  .lh-items > .lh-items-corners > tr {
+    position: relative;
+  }
+
+  /* The table's last row draws no bottom rule of its own (the shape above draws it, on the same
+     spot): cell by cell, the rounded end cells and the square ones between them landed a hair
+     apart at a fractional print size, a stepped line under the last column (user, 2026-11-13).
+     Only a table with that shape: the split totals' table keeps its own. */
+  .lh-items:has(> .lh-items-corners) {
+    --lh-close-line: transparent;
+  }
+
+  .lh-items > .lh-items-corners > tr::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 10px; /* the side rules start above the curves, over the table's own */
+    border: 0 solid var(--lh-line);
+    border-width: 0 1px 1px;
+    border-radius: 0 0 8px 8px;
+    background: none;
+    box-shadow: 0 0 0 8px var(--lh-paper);
+    clip-path: inset(2px -8px -8px -8px);
+    content: "";
+    pointer-events: none;
+  }
+
+  /* The totals follow: the items' table ends square, a piece hung from the totals' top corners
+     (helpers.ts markJointCorners) drawn over the curve above: the last row's ground with the
+     table's side rule, down to the rule the two tables share. */
+  .lh-items[data-lh-totals-split] {
+    position: relative;
+  }
+
+  .lh-items[data-lh-totals-split]:is(.is-joint-left, .is-joint-right)::before,
+  .lh-items[data-lh-totals-split].is-joint-right::after {
+    position: absolute;
+    z-index: 1;
+    top: -9px;
+    box-sizing: border-box;
+    width: 9px;
+    height: 9px;
+    border: 0 solid var(--lh-line);
+    background: var(--lh-joint-bg, var(--lh-paper));
+    content: none;
+    pointer-events: none;
+  }
+
+  .lh-items[data-lh-totals-split].is-joint-left::before {
+    left: 0;
+    border-width: 0 0 0 1px;
+    content: "";
+  }
+
+  .lh-items[data-lh-totals-split].is-joint-right::after {
+    right: 0;
+    border-width: 0 1px 0 0;
+    content: "";
+  }
+}
+
+/*
+ * In print the totals sit in a table of their own under the items (helpers.ts splitTotals), so a
+ * page holding only them repeats no item headings. It overlaps the item table by one rule, so
+ * the two meet on a single line.
+ */
+@media print {
+  /* Over the item table's bottom rule by exactly its width, drawing it again as their own top
+     edge (helpers.ts markJointCorners measures it): one line where they meet, and a top edge
+     when the totals start a page. Overlapping by a fixed pixel left the rule covered at one print
+     size and doubled at another (user, 2026-11-03). */
+  .lh-items[data-lh-totals-split] {
+    /* Two rules up: its ground covers the page-break corner row's rule, which lands a hair off
+       the same spot on the last piece (a doubled line), and its own rule is the one drawn. */
+    margin-top: calc(-2 * var(--lh-joint-rule, 1px));
+  }
+
+  /* The totals' ground and top edge are the table's, in one piece: painted cell by cell, some
+     PDF viewers drew each cell's edge as a faint vertical line in the Total row (user,
+     2026-11-03). */
+  .lh-items[data-lh-totals-split] {
+    box-shadow: inset 0 var(--lh-joint-rule, 1px) 0 var(--lh-sep-color);
+  }
+
+  .lh-items[data-lh-totals-split] > :is(thead, tbody, tfoot),
+  .lh-items[data-lh-totals-split] > :is(thead, tbody, tfoot) > tr,
+  .lh-items[data-lh-totals-split] > tbody > tr > td {
+    background: none;
+    box-shadow: none;
+  }
+
+  .lh-items td.is-joint-row {
+    --lh-sep: 0 0 transparent;
+
+    border-bottom-color: transparent;
+  }
+
+
+  /* One solid ground under the totals: painted cell by cell, the hairline seams between their
+     empty cells let the stretch column rules (columnRules) show through. */
+
+  /* In the Total row's tint, with the table's rounded foot: the hairline seams between its cells
+     (fractional column widths) showed the paper as vertical lines (user, 2026-11-03). */
+  .lh-items[data-lh-totals-split] {
+    border-end-start-radius: 8px;
+    border-end-end-radius: 8px;
+    background-color: var(--lh-zebra);
+  }
+
+}
+
+/* ------------------------------------------------------------ phones and tablets */
+
+/*
+ * On a phone or tablet screen the item table reads as on refrens.com's own invoice pages (user
+ * requests, 2026-10-20 and 2026-10-24). fitItemsToScreen (helpers.ts) chooses: on a screen
+ * narrower than 576 px each item reads as a card (is-cards): its number and name across the
+ * top, its codes and description under them, then each column's heading and figure in two
+ * aligned columns (as Bank Details), the last one (the amount) bold. Narrower than an A4 page
+ * (794 px) the headings stay in a row and each item's name and description run across the
+ * table above its figures (is-grid); the columns are shared by every row and sized to their
+ * figures (numbers never wrap), and the table scrolls sideways only when they cannot fit.
+ * Print keeps the table as it is.
+ */
+@media screen {
+  .lh-doc .lh-items-scroll:has(> .lh-items.is-cards) {
+    overflow-x: visible;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid),
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > :is(thead, tbody),
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    display: block;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    --lh-sep: 0 0 transparent;
+
+    border: 0;
+    text-align: start;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr + tr,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > tbody + tbody > tr:first-child,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > thead + tbody > tr:first-child {
+    border-top: var(--lh-separator) solid var(--lh-sep-color);
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-desc-min,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-filler {
+    display: none;
+  }
+
+  /* An item card: number and name, codes and description, then a line per figure. */
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > thead {
+    display: none;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > tbody > tr {
+    padding: 8px 12px;
+  }
+
+  /* The zebra tint fills the item's whole band, gaps included. */
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > tbody > tr.is-stripe {
+    background: var(--lh-zebra);
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) > tbody > tr > td {
+    background: none;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-name-row, .lh-total-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-name-row, .lh-total-row) > td {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-name-row) > .lh-col-serial {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-name-row) > :is(.lh-col-name, .lh-col-serial + td) {
+    grid-column: 2;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-total-row) > td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    text-align: start;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-total-row) > td[data-label]::before {
+    content: attr(data-label);
+    color: var(--lh-muted);
+    text-align: start;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-total-row) > td[data-label]:empty {
+    display: none;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-total-row) > td[data-label]:last-child {
+    font-weight: 600;
+  }
+
+  /* The name on a line of its own above the figures (Item Name Full Width), the
+     description and the large images under them: the same card, no rule between. */
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-name-row + .lh-item-row,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) :is(.lh-item-row, .lh-detail-row) + :is(.lh-detail-row, .lh-image-row) {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-detail-row > .lh-col-serial,
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-total-row > .lh-col-serial:empty {
+    display: none;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-group-row {
+    font-weight: 600;
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-total-row {
+    background: var(--lh-fill);
+  }
+
+  .lh-doc .lh-items:is(.is-cards, .is-grid) .lh-total-row > .lh-col-name {
+    font-weight: 600;
+  }
+
+  /* is-grid: one grid for the whole table, every row on its columns (subgrid): the serial,
+     then one column per figure, as wide as its widest figure or heading word and sharing what
+     is left; each item's name and description run across the figure columns above them.
+     Anchored on .lh-items-scroll to outrank the card rules above. */
+  .lh-doc .lh-items-scroll:has(> .lh-items.is-grid) {
+    overflow: auto hidden;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid {
+    display: grid;
+    grid-template-columns: var(--lh-serial-width, 32px) repeat(var(--lh-figures, 1), minmax(min-content, 1fr));
+    width: auto;
+    min-width: min-content; /* wider than the screen only when the figures need it */
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > :is(thead, tbody) {
+    display: contents;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > :is(thead, tbody) > tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding: 0;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > :is(thead, tbody) > :is(.lh-filler, tr[style*="none"]) {
+    display: none;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > :is(thead, tbody) > tr > :is(th, td) {
+    grid-column: auto;
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The headings' widths are set on each heading for the table's own layout; on the grid each
+     heading takes its column instead, wrapping at its spaces ("GST / Rate") as refrens.com's do. */
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > thead > tr > th {
+    width: auto !important;
+    white-space: normal;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > thead > tr > .lh-col-name {
+    display: none;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid tr > .lh-col-serial {
+    grid-column: 1;
+  }
+
+  /* What runs across the figures: the item's name, its description and images, group rows.
+     Size containment keeps it from widening the figure columns. */
+  .lh-doc .lh-items-scroll > .lh-items.is-grid :is(.lh-item-row, .lh-name-row, .lh-total-row) > :is(.lh-col-name, .lh-col-serial + td) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid :is(.lh-detail-row, .lh-image-row, .lh-group-row) > td:not(.lh-col-serial) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    padding: 6px 8px;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid > tbody > tr.lh-group-row > td:not(.lh-col-serial) {
+    grid-column: 1 / -1;
+  }
+
+  /* The first figure under the first heading; the rest follow in order. */
+  .lh-doc .lh-items-scroll > .lh-items.is-grid tr > :nth-child(1 of :not(.lh-col-serial, .lh-col-name)) {
+    grid-column-start: 2;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid :is(.lh-item-row, .lh-total-row) > td[data-label] {
+    display: block;
+    text-align: center;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid :is(.lh-item-row, .lh-total-row) > td[data-label]::before {
+    content: none;
+  }
+
+  .lh-doc .lh-items-scroll > .lh-items.is-grid :is(.lh-item-row, .lh-total-row) > td[data-label]:empty,
+  .lh-doc .lh-items-scroll > .lh-items.is-grid .lh-total-row > .lh-col-serial:empty {
+    display: block;
+  }
+}
+
+
+/*
+ * The totals on a phone screen come straight after the items (user request, 2026-10-24): the
+ * right column's boxes join the bottom's own column, the totals first, then the cards, then the
+ * signature. Print keeps the totals beside or under the cards (an A5 page is as narrow).
+ */
+@media screen {
+  @container lh-doc (width < 600px) {
+    .lh-bottom-side {
+      display: contents;
+    }
+
+    .lh-bottom-side > .lh-totals-table {
+      order: -1;
+    }
+  }
+}
+
+/*
+ * The summaries on a phone screen (user request, 2026-10-24): fitItemsToScreen (helpers.ts)
+ * marks them is-stacked under 576 px and gives each cell its column's heading. Each row of the
+ * table reads as heading | figure pairs, one per column, one under another, in the table's own
+ * design: the title above it as on a wide screen, each heading cell in the theme colour with
+ * white medium text and the header's light rules (as the table's header row), each figure as
+ * a body cell, the footer's Total across the box in the totals' fill, the words row last.
+ * Rounded corners, no grey rule beside the theme-coloured headings. Print keeps the tables as
+ * they are.
+ */
+@media screen {
+  .lh-doc .lh-widget-table.is-stacked .ceres-table,
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot),
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr {
+    display: block;
+    width: 100%;
+  }
+
+  /* The outline on the figures' side and under the box; the headings' side has none. */
+  .lh-doc .lh-widget-table.is-stacked .ceres-table-section > .ceres-table {
+    border: 1px solid var(--lh-line);
+    border-top: 0;
+    border-inline-start: 0;
+    border-radius: 8px;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > thead {
+    display: none;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td {
+    display: block;
+    padding: 6px 8px;
+    border: 0;
+    border-top: 1px solid var(--lh-line);
+    border-radius: 0;
+    text-align: center;
+  }
+
+  /* Heading | figure, two halves; a long figure widens its half. */
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+    align-items: center;
+    padding: 0 8px 0 0;
+  }
+
+  /* The heading cell as the table's header: the 20 % tint, theme-coloured text, light rules. */
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label]::before {
+    content: attr(data-label);
+    align-self: stretch;
+    margin-top: -1px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--lh-line);
+    background: var(--lh-head-tint);
+    color: var(--lh-on-accent);
+    font-weight: 600;
+    white-space: normal;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > tbody:first-of-type > tr:first-child > td[data-label]:first-child::before {
+    border-top-color: var(--lh-line);
+  }
+
+  /* The footer's Total across the box, in the totals' fill. */
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
+    font-weight: 600;
+  }
+
+  /* A payment's amount in the business's currency, under the amount. */
+  .lh-doc .lh-widget-table.is-stacked td[data-label] > .lh-payment-converted {
+    grid-column: 2;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked td[data-label]:has(> .lh-payment-converted)::before {
+    grid-row: span 2;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked :is(.lh-stock-table, .lh-payments-table) td:not(.lh-num) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .lh-doc .lh-widget-table.is-stacked .ceres-table .ceres-table-words {
+    text-align: start;
+  }
+
+  /* An empty cell (the footer under a rate, a batch with no maker) prints no line. */
+  .lh-doc .lh-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+}
