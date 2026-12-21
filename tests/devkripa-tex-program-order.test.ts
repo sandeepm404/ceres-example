@@ -205,18 +205,124 @@ describe("devkripa-tex-program-order", () => {
     expect(html).not.toContain("Mill One");
   });
 
-  it("prints this business as the header: name, address, its fields", () => {
+  it("prints this business as the header: name and its fields, never its address", () => {
     const html = render();
     expect(html).toContain(
       '<p class="dk-brand-name" dir="auto">DevKripa Tex</p>'
     );
-    expect(html).toContain("Shop 12, Textile Market, Ring Road");
+    // The address never prints in the header (user, 2026-12-21).
+    expect(html).not.toContain("dk-brand-address");
+    expect(html).not.toContain("Shop 12, Textile Market, Ring Road");
     expect(html).toContain('<span class="dk-contact-label">Himanshu:</span>');
     expect(html).toContain('<span class="dk-contact-label">Accounts:</span>');
     // A phone number typed in a custom field never wraps.
     expect(html).toMatch(
       /<span class="dk-contact-label">Himanshu:<\/span> <span class="dk-contact-value dk-num">/
     );
+  });
+
+  // The header address is hidden on every document type and whichever side of the document
+  // this business sits on (user, 2026-12-21).
+  it("hides the header address on every document type", () => {
+    const street = "Shop 12, Textile Market, Ring Road";
+    const own = {
+      name: "DevKripa Tex",
+      address: street,
+      city: "Surat",
+      state: "Gujarat",
+      pincode: "395002",
+      country: "IN",
+    };
+    const other = { name: "Mill One", country: "IN" };
+    // The brand block of the header: the logo, the invocation and the name.
+    const brandBlock = (html: string): string => {
+      const from = html.indexOf('<div class="dk-brand">');
+      const to = html.indexOf('<div class="dk-contacts">', from);
+      expect(from).toBeGreaterThan(-1);
+      expect(to).toBeGreaterThan(from);
+      return html.slice(from, to);
+    };
+    const salesTypes = [
+      "INVOICE",
+      "QUOTATION",
+      "SALESORDER",
+      "PROFORMA",
+      "DELIVERYCHALLAN",
+      "CREDITNOTE",
+      "DEBITNOTE",
+    ];
+    const cases: Array<[string, (invoice: Json) => void]> = [
+      // Every sales document: this business is Billed By.
+      ...salesTypes.map(
+        (billType) =>
+          [
+            billType,
+            (invoice: Json) => {
+              invoice.billType = billType;
+              invoice.billedBy = own;
+              invoice.billedTo = other;
+            },
+          ] as [string, (invoice: Json) => void]
+      ),
+      // Purchase documents: Refrens swaps the sides, this business is Billed To.
+      [
+        "purchase order",
+        (invoice) => {
+          invoice.billType = "PURCHASEORDER";
+          invoice.billedBy = other;
+          invoice.billedTo = own;
+        },
+      ],
+      [
+        "expenditure",
+        (invoice) => {
+          invoice.billType = "INVOICE";
+          invoice.isExpenditure = true;
+          invoice.billedBy = other;
+          invoice.billedTo = own;
+        },
+      ],
+      // The header filled from the business profile carries an address too.
+      [
+        "purchase order from the profile",
+        (invoice) => {
+          invoice.billType = "PURCHASEORDER";
+          invoice.billedBy = other;
+          invoice.billedTo = { name: "DevKripa Tex", country: "IN" };
+          invoice.clientProfile = { name: "DevKripa Tex", billedTo: own };
+        },
+      ],
+      // No address at all, and an address with no city or state: still no empty line.
+      [
+        "no address",
+        (invoice) => {
+          invoice.billType = "INVOICE";
+          invoice.billedBy = { name: "DevKripa Tex", country: "IN" };
+          invoice.billedTo = other;
+        },
+      ],
+      [
+        "street only",
+        (invoice) => {
+          invoice.billType = "INVOICE";
+          invoice.billedBy = { name: "DevKripa Tex", address: street };
+          invoice.billedTo = other;
+        },
+      ],
+    ];
+    cases.forEach(([name, edit]) => {
+      const html = render(edit);
+      const block = brandBlock(html);
+      expect(`${name}: ${html.includes("dk-brand-address")}`).toBe(
+        `${name}: false`
+      );
+      expect(`${name}: ${block.includes(street)}`).toBe(`${name}: false`);
+      expect(`${name}: ${block.includes("Surat")}`).toBe(`${name}: false`);
+      // The name itself still prints.
+      expect(`${name}: ${block.includes("DevKripa Tex")}`).toBe(
+        `${name}: true`
+      );
+    });
   });
 
   // Reversed 2026-12-14 (user: nothing hidden unless asked): totals print with or without a

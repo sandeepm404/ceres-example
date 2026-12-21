@@ -5136,12 +5136,9 @@ export const buildDevKripaView = (root: unknown) => {
           label: text(asRecord(row).label).replace(/\s*:\s*$/, ""),
         })),
       })),
-    // The header is Billed By (user, 2026-12-11): the business's name, its address under it,
-    // and every other field of it on the right as "Label: value" (the mock's "Himanshu: …",
-    // "Accounts: …" are its fields), in Refrens' order.
-    sellerAddress: seller
-      ? [seller.street, seller.region].map(text).filter(Boolean)
-      : [],
+    // The header is Billed By (user, 2026-12-11): the business's name, and every other field
+    // of it on the right as "Label: value" (the mock's "Himanshu: …", "Accounts: …" are its
+    // fields), in Refrens' order. Its address never prints in the header (user, 2026-12-21).
     sellerFields: partyFields(seller).map((row) => ({
       ...row,
       label: text(asRecord(row).label).replace(/\s*:\s*$/, ""),
