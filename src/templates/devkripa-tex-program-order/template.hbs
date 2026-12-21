@@ -83,14 +83,14 @@
           --}}
           <div class="dk-sheet">
           <header class="dk-head" data-testid="section" data-section="header">
-            {{!-- Billed By (user, 2026-12-11): the logo | the invocation (fixed), the business's name and
-                  its address | its other fields, "Label: value". --}}
+            {{!-- Billed By (user, 2026-12-11): the logo | the invocation (fixed) and the business's
+                  name | its other fields, "Label: value". The address never prints here
+                  (user, 2026-12-21), on any document type. --}}
             <div class="dk-head-row{{#unless view.brand.logo}} has-no-logo{{/unless}}" data-section="billed-by">
               <div class="dk-logo">{{#if view.brand.logo}}{{> CeresImage src=view.brand.logo alt=view.brand.name class="dk-logo-image"}}{{/if}}</div>
               <div class="dk-brand">
                 <p class="dk-invocation" lang="hi">|| श्री गणेशाय नमः ||</p>
                 {{#if view.brand.name}}<p class="dk-brand-name" dir="auto">{{view.brand.name}}</p>{{/if}}
-                {{#each view.sellerAddress}}<p class="dk-brand-address">{{this}}</p>{{/each}}
               </div>
               <div class="dk-contacts">
                 {{#each view.sellerFields}}

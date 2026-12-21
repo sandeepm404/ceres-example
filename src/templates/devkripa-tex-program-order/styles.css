@@ -3639,13 +3639,6 @@ body[class~="isDibella"] .dk-doc.is-pageless:has(.dk-letterhead-footer.no-dibell
   overflow-wrap: break-word;
 }
 
-.dk-doc .dk-brand-address {
-  margin: 2px 0 0;
-  color: #444;
-  font-size: calc(13px * var(--dk-text-scale, 1));
-  line-height: 1.35;
-}
-
 .dk-doc .dk-contacts {
   display: flex;
   flex-direction: column;
