@@ -1265,6 +1265,7 @@ export const mapParty = (
    * narrow (isEmail), never overflowing; other text wraps.
    */
   const entry = (row: LabelValue & { isNum?: boolean }, isNum: boolean) => ({
+    key: text(row.key),
     label: row.label,
     value: row.value,
     isDate: Boolean(row.isDate),
@@ -5138,15 +5139,18 @@ export const buildDevKripaView = (root: unknown) => {
       })),
     // The header is Billed By (user, 2026-12-11): the business's name, and every other field
     // of it on the right as "Label: value" (the mock's "Himanshu: …", "Accounts: …" are its
-    // fields), in Refrens' order. Its address never prints in the header (user, 2026-12-21).
-    sellerFields: partyFields(seller).map((row) => ({
-      ...row,
-      label: text(asRecord(row).label).replace(/\s*:\s*$/, ""),
-      // A phone number typed in a custom field ("99095 34200") never wraps either.
-      noWrap:
-        Boolean(asRecord(row).noWrap) ||
-        /^\+?[\d\s()./-]+$/.test(text(asRecord(row).value).trim()),
-    })),
+    // fields), in Refrens' order. Its address never prints in the header (user, 2026-12-21),
+    // nor its GSTIN or PAN (user, 2026-12-22).
+    sellerFields: partyFields(seller)
+      .filter((row) => !["gstin", "pan"].includes(text(asRecord(row).key)))
+      .map((row) => ({
+        ...row,
+        label: text(asRecord(row).label).replace(/\s*:\s*$/, ""),
+        // A phone number typed in a custom field ("99095 34200") never wraps either.
+        noWrap:
+          Boolean(asRecord(row).noWrap) ||
+          /^\+?[\d\s()./-]+$/.test(text(asRecord(row).value).trim()),
+      })),
     // A one-character note ("-", as the mock's empty Design Note) prints as typed; markdown
     // would read "-" as an empty list item.
     notesPlain: /^\s*[-–—.*]\s*$/.test(text(asRecord(notes.notes).body))
