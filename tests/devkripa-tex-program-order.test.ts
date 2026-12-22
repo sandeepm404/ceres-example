@@ -325,6 +325,59 @@ describe("devkripa-tex-program-order", () => {
     });
   });
 
+  // User, 2026-12-22: the header never prints the business's GSTIN or PAN; its other fields
+  // (phones, email, custom fields) still print.
+  it("hides GSTIN and PAN in the header on sales and purchase documents", () => {
+    const gstin = "24ABCDE1234F1Z5";
+    const pan = "ABCDE1234F";
+    const own = {
+      name: "DevKripa Tex",
+      country: "IN",
+      gstin,
+      panNumber: pan,
+      email: "orders@devkripa.example",
+    };
+    const other = { name: "Mill One", country: "IN", gstin: "27ZZZZZ9999Z1Z9" };
+    const cases: Array<[string, (invoice: Json) => void]> = [
+      ...["INVOICE", "QUOTATION", "DELIVERYCHALLAN", "SALESORDER"].map(
+        (billType) =>
+          [
+            billType,
+            (invoice: Json) => {
+              invoice.billType = billType;
+              invoice.billedBy = own;
+              invoice.billedTo = other;
+            },
+          ] as [string, (invoice: Json) => void]
+      ),
+      [
+        "purchase order",
+        (invoice) => {
+          invoice.billType = "PURCHASEORDER";
+          invoice.billedBy = other;
+          invoice.billedTo = own;
+        },
+      ],
+    ];
+    cases.forEach(([name, edit]) => {
+      const fields = view(edit).sellerFields as Json[];
+      const keys = fields.map((row) => row.key).join(",");
+      const values = fields.map((row) => String(row.value)).join(" ");
+      expect(`${name}: ${/gstin|pan/.test(keys)}`).toBe(`${name}: false`);
+      expect(`${name}: ${values.includes(gstin) || values.includes(pan)}`).toBe(
+        `${name}: false`
+      );
+      expect(`${name}: ${values.includes("orders@devkripa.example")}`).toBe(
+        `${name}: true`
+      );
+      const html = render(edit);
+      const header = html.slice(0, html.indexOf("dk-title"));
+      expect(`${name}: ${header.includes(gstin) || header.includes(pan)}`).toBe(
+        `${name}: false`
+      );
+    });
+  });
+
   // Reversed 2026-12-14 (user: nothing hidden unless asked): totals print with or without a
   // money column; before, the mock's price-less order printed none.
   it("prints totals whether or not the items carry a money column", () => {
@@ -537,12 +590,15 @@ describe("devkripa-tex-program-order", () => {
           state: "Gujarat",
           country: "IN",
           gstin: "24AAAAA0000A1Z5",
+          email: "orders@devkripa.example",
         },
       };
     });
     expect(v.brand.name).toBe("DevKripa Tex");
     expect(v.headerAddress).toContain("Shop 12, Textile Market, Ring Road");
-    expect(JSON.stringify(v.sellerFields)).toContain("24AAAAA0000A1Z5");
+    expect(JSON.stringify(v.sellerFields)).toContain("orders@devkripa.example");
+    // GSTIN never prints in the header (user, 2026-12-22), even when filled from the profile.
+    expect(JSON.stringify(v.sellerFields)).not.toContain("24AAAAA0000A1Z5");
     // What the document itself carries always wins over the profile.
     const typed = view((invoice) => {
       invoice.billType = "PURCHASEORDER";
