@@ -1,0 +1,37 @@
+{
+  "invoice": {
+    "_id": "fixture-ferry-ticket",
+    "billType": "INVOICE",
+    "invoiceType": "INVOICE",
+    "ownerOffset": "+05:00",
+    "invoiceTitle": "FERRY TICKET",
+    "invoiceNumber": "FTN-211226-002",
+    "invoiceDate": "2026-12-20T19:30:00.000Z",
+    "currency": "MVR",
+    "status": "UNPAID",
+    "billedBy": { "name": "Example Ferries", "country": "MV" },
+    "billedTo": { "name": "Mr. Sample", "country": "MV" },
+    "columns": [
+      { "key": "name", "label": "Item" },
+      { "key": "quantity", "label": "Quantity" },
+      { "key": "k3x9", "label": "Departure Location", "dataType": "text" },
+      { "key": "p7q2", "label": "Boat", "dataType": "text" }
+    ],
+    "items": [
+      {
+        "_id": "i1",
+        "name": "Malé / Fenfushi",
+        "quantity": 2,
+        "rate": 350,
+        "amount": 700,
+        "custom": {
+          "k3x9": "In front of the Running Track, Malé",
+          "p7q2": "Ocean Speed"
+        }
+      }
+    ],
+    "finalTotal": { "total": 700, "amount": 700, "subTotal": 700 },
+    "notes": "Not on the ticket",
+    "terms": [{ "label": "Terms", "terms": ["Not on the ticket"] }]
+  }
+}
