@@ -4,10 +4,11 @@
 // against the global `Handlebars` the browser bundle provides, which does not
 // exist under Jest. Callers pass whichever Handlebars instance they have.
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/* eslint-disable @typescript-eslint/no-explicit-any, @typescript-eslint/no-use-before-define, no-continue, no-restricted-syntax */
 
 import formatCurrency from "../../widgets/shared/formatCurrency";
 import formatPhoneNumberIntl from "../../widgets/phone-number";
+import covers from "./covers.json";
 
 // India's official GST state codes — a fixed government-published list, not
 // something the payload carries a name for. `placeOfSupply` on this invoice
@@ -55,6 +56,36 @@ const GST_STATE_CODES: Record<string, string> = {
   "99": "Centre Jurisdiction",
 };
 
+// A shared quotation is never drawn wider than 936 px, whatever the window; the
+// app's preview grows to 1000 px.
+const SHARED_PAGE_MAX_WIDTH = 960;
+
+export interface PreviewHost {
+  search: string;
+  referrer: string;
+  frameWidth: number;
+  // The page around has sent a live edit (see isAppEditMessage).
+  sentEdit?: boolean;
+}
+
+// Whether the template is open in the preview inside the Refrens app, rather
+// than on a shared link. Both load it with isLydiaMode=1, so the page around it
+// decides: the app's own pages carry the business (/app/<business>/quotations/<id>),
+// a shared link does not (/app/quotations/<id>). Brave gives only the site, not
+// the page, and then the frame's width or a live edit tells. In doubt it is not
+// the preview, so a customer never misses the cover pages.
+export function isAppPreview(host: PreviewHost): boolean {
+  if (!new URLSearchParams(host.search).get("isLydiaMode")) return false;
+  const [, path = ""] = /^https?:\/\/[^/]+([^?#]*)/.exec(host.referrer) ?? [];
+  if (path.length > 1) return /^\/app\/[^/]+\/[^/]+\/[^/]+/.test(path);
+  return Boolean(host.sentEdit) || host.frameWidth > SHARED_PAGE_MAX_WIDTH;
+}
+
+// Only the app sends the template live edits; a shared page never does.
+export const isAppEditMessage = (data: any): boolean =>
+  data?.source === "lydia" &&
+  ["lydia:invoice-update", "lydia:template-update"].includes(data.type);
+
 export function registerFitkingTemplateHelpers(HB: any): void {
   // `placeOfSupply` is a bare numeric code on most payloads ("07"), so the
   // state name has to come from a lookup — falls back to whatever text was
@@ -74,6 +105,19 @@ export function registerFitkingTemplateHelpers(HB: any): void {
     if (dashIndex !== -1) return raw.slice(dashIndex + 1).trim();
 
     return raw;
+  });
+
+  // The client's two artwork pages, printed ahead of a quotation only: the
+  // first one is titled "Gym Project Quotation".
+  HB.registerHelper("coverPages", (invoice: any) =>
+    String(invoice?.billType ?? "").toUpperCase() === "QUOTATION" ? covers : []
+  );
+
+  // The zoom the renderer puts on <html> in print. It prints 0.8 (and an unset
+  // size) unzoomed. A cover divides the page height by it to fill the page.
+  HB.registerHelper("printZoom", (pdfOptions: any) => {
+    const zoom = Number(pdfOptions?.zoomSize);
+    return Number.isFinite(zoom) && zoom > 0 && zoom !== 0.8 ? zoom : 1;
   });
 
   HB.registerHelper("increment", function (value: number) {
@@ -114,11 +158,11 @@ export function registerFitkingTemplateHelpers(HB: any): void {
 
   function extractNumericValue(val: any): number | null {
     if (val === undefined || val === null || val === "") return null;
-    if (typeof val === "number") return isNaN(val) ? null : val;
+    if (typeof val === "number") return Number.isNaN(val) ? null : val;
     if (typeof val === "string") {
       const cleaned = val.replace(/,/g, "").trim();
       const parsed = parseFloat(cleaned);
-      return isNaN(parsed) ? null : parsed;
+      return Number.isNaN(parsed) ? null : parsed;
     }
     if (typeof val === "object" && val !== null) {
       const candidateKeys = [
@@ -153,7 +197,7 @@ export function registerFitkingTemplateHelpers(HB: any): void {
   function stringifyFieldValue(val: any): string {
     if (val === undefined || val === null) return "";
     if (typeof val === "string") return val.trim();
-    if (typeof val === "number") return isNaN(val) ? "" : String(val);
+    if (typeof val === "number") return Number.isNaN(val) ? "" : String(val);
     if (typeof val === "boolean") return val ? "Yes" : "No";
     if (Array.isArray(val)) {
       return val.map(stringifyFieldValue).filter(Boolean).join(", ");
@@ -567,7 +611,9 @@ export function registerFitkingTemplateHelpers(HB: any): void {
       // always renders the item's SKU rather than that column's stored value.
       const kind =
         COLUMN_KEY_KINDS[normalizeColumnKey(key)] ||
-        (COLUMN_KEY_KINDS[normalizeColumnKey(label)] === "model" ? "model" : undefined);
+        (COLUMN_KEY_KINDS[normalizeColumnKey(label)] === "model"
+          ? "model"
+          : undefined);
 
       // An unrecognised key is a user-defined column, rendered from item data.
       if (!kind && !label) continue;
@@ -1203,3 +1249,5 @@ export function registerFitkingTemplateHelpers(HB: any): void {
     }
   );
 }
+
+/* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-use-before-define, no-continue, no-restricted-syntax */

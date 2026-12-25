@@ -1,5 +1,9 @@
 import { normalizeInvoiceTemplateState } from "../src/main/invoiceTemplateNormalization";
 import { registerFitkingHelpers } from "./support/fitkingHelpers";
+import {
+  isAppEditMessage,
+  isAppPreview,
+} from "../src/templates/fitking/helpers";
 import template from "../src/templates/fitking/template.hbs";
 
 const render = (payload: Record<string, unknown>) =>
@@ -1426,5 +1430,85 @@ describe("contact details", () => {
   it("is absent without an email or phone", () => {
     expect(contactLine({})).toBeNull();
     expect(contactLine({ contact: { email: "", phone: "" } })).toBeNull();
+  });
+});
+
+describe("cover pages", () => {
+  const coverCount = (extra: Record<string, unknown>) =>
+    (
+      render({ invoiceNumber: "A1", items: [], ...extra }).match(
+        /class="fk-cover"/g
+      ) ?? []
+    ).length;
+
+  it("puts both artwork pages ahead of a quotation", () => {
+    const html = render({ billType: "QUOTATION", items: [] });
+
+    expect(html.match(/src="data:image\/jpeg;base64,/g)).toHaveLength(2);
+    expect(html.lastIndexOf('class="fk-cover"')).toBeLessThan(
+      html.indexOf('class="fk-shell"')
+    );
+  });
+
+  it("leaves every other document without them", () => {
+    [
+      "INVOICE",
+      "PROFORMAINV",
+      "SALESORDER",
+      "PURCHASEORDER",
+      undefined,
+    ].forEach((billType) => expect(coverCount({ billType })).toBe(0));
+  });
+
+  it("follows the print zoom, which the renderer skips at 0.8", () => {
+    const zoomOf = (zoomSize?: number) =>
+      /--fk-print-zoom: ([\d.]+)/.exec(
+        render({ billType: "QUOTATION", items: [], pdfOptions: { zoomSize } })
+      )?.[1];
+
+    expect([zoomOf(), zoomOf(0.8), zoomOf(1.2)]).toEqual(["1", "1", "1.2"]);
+  });
+});
+
+describe("app preview", () => {
+  const app = "https://www.refrens.com/app";
+  const preview = (referrer: string, extra = {}) =>
+    isAppPreview({
+      search: "?template=x&isLydiaMode=1",
+      referrer,
+      frameWidth: 936,
+      ...extra,
+    });
+
+  it("is the document page inside a business", () => {
+    expect(preview(`${app}/my-gym/quotations/6a69`)).toBe(true);
+    expect(preview(`${app}/my-gym/quotations/6a69/edit`)).toBe(true);
+  });
+
+  it("is not a shared link, whatever its width, nor the PDF service", () => {
+    expect(
+      preview(`${app}/quotations/6a69?_at=a/b/c`, { frameWidth: 1000 })
+    ).toBe(false);
+    expect(
+      preview(`${app}/g/quotations/6a69`, { search: "?isDibellaMode=1" })
+    ).toBe(false);
+  });
+
+  it("falls back to the width or a live edit when the browser hides the page", () => {
+    ["", "https://www.refrens.com/"].forEach((hidden) => {
+      expect(preview(hidden)).toBe(false);
+      expect(preview(hidden, { frameWidth: 358 })).toBe(false);
+      expect(preview(hidden, { frameWidth: 1000 })).toBe(true);
+      expect(preview(hidden, { sentEdit: true })).toBe(true);
+    });
+  });
+
+  it("takes only the app's own edits as a live edit", () => {
+    const sent = (type: string) => isAppEditMessage({ source: "lydia", type });
+
+    expect(sent("lydia:invoice-update")).toBe(true);
+    expect(sent("lydia:template-update")).toBe(true);
+    expect(sent("lydia:ack")).toBe(false);
+    expect(isAppEditMessage(undefined)).toBe(false);
   });
 });

@@ -1,3 +1,10 @@
+{{!-- Artwork pages ahead of a quotation. Outside .fk-shell so the document's text scale leaves them alone. --}}
+{{#each (coverPages invoice)}}
+<div class="fk-cover" style="--fk-print-zoom: {{printZoom ../pdfOptions}};">
+  <img src="{{src}}" alt="{{alt}}" class="fk-cover-img" />
+</div>
+{{/each}}
+
 <div class="fk-shell" {{#if pdfOptions.textScale}}style="zoom: {{pdfOptions.textScale}};" {{else}}{{#if
   advanceOptions.textScale}}style="zoom: {{advanceOptions.textScale}};" {{else}}{{#if
   invoice.textScale}}style="zoom: {{invoice.textScale}};" {{/if}}{{/if}}{{/if}}>
