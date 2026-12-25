@@ -55,6 +55,39 @@
   margin: 0;
 }
 
+/* ===== COVER PAGES =====
+   Whole artwork, never cropped: paper of another shape shows the artwork's own
+   black around it. In print each fills a page of its own with no margins. */
+.fk-cover {
+  width: 100%;
+
+  /* The item table can be wider than a phone; the artwork stays in view. */
+  max-width: min(var(--fk-page-width), 100vw);
+  aspect-ratio: 210 / 297;
+  margin: 0 auto 24px;
+  background: #060809;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.fk-cover-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* Refrens' own preview shows the document alone (index.ts sets the mark). */
+@media screen {
+  html[data-fk-app-preview] .fk-cover {
+    display: none;
+  }
+}
+
+@page fk-cover {
+  margin: 0;
+}
+
 /* ===== PAGE ===== */
 .fk-page {
   /* max-width, not width: the host page centres this with `display: flex;
@@ -925,6 +958,17 @@
 
 /* ===== PRINT STYLES ===== */
 @media print {
+  .fk-cover {
+    page: fk-cover;
+    max-width: none;
+    height: calc(100vh / var(--fk-print-zoom, 1));
+    aspect-ratio: auto;
+    margin: 0;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+  }
+
   .fk-shell {
     --fk-font-size-sm: 9px;
     --fk-font-size-base: 10.5px;
