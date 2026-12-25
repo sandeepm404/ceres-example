@@ -113,7 +113,7 @@ describe("devkripa-order-form", () => {
     expect(render()).toContain(">Order-Form</h1>");
   });
 
-  it("prints Billed By as the header: invocation, name, subtitle, GSTIN, its fields", () => {
+  it("prints this business as the header: invocation, name, subtitle, GSTIN, its fields", () => {
     const html = render();
     expect(html).toContain("|| श्री गणेशाय नमः ||");
     expect(html).toContain(
@@ -227,6 +227,91 @@ describe("devkripa-order-form", () => {
     expect(html.indexOf('class="df-tail"')).toBeGreaterThan(
       html.indexOf('class="df-sum ceres-subtotal"')
     );
+  });
+
+  it("keeps this business in the header on a purchase order and an expenditure (user, 2026-12-15)", () => {
+    const vendor = { name: "Om Creation", country: "IN", city: "Sachin" };
+    const own = { name: "DevKripa Tex", country: "IN", city: "Surat" };
+    // Refrens keeps a sales document this way round: the business is Billed By.
+    const sales = view((invoice) => {
+      invoice.billType = "QUOTATION";
+      invoice.billedBy = own;
+      invoice.billedTo = vendor;
+    });
+    expect(sales.brand.name).toBe("DevKripa Tex");
+    expect(sales.buyer.name).toBe("Om Creation");
+    // A purchase order and an expenditure keep the vendor in Billed By: the header is still
+    // this business, and the vendor is the M/s party.
+    const order = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedBy = vendor;
+      invoice.billedTo = own;
+    });
+    expect(order.brand.name).toBe("DevKripa Tex");
+    expect(order.headerAddress).toContain("Surat");
+    expect(order.buyer.name).toBe("Om Creation");
+    expect(
+      order.orderLeft.find((row: Json) => row.key === "buyerName").value
+    ).toBe("Om Creation");
+    const expense = view((invoice) => {
+      invoice.billType = "INVOICE";
+      invoice.isExpenditure = true;
+      invoice.billedBy = vendor;
+      invoice.billedTo = own;
+    });
+    expect(expense.brand.name).toBe("DevKripa Tex");
+    expect(expense.buyer.name).toBe("Om Creation");
+  });
+
+  it("prints an expenditure's own number (expenseNumber), labelled as Refrens labels it", () => {
+    const cells = (
+      view((invoice) => {
+        invoice.billType = "INVOICE";
+        invoice.isExpenditure = true;
+        invoice.expenseNumber = "A00025";
+        invoice.invoiceNumber = "";
+        invoice.customLabels = {
+          ...(invoice.customLabels || {}),
+          expenseNumber: "Expense No",
+        };
+      }).orderRight as Json[]
+    ).map((cell) => [cell.key, cell.label, cell.value]);
+    expect(cells).toContainEqual(["expenseNumber", "Expense No", "A00025"]);
+    // Not on any other document type: an order form keeps its own number.
+    expect(
+      (view().orderRight as Json[]).some((cell) => cell.key === "expenseNumber")
+    ).toBe(false);
+  });
+
+  it("fills the header from the business profile when a purchase order carries only a name (user, 2026-12-15)", () => {
+    const v = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedBy = { name: "Om Creation", country: "IN" };
+      invoice.billedTo = { name: "DevKripa Tex", country: "IN" };
+      invoice.clientProfile = {
+        name: "DevKripa Tex",
+        country: "IN",
+        billedTo: {
+          name: "DevKripa Tex",
+          address: "Shop 12, Textile Market, Ring Road",
+          city: "Surat",
+          state: "Gujarat",
+          country: "IN",
+          gstin: "24AAAAA0000A1Z5",
+        },
+      };
+    });
+    expect(v.brand.name).toBe("DevKripa Tex");
+    expect(v.headerAddress).toContain("Shop 12, Textile Market, Ring Road");
+    expect(JSON.stringify(v.sellerIds)).toContain("24AAAAA0000A1Z5");
+    // What the document itself carries always wins over the profile.
+    const typed = view((invoice) => {
+      invoice.billType = "PURCHASEORDER";
+      invoice.billedTo = { name: "DevKripa Tex", city: "Navsari" };
+      invoice.clientProfile = { billedTo: { city: "Surat" } };
+    });
+    expect(typed.headerAddress).toContain("Navsari");
+    expect(typed.headerAddress).not.toContain("Surat");
   });
 
   it("maps the rest: shipping, terms, signature, due date", () => {
