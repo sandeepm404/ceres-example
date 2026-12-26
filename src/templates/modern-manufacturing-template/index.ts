@@ -11,11 +11,6 @@ import {
 } from "./helpers";
 // eslint-disable-next-line import/no-duplicates
 import "./styles.css";
-// The same CSS as text, for print measurements (helpers withReadableStylesheet).
-// eslint-disable-next-line import/no-duplicates
-// The stylesheet as text for print; css-loader inline, as this repo has no ?raw rule.
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const mmCss: string = require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css');
 // Register only the widgets template.hbs uses.
 import "../../widgets/date-time";
 import "../../widgets/markdown-viewer";
@@ -28,6 +23,11 @@ import "../../widgets/refrens-branding";
 import "../../widgets/phone-number";
 import "../../widgets/invoice-status";
 import "../../widgets/watermark";
+// The same CSS as text, for print measurements (helpers withReadableStylesheet).
+// css-loader inline, as this repo has no ?raw rule; its string export is the default one.
+const mmCss: string =
+  // eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
+  require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css').default;
 
 setModernManufacturingStylesheetText(mmCss);
 registerModernManufacturingHelpers(window.Handlebars);

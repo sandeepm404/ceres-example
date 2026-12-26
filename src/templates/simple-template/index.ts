@@ -12,11 +12,7 @@ import {
   withRefrensDefaults,
   withTemplateSettings,
 } from "./helpers";
-// eslint-disable-next-line import/no-duplicates
 import "./styles.css";
-// The same CSS as text, for print measurements (helpers withReadableStylesheet).
-// eslint-disable-next-line import/no-duplicates
-import simpleCss from "./styles.css?raw";
 // Register only the widgets template.hbs uses.
 import "../../widgets/date-time";
 import "../../widgets/markdown-viewer";
@@ -30,6 +26,11 @@ import "../../widgets/invoice-status";
 import "../../widgets/phone-number";
 import "../../widgets/refrens-branding";
 import "../../widgets/watermark";
+// The same CSS as text, for print measurements (helpers withReadableStylesheet).
+// css-loader inline, as this repo has no ?raw rule; its string export is the default one.
+const simpleCss: string =
+  // eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
+  require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css').default;
 
 setSimpleStylesheetText(simpleCss);
 registerSimpleHelpers(window.Handlebars);

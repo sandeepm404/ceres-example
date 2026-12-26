@@ -13,10 +13,6 @@
  * template by the shared date-time widget, so the owner offset rule lives in one place.
  */
 
-import {
-  normalizeCountryOfSupply,
-  normalizePlaceOfSupply,
-} from "../../main/invoiceTemplateNormalization";
 import type { FlattenedInvoicePayload } from "../../main/invoicePayloadContract";
 import amountInWords from "../../widgets/shared/amountInWords";
 import formatCurrency from "../../widgets/shared/formatCurrency";
@@ -34,6 +30,137 @@ import { computeSubtotalRows } from "../../widgets/subtotal/utils";
 import { computePaymentColumns } from "../../widgets/payment-table/utils";
 import type { SubtotalRow } from "../../widgets/subtotal/utils";
 import type { ImageInput } from "../../widgets/image/utils";
+
+// Country / place of supply, kept in the template: this repo's shared normalizer does not
+// export them.
+const SUPPLY_GST_STATE_NAMES: Record<string, string> = {
+  "01": "Jammu and Kashmir",
+  "02": "Himachal Pradesh",
+  "03": "Punjab",
+  "04": "Chandigarh",
+  "05": "Uttarakhand",
+  "06": "Haryana",
+  "07": "Delhi",
+  "08": "Rajasthan",
+  "09": "Uttar Pradesh",
+  "10": "Bihar",
+  "11": "Sikkim",
+  "12": "Arunachal Pradesh",
+  "13": "Nagaland",
+  "14": "Manipur",
+  "15": "Mizoram",
+  "16": "Tripura",
+  "17": "Meghalaya",
+  "18": "Assam",
+  "19": "West Bengal",
+  "20": "Jharkhand",
+  "21": "Odisha",
+  "22": "Chhattisgarh",
+  "23": "Madhya Pradesh",
+  "24": "Gujarat",
+  "26": "Dadra and Nagar Haveli and Daman and Diu",
+  "27": "Maharashtra",
+  "29": "Karnataka",
+  "30": "Goa",
+  "31": "Lakshadweep",
+  "32": "Kerala",
+  "33": "Tamil Nadu",
+  "34": "Puducherry",
+  "35": "Andaman and Nicobar Islands",
+  "36": "Telangana",
+  "37": "Andhra Pradesh",
+  "38": "Ladakh",
+  "97": "Other Territory",
+  "99": "Centre Jurisdiction",
+};
+
+const supplyRecord = (value: unknown): UnknownRecord => {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+
+  return value as UnknownRecord;
+};
+
+const supplyPickFirst = (...values: unknown[]): unknown =>
+  values.find((value) => {
+    if (value === null || value === undefined) {
+      return false;
+    }
+
+    return !(typeof value === "string" && value.trim().length === 0);
+  });
+
+const supplyText = (value: unknown, fallback = ""): string => {
+  if (typeof value === "string") {
+    return value.trim();
+  }
+
+  if (typeof value === "number" || typeof value === "boolean") {
+    return String(value);
+  }
+
+  return fallback;
+};
+
+const supplyGstCode = (value: unknown): string => {
+  const match = supplyText(value).match(/^0?(\d{1,2})(?:\D|$)/);
+  return match ? match[1].padStart(2, "0") : "";
+};
+
+const supplyStateName = (value: unknown): string => {
+  const normalized = supplyText(value);
+  if (!normalized || /^\d{1,2}$/.test(normalized)) return "";
+
+  const prefixedName = normalized.match(/^0?\d{1,2}\s*[-:]\s*(.+)$/);
+  return supplyText(prefixedName?.[1], normalized);
+};
+
+const normalizeCountryOfSupply = (source: object): string => {
+  const invoice = source as UnknownRecord;
+  return supplyText(
+    supplyPickFirst(
+      invoice.countryOfSupply,
+      supplyRecord(invoice.billedTo).country
+    )
+  );
+};
+
+const normalizePlaceOfSupply = (source: object): string => {
+  const invoice = source as UnknownRecord;
+  const billedTo = supplyRecord(invoice.billedTo);
+  const placeOfSupply = supplyText(
+    supplyPickFirst(
+      invoice.placeOfSupply,
+      invoice.pos,
+      billedTo.gstState,
+      billedTo.state,
+      billedTo.stateCode
+    )
+  );
+
+  const supplyCountry = normalizeCountryOfSupply(invoice).toUpperCase();
+  const hasGstCode = /^0?\d{1,2}(?:\D|$)/.test(placeOfSupply);
+  if (supplyCountry && supplyCountry !== "IN" && hasGstCode) {
+    const destinationPlace = [billedTo.state, billedTo.city, supplyCountry]
+      .map((value) => supplyText(value))
+      .find((value) => value && !/^0?\d{1,2}(?:\D|$)/.test(value));
+
+    return destinationPlace || placeOfSupply;
+  }
+
+  if (!/^\d{1,2}$/.test(placeOfSupply)) return placeOfSupply;
+
+  const code = supplyGstCode(placeOfSupply);
+  const billedToCode = supplyGstCode(
+    supplyPickFirst(billedTo.stateCode, billedTo.gstState)
+  );
+  const billedToState =
+    supplyStateName(billedTo.state) || supplyStateName(billedTo.gstState);
+
+  if (billedToCode === code && billedToState) return billedToState;
+  return SUPPLY_GST_STATE_NAMES[code] || placeOfSupply;
+};
 
 /*
  * A custom currency symbol made only of invisible characters (a business's way to print figures

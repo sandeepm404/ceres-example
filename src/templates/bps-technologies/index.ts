@@ -29,8 +29,10 @@ import "../../widgets/watermark";
 
 // The same CSS as text, for print measurements (helpers withReadableStylesheet): css-loader
 // inline, as a plain string, imports and urls left as written (no build config needed).
-// eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires, import/no-webpack-loader-syntax, import/no-unresolved
-const bpsCss: string = require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css');
+const bpsCss: string =
+  // css-loader's string export is the default one.
+  // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires, import/no-webpack-loader-syntax, import/no-unresolved
+  require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css').default;
 
 setBpsStylesheetText(bpsCss);
 registerBpsHelpers(window.Handlebars);

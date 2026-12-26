@@ -29,8 +29,10 @@ import "../../widgets/refrens-branding";
 import "../../widgets/watermark";
 // The same CSS as text, for print measurements (helpers withReadableStylesheet).
 // css-loader inline, as this repo has no ?raw rule.
-// eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
-const aisensyCss: string = require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css');
+const aisensyCss: string =
+  // css-loader's string export is the default one.
+  // eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
+  require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css').default;
 
 setAiSensyStylesheetText(aisensyCss);
 registerAiSensyHelpers(window.Handlebars);
