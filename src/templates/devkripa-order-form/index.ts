@@ -28,8 +28,10 @@ import "../../widgets/refrens-branding";
 import "../../widgets/watermark";
 // The same CSS as text, for print measurements (helpers withReadableStylesheet).
 // css-loader inline, as this repo has no ?raw rule.
-// eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
-const devkripaCss: string = require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css');
+const devkripaCss: string =
+  // css-loader's string export is the default one.
+  // eslint-disable-next-line import/no-webpack-loader-syntax, @typescript-eslint/no-var-requires, import/no-unresolved
+  require('!!css-loader?{"exportType":"string","import":false,"url":false}!./styles.css').default;
 
 setDevKripaStylesheetText(devkripaCss);
 registerDevKripaHelpers(window.Handlebars);
