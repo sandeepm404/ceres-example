@@ -1,9 +1,5 @@
 import { normalizeInvoiceTemplateState } from "../src/main/invoiceTemplateNormalization";
 import { registerFitkingHelpers } from "./support/fitkingHelpers";
-import {
-  isAppEditMessage,
-  isAppPreview,
-} from "../src/templates/fitking/helpers";
 import template from "../src/templates/fitking/template.hbs";
 
 const render = (payload: Record<string, unknown>) =>
@@ -1441,7 +1437,7 @@ describe("cover pages", () => {
       ) ?? []
     ).length;
 
-  it("puts both artwork pages ahead of a quotation", () => {
+  it("puts both artwork pages ahead of the document", () => {
     const html = render({ billType: "QUOTATION", items: [] });
 
     expect(html.match(/src="data:image\/jpeg;base64,/g)).toHaveLength(2);
@@ -1450,14 +1446,38 @@ describe("cover pages", () => {
     );
   });
 
-  it("leaves every other document without them", () => {
+  it("does so on every document type", () => {
     [
+      "QUOTATION",
       "INVOICE",
       "PROFORMAINV",
       "SALESORDER",
       "PURCHASEORDER",
+      "CREDITNOTE",
+      "DEBITNOTE",
+      "DELIVERYCHALLAN",
+      "EXPENDITURE",
       undefined,
-    ].forEach((billType) => expect(coverCount({ billType })).toBe(0));
+    ].forEach((billType) => expect(coverCount({ billType })).toBe(2));
+  });
+
+  it("keeps room on a cover for what the PDF service stamps on every page", () => {
+    const image = "https://example.com/a.png";
+    const rooms = (extra: Record<string, unknown>) =>
+      (render({ items: [], ...extra }).match(/fk-cover-stamp/g) ?? []).length;
+    const both = { letterHead: image, letterHeadFooter: image };
+
+    expect(rooms({})).toBe(0);
+    expect(rooms(both)).toBe(4);
+    expect(
+      rooms({ ...both, pdfOptions: { letterHeadOnFirstPage: true } })
+    ).toBe(2);
+    expect(
+      rooms({
+        ...both,
+        pdfOptions: { letterHeadOnFirstPage: true, footerOnLastPage: true },
+      })
+    ).toBe(0);
   });
 
   it("follows the print zoom, which the renderer skips at 0.8", () => {
@@ -1470,45 +1490,28 @@ describe("cover pages", () => {
   });
 });
 
-describe("app preview", () => {
-  const app = "https://www.refrens.com/app";
-  const preview = (referrer: string, extra = {}) =>
-    isAppPreview({
-      search: "?template=x&isLydiaMode=1",
-      referrer,
-      frameWidth: 936,
-      ...extra,
+describe("letterhead in the PDF service", () => {
+  // The service hides `no-dibella` and stamps its own on every page, covers
+  // included, unless the document keeps them to the first and last page.
+  const classes = (pdfOptions: Record<string, unknown>) => {
+    const image = "https://example.com/a.png";
+    const html = render({
+      invoiceNumber: "Q1",
+      letterHead: image,
+      letterHeadFooter: image,
+      pdfOptions,
     });
+    return ["invoice-letterhead", "invoice-letterhead-footer"].map((name) =>
+      new RegExp(`class="no-dibella is-every-page ${name}["\\s]`).test(html)
+    );
+  };
 
-  it("is the document page inside a business", () => {
-    expect(preview(`${app}/my-gym/quotations/6a69`)).toBe(true);
-    expect(preview(`${app}/my-gym/quotations/6a69/edit`)).toBe(true);
+  it("leaves the letterhead and footer to the service on every page", () => {
+    expect(classes({})).toEqual([true, true]);
   });
 
-  it("is not a shared link, whatever its width, nor the PDF service", () => {
-    expect(
-      preview(`${app}/quotations/6a69?_at=a/b/c`, { frameWidth: 1000 })
-    ).toBe(false);
-    expect(
-      preview(`${app}/g/quotations/6a69`, { search: "?isDibellaMode=1" })
-    ).toBe(false);
-  });
-
-  it("falls back to the width or a live edit when the browser hides the page", () => {
-    ["", "https://www.refrens.com/"].forEach((hidden) => {
-      expect(preview(hidden)).toBe(false);
-      expect(preview(hidden, { frameWidth: 358 })).toBe(false);
-      expect(preview(hidden, { frameWidth: 1000 })).toBe(true);
-      expect(preview(hidden, { sentEdit: true })).toBe(true);
-    });
-  });
-
-  it("takes only the app's own edits as a live edit", () => {
-    const sent = (type: string) => isAppEditMessage({ source: "lydia", type });
-
-    expect(sent("lydia:invoice-update")).toBe(true);
-    expect(sent("lydia:template-update")).toBe(true);
-    expect(sent("lydia:ack")).toBe(false);
-    expect(isAppEditMessage(undefined)).toBe(false);
+  it("prints its own when they are kept to the first and last page", () => {
+    expect(classes({ letterHeadOnFirstPage: true })).toEqual([false, true]);
+    expect(classes({ footerOnLastPage: true })).toEqual([true, false]);
   });
 });

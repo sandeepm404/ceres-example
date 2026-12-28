@@ -15,7 +15,10 @@
   --fk-font-size-md: 14px;
   --fk-font-size-lg: 16px;
   --fk-font-size-xl: 20px;
-  --fk-font: var(--subtitle-font, var(--ceres-font-family, "Inter", "Helvetica Neue", Arial, sans-serif));
+  --fk-font: var(
+    --subtitle-font,
+    var(--ceres-font-family, "Inter", "Helvetica Neue", Arial, sans-serif)
+  );
   --fk-title-font: var(--title-font, var(--fk-font));
   --fk-dark-header: var(--primary-color, #3e3e3e);
   --fk-text: #222;
@@ -77,14 +80,19 @@
   object-fit: contain;
 }
 
-/* Refrens' own preview shows the document alone (index.ts sets the mark). */
-@media screen {
-  html[data-fk-app-preview] .fk-cover {
-    display: none;
-  }
+.fk-cover-stamp {
+  display: none;
+}
+
+.fk-page-foot {
+  display: none;
 }
 
 @page fk-cover {
+  margin: 0;
+}
+
+@page fk-document {
   margin: 0;
 }
 
@@ -97,7 +105,8 @@
   width: 100%;
   max-width: var(--fk-page-width);
   min-height: var(--fk-page-min-height);
-  padding: 0 var(--fk-page-padding-horizontal, 24px) 24px var(--fk-page-padding-horizontal, 24px);
+  padding: 0 var(--fk-page-padding-horizontal, 24px) 24px
+    var(--fk-page-padding-horizontal, 24px);
   margin: 0 auto;
   background: var(--fk-bg);
   display: flex;
@@ -159,7 +168,7 @@
 
 /* Closes the box's bottom edge regardless of which section — .fk-bottom-section
    or the last summary table — ends up being the final child. */
-.fk-main-box>*:last-child {
+.fk-main-box > *:last-child {
   border-bottom: 1px solid var(--fk-border);
 }
 
@@ -222,7 +231,7 @@
   font-size: var(--fk-font-size-base);
 }
 
-.fk-info-col+.fk-info-col {
+.fk-info-col + .fk-info-col {
   border-left: 1px solid var(--fk-border);
 }
 
@@ -521,7 +530,7 @@
   margin: 0 auto;
 }
 
-.fk-product-img+.fk-product-img {
+.fk-product-img + .fk-product-img {
   margin-top: 6px;
 }
 
@@ -838,6 +847,13 @@
   height: auto;
 }
 
+/* The PDF service stamps these on every page itself; the template's own copy
+   would print a second time. */
+body[class~="isDibella"]
+  .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
 /* Bank & UPI Section */
 .fk-bank-section {
   margin-top: 24px;
@@ -969,6 +985,25 @@
     break-inside: avoid;
   }
 
+  /* As wide as the paper, like the stamp itself, so as tall as the stamp. */
+  body[class~="isDibella"] .fk-cover {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body[class~="isDibella"] .fk-cover-stamp {
+    display: block;
+    flex: none;
+    width: 100%;
+    height: auto;
+    visibility: hidden;
+  }
+
+  body[class~="isDibella"] .fk-cover-img {
+    flex: 1 1 0;
+    min-height: 0;
+  }
+
   .fk-shell {
     --fk-font-size-sm: 9px;
     --fk-font-size-base: 10.5px;
@@ -999,7 +1034,8 @@
   .fk-page {
     width: 100%;
     height: auto;
-    padding: 0 var(--fk-page-padding-horizontal, 8mm) 20mm var(--fk-page-padding-horizontal, 8mm);
+    padding: 0 var(--fk-page-padding-horizontal, 8mm) 20mm
+      var(--fk-page-padding-horizontal, 8mm);
     margin: 0;
     box-shadow: none;
   }
@@ -1018,6 +1054,122 @@
 
   .fk-bottom-section {
     break-inside: avoid;
+  }
+
+  /* The browser's print: an every-page letterhead and footer repeat as the head and
+     foot of a table. The PDF service stamps its own instead. The covers lie outside
+     the table, so they stay clean. */
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .is-every-page:not(.is-empty)) {
+    display: table;
+    table-layout: fixed;
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .is-every-page:not(.is-empty))
+    > .fk-flow {
+    display: table-row-group;
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell
+    > .invoice-letterhead.is-every-page:not(.is-empty) {
+    display: table-header-group;
+    break-inside: avoid;
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell
+    > .invoice-letterhead-footer.is-every-page:not(.is-empty) {
+    display: table-footer-group;
+    break-inside: avoid;
+  }
+
+  /* Chrome stops repeating a head or foot taller than a quarter of the page, which a
+     letterhead reaches on landscape paper. */
+  body:not([class~="isDibella"]) .fk-shell > .is-every-page:not(.is-empty) img {
+    max-height: 16vh;
+    object-fit: contain;
+  }
+
+  .invoice-letterhead.is-every-page img {
+    margin-bottom: 12px;
+  }
+
+  .invoice-letterhead-footer.is-every-page img {
+    margin-top: 12px;
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .is-every-page:not(.is-empty))
+    > .fk-flow
+    > .fk-page {
+    padding-bottom: 0;
+  }
+
+  /* An every-page footer stands at the foot of each page. A fixed element keeps its place
+     only while all pages have equal margins, so the document's pages take the covers'
+     zero margin and the shell brings Chrome's default 0.4in itself. The covers paint
+     over the footer. */
+  body:not([class~="isDibella"]) .fk-shell:has(> .fk-page-foot) {
+    --fk-sheet-margin: calc(0.4in / var(--fk-print-zoom, 1));
+
+    page: fk-document;
+    width: calc(100% - 2 * var(--fk-sheet-margin));
+    margin: 0 var(--fk-sheet-margin);
+  }
+
+  body:not([class~="isDibella"]) .fk-shell:has(> .fk-page-foot)::before {
+    display: table-header-group;
+    break-inside: avoid;
+    height: var(--fk-sheet-margin);
+    line-height: var(--fk-sheet-margin);
+    white-space: pre;
+    content: " ";
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .fk-page-foot):has(
+      > .invoice-letterhead.is-every-page:not(.is-empty)
+    )::before {
+    content: none;
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .fk-page-foot)
+    > .invoice-letterhead.is-every-page
+    img {
+    margin-top: var(--fk-sheet-margin);
+  }
+
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .fk-page-foot)
+    > .invoice-letterhead-footer
+    img {
+    margin-bottom: var(--fk-sheet-margin);
+    visibility: hidden;
+  }
+
+  body:not([class~="isDibella"]) .fk-page-foot {
+    position: fixed;
+    bottom: var(--fk-sheet-margin);
+    left: var(--fk-sheet-margin);
+    display: block;
+    width: calc(100% - 2 * var(--fk-sheet-margin));
+    max-height: 16vh;
+    object-fit: contain;
+  }
+
+  body:not([class~="isDibella"]) .fk-cover {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* The repeated bands shorten the page: a summary's heading moves with its table. */
+  body:not([class~="isDibella"])
+    .fk-shell:has(> .is-every-page:not(.is-empty))
+    .fk-summary-heading {
+    break-after: avoid;
   }
 
   * {
