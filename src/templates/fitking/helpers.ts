@@ -56,36 +56,7 @@ const GST_STATE_CODES: Record<string, string> = {
   "99": "Centre Jurisdiction",
 };
 
-// A shared quotation is never drawn wider than 936 px, whatever the window; the
-// app's preview grows to 1000 px.
-const SHARED_PAGE_MAX_WIDTH = 960;
-
-export interface PreviewHost {
-  search: string;
-  referrer: string;
-  frameWidth: number;
-  // The page around has sent a live edit (see isAppEditMessage).
-  sentEdit?: boolean;
-}
-
-// Whether the template is open in the preview inside the Refrens app, rather
-// than on a shared link. Both load it with isLydiaMode=1, so the page around it
-// decides: the app's own pages carry the business (/app/<business>/quotations/<id>),
-// a shared link does not (/app/quotations/<id>). Brave gives only the site, not
-// the page, and then the frame's width or a live edit tells. In doubt it is not
-// the preview, so a customer never misses the cover pages.
-export function isAppPreview(host: PreviewHost): boolean {
-  if (!new URLSearchParams(host.search).get("isLydiaMode")) return false;
-  const [, path = ""] = /^https?:\/\/[^/]+([^?#]*)/.exec(host.referrer) ?? [];
-  if (path.length > 1) return /^\/app\/[^/]+\/[^/]+\/[^/]+/.test(path);
-  return Boolean(host.sentEdit) || host.frameWidth > SHARED_PAGE_MAX_WIDTH;
-}
-
-// Only the app sends the template live edits; a shared page never does.
-export const isAppEditMessage = (data: any): boolean =>
-  data?.source === "lydia" &&
-  ["lydia:invoice-update", "lydia:template-update"].includes(data.type);
-
+// eslint-disable-next-line import/prefer-default-export
 export function registerFitkingTemplateHelpers(HB: any): void {
   // `placeOfSupply` is a bare numeric code on most payloads ("07"), so the
   // state name has to come from a lookup — falls back to whatever text was
@@ -107,11 +78,8 @@ export function registerFitkingTemplateHelpers(HB: any): void {
     return raw;
   });
 
-  // The client's two artwork pages, printed ahead of a quotation only: the
-  // first one is titled "Gym Project Quotation".
-  HB.registerHelper("coverPages", (invoice: any) =>
-    String(invoice?.billType ?? "").toUpperCase() === "QUOTATION" ? covers : []
-  );
+  // The client's two artwork pages, ahead of every document type.
+  HB.registerHelper("coverPages", () => covers);
 
   // The zoom the renderer puts on <html> in print. It prints 0.8 (and an unset
   // size) unzoomed. A cover divides the page height by it to fill the page.
