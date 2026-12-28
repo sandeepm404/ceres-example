@@ -1,0 +1,205 @@
+{
+  "copy": "",
+  "invoice": {
+    "_id": "fixture-ttb-technologies",
+    "billType": "QUOTATION",
+    "invoiceType": "INVOICE",
+    "ownerOffset": "+05:30",
+    "subUnitLength": 0,
+    "advanceOptions": {
+      "hsnView": "SPLIT",
+      "showHsnSummary": false
+    },
+    "owner": {
+      "_id": "o",
+      "country": "IN",
+      "currency": "INR",
+      "locale": "en-IN",
+      "configuration": {
+        "experimental": {}
+      }
+    },
+    "paymentOptions": {
+      "accountTransfer": true,
+      "upi": false
+    },
+    "status": "UNPAID",
+    "invoiceTitle": "Quotation",
+    "invoiceNumber": "TTB/26-27/0001",
+    "invoiceDate": "2026-11-25T06:00:00.000Z",
+    "currency": "INR",
+    "locale": "en-IN",
+    "taxType": "INDIA",
+    "igst": true,
+    "hideCountryOfSupply": true,
+    "logo": "https://example.com/logo.png",
+    "signature": "https://example.com/signature.png",
+    "billedBy": {
+      "name": "TTB TECHNOLOGIES",
+      "street": "12 Example Road",
+      "city": "Guwahati",
+      "state": "Assam",
+      "country": "IN",
+      "pincode": "781035",
+      "gstin": "18AAAAA0000A1Z5",
+      "phone": "+91 90000 00001",
+      "email": "sales@example.com",
+      "phoneShowInInvoice": true,
+      "emailShowInInvoice": true,
+      "customFields": [
+        {
+          "label": "Phone 2",
+          "value": "90000 00002"
+        },
+        {
+          "label": "IEC",
+          "value": "AAAAA0000A"
+        },
+        {
+          "label": "Website",
+          "value": "www.example.com"
+        },
+        {
+          "label": "Proprietor",
+          "value": "SAMPLE OWNER (PROPRIETOR)"
+        }
+      ]
+    },
+    "billedTo": {
+      "name": "Sample Client",
+      "street": "45 Sample Street",
+      "country": "",
+      "phone": "+91 90000 00003",
+      "panNumber": "BBBBB1111B",
+      "phoneShowInInvoice": true
+    },
+    "columns": [
+      {
+        "key": "name",
+        "label": "Particulars",
+        "dataType": "text",
+        "isHidden": false
+      },
+      {
+        "key": "gstRate",
+        "label": "GST Rate",
+        "dataType": "number",
+        "isHidden": true
+      },
+      {
+        "key": "quantity",
+        "label": "Qnt",
+        "dataType": "number",
+        "isHidden": false
+      },
+      {
+        "key": "rate",
+        "label": "Rate",
+        "dataType": "number",
+        "isHidden": false
+      },
+      {
+        "key": "amount",
+        "label": "Amount",
+        "dataType": "number",
+        "isHidden": true
+      },
+      {
+        "key": "igst",
+        "label": "GST",
+        "dataType": "number",
+        "isHidden": false
+      },
+      {
+        "key": "total",
+        "label": "Total",
+        "dataType": "number",
+        "isHidden": false
+      }
+    ],
+    "items": [
+      {
+        "_id": "i0",
+        "name": "EDGE BANDING FULLY AUTOMATIC 5 FUNCTION",
+        "description": "| DESCRIPTION |  |\n| --- | --- |\n| MODEL NUMBER | TTB-ED-1100F |\n| OVERALL DIMENSION | 2450\\*536\\*1316 mm |\n| MATERIAL | MS |\n| PLATEN SIZE | 2500 x 1260 mm |\n| POWER | 5 HP |\n| NUMBER OF CYLINDER | 2 CYLINDERS |\n| CYLINDER DIAMETER | 90 x 125 mm |\n| MAX. PLATE OPENING | 1000 mm |\n| WEIGHT | 2800 KGS |\n| MAIN MOTOR | 5.5 KW (7.5 HP) |\n| SCORING SAW BLADE DIAMETER | -f 120 mm |\n| SPEED OF SCORING SAW BLADE | 8000 r/min |\n| SCORING SPINDLE DIAMETER | 20 mm |\n| SCORING MOTOR | 0.75 kw |\n| NET WEIGHT | 1100 KGS |\n| OVERALL DIMENSION | 3250\\*3500\\*870 mm |\n| TILTING SAW BLADE | 0-45 DEGREE |",
+        "quantity": 1,
+        "rate": 780000,
+        "amount": 780000,
+        "gstRate": 18,
+        "igst": 140400,
+        "total": 920400
+      },
+      {
+        "_id": "i1",
+        "name": "MULTI BORING MACHINE DUAL HEAD (Heavy Duty)",
+        "description": "| DESCRIPTION |  |\n| --- | --- |\n| MODEL NUMBER | MB TTB – DUAL HEAD |\n| OVERALL DIMENSIONS | 2450 \\* 536 \\* 1316 MM |\n| TOTAL POWER | 6.5KW |\n| FEEDING SPEED | 9M / MIN |\n| EDGE THICKNESS | 0.4 – 3 MM |\n| PANEL THICKNESS | 10 – 50 MM |\n| PANEL LENGTH | >150 MM |\n| PANEL WIDTH | >120 MM |\n| WORKING AIR PRESSURE | 0.6 – 0.8 MPA |\n| WEIGHT | 750 KGS |\n| MACHINE TYPE AUTOMATIC | MANUAL |",
+        "quantity": 1,
+        "rate": 445000,
+        "amount": 445000,
+        "gstRate": 18,
+        "igst": 80100,
+        "total": 525100
+      },
+      {
+        "_id": "i2",
+        "name": "PANEL SAW MACHINE HEAVY DUTY (IMPORTED)",
+        "description": "| DESCRIPTION |  |\n| --- | --- |\n| MODEL NUMBER | PS TTB – STS3200C |\n| DIMENSION OF SLIDING TABLE | 3200\\*375 mm |\n| GROSS CUT CAPACITY | 3100 mm |\n| WIDTH OF CUT BETWEEN SAW BLADE & RIP FENCE | 1250 mm |\n| SAW BLADE DIAMETER | -f300 mm (-f250 - -f350) |\n| HEIGHT OF CUT | 75mm |\n| HEIGHT OF CUT WITH SAW BLADE 300mm AT 45 | 51.5mm |\n| SPEED OF MAIN SAW SPINDLE | 3600-6000 RPM |\n| MAIN SPINDLE DIAMETER | -f30mm |\n| MAIN MOTOR | 5.5 KW (7.5 HP) |\n| SCORING SAW BLADE DIAMETER | -f 120 mm |\n| SPEED OF SCORING SAW BLADE | 8000 r/min |\n| SCORING SPINDLE DIAMETER | 20 mm |\n| SCORING MOTOR | 0.75 kw |\n| NET WEIGHT | 1100 KGS |\n| OVERALL DIMENSION | 3250\\*3500\\*870 mm |\n| TILTING SAW BLADE | 0-45 DEGREE |",
+        "quantity": 1,
+        "rate": 310000,
+        "amount": 310000,
+        "gstRate": 18,
+        "igst": 55800,
+        "total": 365800
+      },
+      {
+        "_id": "i3",
+        "name": "COLD PRESS MACHINE 50 TON (IMPORTED)",
+        "description": "| DESCRIPTION |  |\n| --- | --- |\n| MODEL NUMBER | CL TTB – 50 |\n| CAPACITY | 50 TON |\n| MATERIAL | MS |\n| PLATEN SIZE | 2500 x 1260 mm |\n| POWER | 5 HP |\n| NUMBER OF CYLINDER | 2 CYLINDERS |\n| CYLINDER DIAMETER | 90 x 125 mm |\n| MAX. PLATE OPENING | 1000 mm |\n| WEIGHT | 2800 KGS |\n| MAIN MOTOR | 5.5 KW (7.5 HP) |\n| SCORING SAW BLADE DIAMETER | -f 120 mm |\n| SPEED OF SCORING SAW BLADE | 8000 r/min |\n| SCORING SPINDLE DIAMETER | 20 mm |\n| SCORING MOTOR | 0.75 kw |\n| NET WEIGHT | 1100 KGS |\n| OVERALL DIMENSION | 3250\\*3500\\*870 mm |\n| TILTING SAW BLADE | 0-45 DEGREE |",
+        "quantity": 1,
+        "rate": 390000,
+        "amount": 390000,
+        "gstRate": 18,
+        "igst": 70200,
+        "total": 460200
+      }
+    ],
+    "subTotal": 1925000,
+    "finalTotal": {
+      "total": 2271500,
+      "amount": 1925000,
+      "subTotal": 1925000,
+      "igst": 346500
+    },
+    "customLabels": {
+      "invoiceNumber": "Quotation No",
+      "invoiceDate": "Quotation Date",
+      "signature": "Authorised Signatory"
+    },
+    "notes": "**Validity :** The prices quoted are valid for 15 days from the date of quotation. In case of increase in USD price, the ordered price or quoted price will be changed accordingly.",
+    "terms": [
+      {
+        "label": "Terms & Conditions",
+        "terms": [
+          "PAYMENT 100% ADVANCE & TOKEN AMOUNT IS NON REFUNDABLE",
+          "TIME OF DELIVERY – 1-7 DAYS AFTER PAYMENT RECEIVED",
+          "ALL TRANSIT RISK LIES WITH BUYER POST-DISPATCH.",
+          "WARRANTY :\n✓ 12 MONTHS WARRANTY AGAINST ANY MANUFACTURING DEFECT\n✓ NO WARRANTY OF ELECTRICALS IF CUSTOMER DOESNOT USE SERVO VOLTAGE STABILIZER\n✓ OUR WARRANTY ON MACHINE DOESNOT COVER THE DAMAGE HAPPEN THROUGH ELECTRIC FLUCTUATIONS, FIRE CREATED BY ANY MEANS, OUTSIDE FORCE, OPERATOR’S MISTAKE, NATURAL CALAMITY etc\n✓ NO WARRANTY IF CLIENT DOES NOT USE PROPER GROUND EARTHING\n✓ NO WARRANTY OF PLYSICALLY DAMAGED OR BROKEN PARTS",
+          "INSTALLATION & TRAINING IS FREE, CLIENT HAVE TO BEAR ENGINEERS LODGING & FOODING.",
+          "TRAINING WILL BE FREE 2-3 DAYS PROVIDED BY OUR EXPERIENCED ENGINEER",
+          "SUBJECT TO GUWAHATI JURISDICTION ONLY",
+          "TRANSPORTATION EXTRA AS APPLICABLE (FOB : GUWAHATI- WAREHOUSE)",
+          "GST 18% EXTRA AS APPLICABLE",
+          "COMPUTER SYSTEM IS NOT PROVIDED BY OUR COMPANY.",
+          "STANDARD CONSUMABLES LIKE CNC BITS, LASER LENS, MIRROR ETC ARE PROVIDED BY OUR COMPANY, CLIENT HAVE TO PURCHASE EXTRA IF REQUIRED."
+        ]
+      }
+    ],
+    "bankAccount": {
+      "name": "TTB TECHNOLOGIES",
+      "accountNo": "0000 1111 2222 33",
+      "bank": "SAMPLE BANK",
+      "ifsc": "TEST0000001",
+      "branch": "SAMPLE BRANCH"
+    }
+  }
+}
