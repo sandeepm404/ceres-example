@@ -1,4 +1,6 @@
 {{!-- Artwork pages ahead of every document. Outside .fk-shell so the document's text scale leaves them alone. --}}
+{{!-- .fk-sheets: on a Long PDF's one tall page, the column the covers and the document share (styles.css). --}}
+<div class="fk-sheets{{#if pdfOptions.longPdf}} is-long-pdf{{/if}}" style="--fk-print-zoom: {{printZoom pdfOptions}};">
 {{#each (coverPages)}}
 <div class="fk-cover" data-ceres-no-stamp style="--fk-print-zoom: {{printZoom ../pdfOptions}};">
   {{!-- The PDF service stamps an every-page letterhead and footer over the covers too. Unseen
@@ -329,7 +331,7 @@
             </thead>
             <tbody>
               {{#each invoice.items}}
-              <tr>
+              <tr{{#unless ../mapped.visibility.showDescriptionFullWidth}}{{#if (isTallText description)}} class="fk-tall-row"{{/if}}{{/unless}}>
                 {{!-- One cell per declared column, in the same order as the header
                 above. Inside this loop `..` is the line item and `../..` is
                 the render root. --}}
@@ -394,7 +396,7 @@
               </tr>
               {{#if ../mapped.visibility.showDescriptionFullWidth}}
               {{#if description}}
-              <tr class="fk-desc-fullwidth-row">
+              <tr class="fk-desc-fullwidth-row{{#if (isTallText description)}} fk-tall-row{{/if}}">
                 <td colspan="{{itemColspan}}" class="fk-desc-fullwidth-cell">
                   {{> MarkdownViewer (prepareMarkdownViewerData (trimTrailingBlankLines description)) }}
                 </td>
@@ -403,6 +405,7 @@
               {{/if}}
               {{/each}}
             </tbody>
+            <tfoot class="fk-item-foot"><tr><td colspan="{{itemColspan}}"></td></tr></tfoot>
         </table>
       </div>
 
@@ -709,6 +712,11 @@
       </div>
       {{/if}}
 
+      {{!-- A footer kept to the last page prints from here: only beside the last section does
+            Chrome hold the two on one page (styles.css). --}}
+      {{#if pdfOptions.footerOnLastPage}}{{#if (assetUrl invoice.letterHeadFooter)}}
+      <img src="{{assetUrl invoice.letterHeadFooter}}" alt="" class="fk-last-foot" />
+      {{/if}}{{/if}}
     </div>{{!-- .fk-main-box --}}
 
   </div>{{!-- .fk-page --}}
@@ -729,3 +737,4 @@
   {{/if}}{{/unless}}
 
 </div>
+</div>{{!-- .fk-sheets --}}

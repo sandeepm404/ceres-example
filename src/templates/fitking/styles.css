@@ -80,10 +80,16 @@
   object-fit: contain;
 }
 
+/* No box of its own, except on a Long PDF (below). */
+.fk-sheets {
+  display: contents;
+}
+
 .fk-cover-stamp {
   display: none;
 }
 
+.fk-last-foot,
 .fk-page-foot {
   display: none;
 }
@@ -168,7 +174,8 @@
 
 /* Closes the box's bottom edge regardless of which section — .fk-bottom-section
    or the last summary table — ends up being the final child. */
-.fk-main-box > *:last-child {
+.fk-main-box > *:last-child:not(.fk-last-foot),
+.fk-main-box > *:has(+ .fk-last-foot) {
   border-bottom: 1px solid var(--fk-border);
 }
 
@@ -304,8 +311,7 @@
   border-top: 1px solid var(--fk-border-light);
   border-right: 1px solid var(--fk-border-light);
   padding: 4px 8px;
-  overflow-wrap: break-word;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .fk-details-table td:last-child {
@@ -407,6 +413,11 @@
   border-bottom: 1px solid var(--fk-border);
 }
 
+/* Closes the table where a split row leaves a page; print only. */
+.fk-item-foot {
+  display: none;
+}
+
 /* Column Widths
    Not declared here. The column set comes from the payload, so a width per
    column name can only ever be a guess at what that column will hold — the
@@ -477,6 +488,13 @@
 .fk-sno-cell {
   text-align: center;
   font-size: var(--fk-font-size-base);
+}
+
+/* A number never breaks: 20 read as 2 over 0. */
+.fk-item-table tbody td.fk-sno-cell {
+  padding-left: 1px;
+  padding-right: 1px;
+  white-space: nowrap;
 }
 
 .fk-desc-cell {
@@ -887,24 +905,44 @@ body[class~="isDibella"]
   margin: 0 0 4px;
 }
 
+/* A long value wraps in its own column, never under its label. */
+.fk-bank-kv p,
+.fk-additional-notes-content p {
+  display: flex;
+  column-gap: 4px;
+}
+
 .fk-bank-key {
   color: var(--fk-text-muted);
-  display: inline-block;
+  flex: 0 0 auto;
   min-width: 90px;
+  max-width: 50%;
 }
 
 .fk-bank-val {
+  flex: 1 1 0;
+  min-width: 0;
   font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* The QR drops below only when the values would have under 12 characters. */
+.fk-bank-kv {
+  flex: 1 1 calc(94px + 12ch);
+  min-width: 0;
 }
 
 .fk-bank-content {
   display: flex;
-  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   align-items: flex-start;
   margin-top: 8px;
 }
 
 .fk-upi-qr-block {
+  flex: none;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1034,13 +1072,23 @@ body[class~="isDibella"]
   .fk-page {
     width: 100%;
     height: auto;
-    padding: 0 var(--fk-page-padding-horizontal, 8mm) 20mm
+    padding: 0 var(--fk-page-padding-horizontal, 8mm) 6mm
       var(--fk-page-padding-horizontal, 8mm);
     margin: 0;
     box-shadow: none;
   }
 
+  /* The side lines are the table's own in print: the wrapper's ran on to the page foot
+     below the last row that fitted. */
+  .fk-table-wrap {
+    border-color: transparent;
+  }
+
   .fk-item-table {
+    width: calc(100% + 2px);
+    margin: 0 -1px;
+    border-right: 1px solid var(--fk-border);
+    border-left: 1px solid var(--fk-border);
     break-inside: auto;
   }
 
@@ -1052,8 +1100,91 @@ body[class~="isDibella"]
     break-inside: avoid;
   }
 
-  .fk-bottom-section {
+  /* A long description runs on over the page break; moved whole, it left most of a page
+     empty. Its figures stand at the top, on the page the item starts on. */
+  .fk-item-table tbody tr.fk-tall-row {
+    break-inside: auto;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .fk-item-table tbody tr.fk-tall-row > td {
+    vertical-align: top !important;
+  }
+
+  .fk-tall-row :is(img, tr) {
     break-inside: avoid;
+  }
+
+  .fk-item-table:has(.fk-tall-row) .fk-item-foot {
+    display: table-footer-group;
+    break-inside: avoid;
+  }
+
+  .fk-item-foot td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    border-top: 1px solid var(--fk-border);
+    line-height: 0;
+  }
+
+  /* Terms run on line by line over a page break, the box closed on each page. Moved
+     whole, they left most of a page empty. The totals stay together. */
+  .fk-bottom-section {
+    border-bottom: 1px solid var(--fk-border);
+    box-decoration-break: clone;
+  }
+
+  /* Its top line lies on the box's bottom one, and stays when it opens a page. */
+  .fk-bottom-section + *:not(.fk-last-foot) {
+    margin-top: -1px;
+  }
+
+  .fk-bottom-left {
+    box-decoration-break: clone;
+  }
+
+  .fk-bottom-right,
+  .fk-bank-section {
+    break-inside: avoid;
+  }
+
+  /* Its own height: stretched to the terms', it took the whole row to the next page. */
+  .fk-bottom-right {
+    align-self: flex-start;
+  }
+
+  .fk-bottom-section .fk-section-title {
+    break-after: avoid;
+  }
+
+  /* A footer short of room takes the last section along, never a page to itself. */
+  .fk-last-foot {
+    display: block;
+    width: calc(100% + 2 * var(--fk-page-padding-horizontal, 8mm));
+    margin: 6mm calc(-1 * var(--fk-page-padding-horizontal, 8mm)) 0;
+    break-before: avoid;
+    break-inside: avoid;
+  }
+
+  .fk-shell:has(.fk-last-foot) > .invoice-letterhead-footer {
+    display: none;
+  }
+
+  /* Blocks, not columns: Chrome drops that rule in a flex box. */
+  :is(.fk-page, .fk-main-box):has(.fk-last-foot) {
+    display: block;
+    padding-bottom: 0;
+  }
+
+  .fk-summary-section {
+    break-inside: avoid;
+  }
+
+  .fk-terms-list li {
+    orphans: 2;
+    widows: 2;
   }
 
   /* The browser's print: an every-page letterhead and footer repeat as the head and
@@ -1174,5 +1305,59 @@ body[class~="isDibella"]
 
   * {
     box-shadow: none !important;
+  }
+}
+
+/* A5: headings a size down, or "Quantity" runs into "Rate". */
+@media print and (width <= 600px) {
+  .fk-item-table thead th[class] {
+    padding-left: 1px;
+    padding-right: 1px;
+    font-size: 8px;
+  }
+}
+
+/* ===== LONG PDF (PAGELESS) =====
+   The PDF service prints everything on one page as tall as the covers and the document
+   together. A page to each cover made three pages of that height, each cover adrift in
+   black. No paper is this narrow for its height, so the shape alone tells the page. */
+
+/* The service measures the page before it exists, with a cover as tall as its window:
+   too little on wide paper. The whole artwork's height and gap are measured instead. */
+@media print {
+  body[class~="isDibella"] :where(.is-long-pdf) .fk-cover {
+    min-height: calc(100vw * 297 / 210 / var(--fk-print-zoom, 1) + 15px);
+  }
+}
+
+@media print and (aspect-ratio <= 2 / 5) {
+  body[class~="isDibella"] .fk-sheets {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh / var(--fk-print-zoom, 1));
+
+    /* The service's own line at the page foot. */
+    padding-bottom: 16px;
+  }
+
+  /* The artwork's own height, less only when the page is short of room, so the document
+     never runs on to a second page. */
+  body[class~="isDibella"] .fk-cover {
+    page: auto;
+    flex: 0 1 auto;
+    height: auto;
+    min-height: calc(50vw / var(--fk-print-zoom, 1));
+    aspect-ratio: 210 / 297;
+    margin: 0 0 15px;
+    break-after: auto;
+  }
+
+  /* The service's page margins already clear its stamps. */
+  body[class~="isDibella"] .fk-cover-stamp {
+    display: none;
+  }
+
+  body[class~="isDibella"] .fk-shell {
+    flex: none;
   }
 }

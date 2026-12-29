@@ -182,6 +182,15 @@ export function registerFitkingTemplateHelpers(HB: any): void {
   // — shows up as dead space at the bottom of the row, bounded by the row's
   // own borders like an extra blank row. Only trailing emptiness is removed;
   // a `<br>` anywhere else in the text is a deliberate line break.
+  // A description of about 15 lines or more: its row may split over two pages.
+  HB.registerHelper(
+    "isTallText",
+    (text: unknown) =>
+      String(text ?? "")
+        .split(/\r?\n|<br\s*\/?>|<\/(?:p|li|tr)>/i)
+        .reduce((lines, line) => lines + Math.ceil(line.length / 60), 0) >= 15
+  );
+
   HB.registerHelper("trimTrailingBlankLines", function (text: any) {
     if (typeof text !== "string") return text;
     return text.replace(/(?:\s*<br\s*\/?>\s*)+$/gi, "").replace(/\s+$/, "");
@@ -1219,3 +1228,47 @@ export function registerFitkingTemplateHelpers(HB: any): void {
 }
 
 /* eslint-enable @typescript-eslint/no-explicit-any, @typescript-eslint/no-use-before-define, no-continue, no-restricted-syntax */
+
+/*
+ * Descriptions and notes drawn before the shared Markdown viewer's editor has loaded: the
+ * widget prints the raw text first ("| MODEL NUMBER | ..."), which drops the script holding its
+ * payload, so it can never draw the table afterwards. The dropped script is kept here and put
+ * back once the editor is there; the widget then draws itself as usual.
+ */
+export const registerFitkingMarkdown = (): void => {
+  if (typeof window === "undefined" || typeof MutationObserver === "undefined")
+    return;
+  const waiting = new Map<HTMLElement, Element>();
+  const redraw = () => {
+    if (!(window as any).toastui?.Editor) return;
+    waiting.forEach((script, widget) => {
+      waiting.delete(widget);
+      if (!widget.isConnected || widget.dataset.mvInitialized !== "fallback")
+        return;
+      widget.style.removeProperty("white-space");
+      widget.replaceChildren(script);
+    });
+  };
+  new MutationObserver((records) => {
+    records.forEach(({ target, removedNodes }) => {
+      const script = Array.from(removedNodes).find(
+        (node) => node instanceof Element && node.matches("[data-md-viewer]")
+      );
+      if (
+        script &&
+        target instanceof HTMLElement &&
+        target.dataset.mvInitialized === "fallback"
+      )
+        waiting.set(target, script as Element);
+    });
+    if (waiting.size) redraw();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  // The editor's own script has just run ("load" does not bubble, so it is caught on the way).
+  document.addEventListener(
+    "load",
+    (event) => {
+      if (event.target instanceof HTMLScriptElement) redraw();
+    },
+    true
+  );
+};
