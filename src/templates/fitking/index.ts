@@ -8,11 +8,15 @@ import "../../widgets/markdown-viewer";
 import "../../widgets/qr-code";
 import "../../widgets/subtotal";
 
-import { registerFitkingTemplateHelpers } from "./helpers";
+import {
+  registerFitkingMarkdown,
+  registerFitkingTemplateHelpers,
+} from "./helpers";
 
 // Register custom helpers
 declare const Handlebars: any;
 registerFitkingTemplateHelpers(Handlebars);
+registerFitkingMarkdown();
 
 // Export template to global for main renderer to consume
 window.CeresTemplateDataMapper = normalizeInvoiceTemplateState as any;

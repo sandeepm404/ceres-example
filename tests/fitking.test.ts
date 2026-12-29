@@ -1480,6 +1480,19 @@ describe("cover pages", () => {
     ).toBe(0);
   });
 
+  it("shares one container with the document, for a Long PDF's single page", () => {
+    const html = render({ items: [], pdfOptions: { zoomSize: 1.2 } });
+
+    expect(html.trim()).toMatch(
+      /^<div class="fk-sheets" style="--fk-print-zoom: 1\.2;">/
+    );
+    expect(render({ items: [], pdfOptions: { longPdf: true } })).toContain(
+      'class="fk-sheets is-long-pdf"'
+    );
+    expect(html.trim()).toMatch(/<\/div>\s*<\/div>$/);
+    expect(html.match(/<div\b/g)?.length).toBe(html.match(/<\/div>/g)?.length);
+  });
+
   it("follows the print zoom, which the renderer skips at 0.8", () => {
     const zoomOf = (zoomSize?: number) =>
       /--fk-print-zoom: ([\d.]+)/.exec(
@@ -1510,8 +1523,39 @@ describe("letterhead in the PDF service", () => {
     expect(classes({})).toEqual([true, true]);
   });
 
+  it("prints a last-page footer beside the last section, never an every-page one", () => {
+    const copies = (footerOnLastPage: boolean) =>
+      (
+        render({
+          items: [],
+          letterHeadFooter: "https://example.com/a.png",
+          pdfOptions: { footerOnLastPage },
+        }).match(/class="fk-last-foot"/g) ?? []
+      ).length;
+
+    expect([copies(true), copies(false)]).toEqual([1, 0]);
+  });
+
   it("prints its own when they are kept to the first and last page", () => {
     expect(classes({ letterHeadOnFirstPage: true })).toEqual([false, true]);
     expect(classes({ footerOnLastPage: true })).toEqual([true, false]);
+  });
+});
+
+describe("long item descriptions", () => {
+  const rows = (lines: number) =>
+    (
+      render({
+        items: [
+          {
+            name: "Rack",
+            description: Array(lines).fill("Line").join("\n"),
+          },
+        ],
+      }).match(/class="[^"]*fk-tall-row/g) ?? []
+    ).length;
+
+  it("lets only a long one split over two pages", () => {
+    expect([rows(3), rows(14), rows(15), rows(40)]).toEqual([0, 0, 1, 1]);
   });
 });
