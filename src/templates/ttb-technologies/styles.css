@@ -3209,6 +3209,19 @@ body[class~="isDibella"]
   font-weight: 700;
 }
 
+/* The first column as wide as its longest text (helpers.ts hugDescriptionLabels). */
+.tb-doc
+  .tb-items
+  .tb-item-desc
+  .toastui-editor-contents
+  table.is-hugged
+  > tbody
+  > tr
+  > td:first-child {
+  width: 1px;
+  white-space: nowrap;
+}
+
 /* The heading row is one band: no rule between its cells. */
 .tb-doc .tb-item-desc .toastui-editor-contents th + th {
   border-inline-start-style: hidden;
@@ -3490,11 +3503,31 @@ body[class~="isDibella"]
 .tb-kv-line {
   display: grid;
   grid-template-columns: calc(154px * var(--tb-text-scale, 1)) minmax(0, 1fr);
+  position: relative;
   gap: 0 12px;
   align-items: baseline;
 }
 
+/* As the bank box: the rule between label and value, through the cell's padding (6px) and the
+   rule under the row, so it runs unbroken from row to row. */
+.tb-kv-line::after {
+  position: absolute;
+  inset-block: -6px -7px;
+  inset-inline-start: calc(154px * var(--tb-text-scale, 1));
+  border-inline-start: 1px solid var(--tb-line);
+  content: "";
+}
+
+.tb-additional-part
+  .tb-lines
+  > tbody
+  > tr.tb-line:last-child
+  .tb-kv-line::after {
+  bottom: -6px;
+}
+
 .tb-doc .tb-kv-line > .tb-kv-label {
+  padding-inline-end: 8px;
   font-size: calc(14px * var(--tb-text-scale, 1));
   text-transform: uppercase;
   overflow-wrap: break-word;
@@ -3541,13 +3574,26 @@ body[class~="isDibella"]
 .tb-bank-body {
   display: flex;
   flex-wrap: wrap;
+  margin-bottom: -1px; /* the rows' closing rule lies on the frame's */
 }
 
 /* The QR drops under the rows only when their values would have under 12 characters. */
 .tb-bank-rows {
+  position: relative;
   flex: 1 1 0;
   min-width: calc(12ch + 150px * var(--tb-text-scale, 1));
   padding-bottom: 2px;
+  border-bottom: 1px solid var(--tb-line); /* on the frame's own, or above a QR that dropped */
+}
+
+/* The rule between the labels and the values (user, 2026-12-31), as far from the
+   value as the label is from the frame: one line down the whole box, also beside a taller QR. */
+.tb-bank-rows::after {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(var(--tb-pad) + 154px * var(--tb-text-scale, 1));
+  border-inline-start: 1px solid var(--tb-line);
+  content: "";
 }
 
 .tb-bank-row {
@@ -3566,6 +3612,7 @@ body[class~="isDibella"]
 }
 
 .tb-bank-label {
+  padding-inline-end: 8px;
   color: var(--tb-grey);
   font-size: calc(14px * var(--tb-text-scale, 1));
   font-weight: 600;
@@ -3599,6 +3646,7 @@ body[class~="isDibella"]
 }
 
 .tb-bank-rows + .tb-upi {
+  margin-inline-start: -1px; /* dropped under the rows, its rule lies on the frame's */
   border-inline-start: 1px solid var(--tb-line);
 }
 

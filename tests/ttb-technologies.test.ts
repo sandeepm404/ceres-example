@@ -9,6 +9,7 @@ import {
   registerTtbTechnologiesHelpers,
   boldParts,
   htmlToMarkdown,
+  hugDescriptionLabels,
   joinTableCells,
   joinTableParts,
   prepareSpecification,
@@ -568,5 +569,32 @@ describe("ttb-technologies stretch", () => {
     expect(size({})).toBe("210mm 297mm");
     expect(size({ format: "A5" })).toBe("148mm 210mm");
     expect(size({ format: "A4", landscape: true })).toBe("297mm 210mm");
+  });
+
+  it("hugs a description table's labels unless they need more than their share", () => {
+    // The page's tables, as the function reads them (these tests run without a DOM).
+    const hugged = (label: number, count = 2) => {
+      const classes = new Set<string>();
+      const box = (width: number) => () => ({ width });
+      const cells = Array.from({ length: count }, () => ({
+        tagName: "TD",
+        getBoundingClientRect: box(label),
+      }));
+      const table = {
+        classList: {
+          add: (name: string) => classes.add(name),
+          remove: (name: string) => classes.delete(name),
+        },
+        rows: [{ cells }],
+        getBoundingClientRect: box(500),
+      };
+      hugDescriptionLabels({
+        querySelectorAll: () => [table],
+      } as unknown as ParentNode);
+      return classes.has("is-hugged");
+    };
+    expect(hugged(180)).toBe(true);
+    expect(hugged(320)).toBe(false);
+    expect(hugged(180, 3)).toBe(false);
   });
 });
