@@ -14,12 +14,14 @@
   update targets.
 --}}
 {{#with (ptView @root) as |view|}}
-<div class="pt-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-pt-currency="{{@root.invoice.currency}}" data-testid="invoice-root" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--pt-text-scale: {{view.print.textScale}}; --pt-print-width: {{view.print.printWidth}}px; --pt-browser-print-width: {{view.print.browserPrintWidth}}px;{{#if view.theme}} --pt-theme: {{view.theme.accent}}; --pt-on-accent: {{view.theme.onAccent}};{{/if}}{{#if view.script.font}} --pt-script-font: '{{view.script.font}}';{{/if}}">
+<div class="pt-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-pt-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-pt-side-margin="{{view.print.sideMargin}}" data-pt-margin-setting="{{view.print.marginSetting}}" data-pt-paper-width="{{view.print.paperWidth}}" data-pt-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--pt-text-scale: {{view.print.textScale}}; --pt-print-scale: {{view.print.printScale}}; --pt-print-width: {{view.print.printWidth}}px; --pt-browser-print-width: {{view.print.browserPrintWidth}}px; --pt-print-base: {{view.print.printBase}}px; --pt-browser-print-height: {{view.print.browserPrintHeight}}px; --pt-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --pt-theme: {{view.theme.accent}}; --pt-on-accent: {{view.theme.onAccent}};{{/if}}{{#if view.script.font}} --pt-script-font: {{{view.script.font}}};{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
+  {{#if view.print.ownPrintZoom}}<style id="pt-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
   {{#if view.script.fontUrl}}<link rel="stylesheet" href="{{view.script.fontUrl}}" />{{/if}}
   {{#unless view.letterheadEveryPage}}
     {{!-- Letterhead on the first page only (pdfOptions.letterHeadOnFirstPage): in the flow. --}}
-    <div class="invoice-letterhead pt-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="first">
+    <div class="{{#if view.serviceLetterhead}}no-dibella {{/if}}invoice-letterhead pt-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="first">
       {{#if @root.invoice.letterHead}}
         <img src="{{@root.invoice.letterHead}}" alt="Letterhead" data-ceres-height="letterhead" />
       {{else}}
@@ -36,8 +38,14 @@
     content never runs under it.
   --}}
   <table class="pt-page-frame" role="presentation">
-    {{#if view.letterheadEveryPage}}
-      <thead class="pt-page-frame-header">
+    {{!-- The page's top margin in a browser's own print, whose page margins are 0 there so Chrome
+          prints no date / title / URL / page-number stamps (helpers.ts applyBrowserPrintPage);
+          hidden otherwise, and under an every-page letterhead, which sits on the page's edge. --}}
+    <thead class="pt-page-frame-header">
+      <tr class="pt-page-margin" aria-hidden="true"><td></td></tr>
+      {{#if view.letterheadEveryPage}}
+        {{!-- What the PDF service's stamped letterhead takes past its margin (helpers.ts placeStampRoom). --}}
+        <tr class="pt-stamp-room is-top" aria-hidden="true"><td></td></tr>
         <tr>
           <td>
             <div class="no-dibella invoice-letterhead pt-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="all">
@@ -49,19 +57,21 @@
             </div>
           </td>
         </tr>
-      </thead>
-    {{/if}}
-    {{#if view.footerEveryPage}}
-      <tfoot class="pt-page-frame-footer">
+      {{/if}}
+    </thead>
+    <tfoot class="pt-page-frame-footer">
+      {{#if view.footerEveryPage}}
         <tr>
           <td>
-            <div class="no-dibella invoice-letterhead-footer pt-letterhead-footer pt-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
+            <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer pt-letterhead-footer pt-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
               {{#if @root.invoice.letterHeadFooter}}<img src="{{@root.invoice.letterHeadFooter}}" alt="" />{{else}}<img alt="" />{{/if}}
             </div>
           </td>
         </tr>
-      </tfoot>
-    {{/if}}
+        <tr class="pt-stamp-room is-bottom" aria-hidden="true"><td></td></tr>
+      {{/if}}
+      <tr class="pt-page-margin" aria-hidden="true"><td></td></tr>
+    </tfoot>
     <tbody>
       <tr>
         <td class="pt-page-frame-cell">
@@ -110,11 +120,15 @@
             {{/if}}
           </header>
 
+          {{!-- Billed, Shipped and Transport / E-Invoice cards fill one two-column grid in order,
+                left to right, with no gap where a card is missing (user, 2026-11-02). --}}
+          <div class="pt-card-flow">
           {{#if view.parties.length}}
             <section class="pt-cards pt-parties" data-testid="section" data-section="parties">
               {{#each view.parties}}
                 <div class="pt-card pt-party is-tinted" data-role="{{role}}">
-                  {{#if title}}<h2 class="pt-card-title">{{title}}</h2>{{/if}}
+                  {{!-- In print the card's edges on every page it spans; the title once, at its start (styles.css pt-split-frame). --}}
+                  <table class="pt-split-frame" role="presentation"><thead class="pt-split-head"><tr class="pt-split-edge is-top" aria-hidden="true"><td class="pt-split-cap"></td></tr></thead><tbody>{{#if title}}<tr class="pt-split-title"><td class="pt-split-body"><h2 class="pt-card-title">{{title}}</h2></td></tr>{{/if}}<tr><td class="pt-split-body">
                   <div class="pt-party-body">
                     <p class="pt-party-name" dir="auto">{{name}}</p>
                     {{#if address}}<p class="pt-party-address" data-role="address">{{address}}</p>{{/if}}
@@ -126,6 +140,7 @@
                       </div>
                     {{/if}}
                   </div>
+                  </td></tr></tbody><tfoot class="pt-split-edge is-bottom" aria-hidden="true"><tr><td class="pt-split-cap"></td></tr></tfoot></table>
                 </div>
               {{/each}}
             </section>
@@ -136,7 +151,8 @@
             <section class="pt-cards pt-shipping" data-testid="section" data-section="dispatch">
               {{#each view.dispatchParties}}
                 <div class="pt-card pt-party pt-col-{{column}}" data-role="{{role}}">
-                  {{#if title}}<h2 class="pt-card-title">{{title}}</h2>{{/if}}
+                  {{!-- In print the card's edges on every page it spans; the title once, at its start (styles.css pt-split-frame). --}}
+                  <table class="pt-split-frame" role="presentation"><thead class="pt-split-head"><tr class="pt-split-edge is-top" aria-hidden="true"><td class="pt-split-cap"></td></tr></thead><tbody>{{#if title}}<tr class="pt-split-title"><td class="pt-split-body"><h2 class="pt-card-title">{{title}}</h2></td></tr>{{/if}}<tr><td class="pt-split-body">
                   <div class="pt-party-body">
                     <p class="pt-party-name" dir="auto">{{name}}</p>
                     {{#if address}}<p class="pt-party-address" data-role="address">{{address}}</p>{{/if}}
@@ -148,6 +164,7 @@
                       </div>
                     {{/if}}
                   </div>
+                  </td></tr></tbody><tfoot class="pt-split-edge is-bottom" aria-hidden="true"><tr><td class="pt-split-cap"></td></tr></tfoot></table>
                 </div>
               {{/each}}
             </section>
@@ -161,13 +178,14 @@
           <section class="pt-cards pt-logistics{{#unless view.transport}}{{#if view.compliance.isBelowItems}} is-empty{{/if}}{{/unless}}" data-testid="section" data-section="logistics">
             {{#if view.transport}}
               <div class="pt-card pt-transport pt-col-1">
-                {{#if view.transport.title}}<h2 class="pt-card-title">{{view.transport.title}}</h2>{{/if}}
+                <table class="pt-split-frame" role="presentation"><thead class="pt-split-head"><tr class="pt-split-edge is-top" aria-hidden="true"><td class="pt-split-cap"></td></tr></thead><tbody>{{#if view.transport.title}}<tr class="pt-split-title"><td class="pt-split-body"><h2 class="pt-card-title">{{view.transport.title}}</h2></td></tr>{{/if}}<tr><td class="pt-split-body">
                 <div class="pt-kv">
                   {{#each view.transport.rows}}
                     <span class="pt-kv-label pt-transport-{{key}}">{{label}}</span>
                     <span class="pt-kv-value{{#if isNum}} pt-num{{/if}}"{{#if isNum}} data-testid="num"{{/if}}>{{#if isDate}}{{ptDate value @root.invoice.ownerOffset}}{{else if isUtcDate}}{{ptDate value 0}}{{else}}{{value}}{{/if}}</span>
                   {{/each}}
                 </div>
+                </td></tr></tbody><tfoot class="pt-split-edge is-bottom" aria-hidden="true"><tr><td class="pt-split-cap"></td></tr></tfoot></table>
               </div>
             {{/if}}
             {{!-- The E-Invoice / E-Way Bill card (Figma "Eway Bill Details"): IRN, Ack No., Ack Date, the
@@ -195,6 +213,7 @@
             </div>
             {{/unless}}
           </section>
+          </div>
 
           {{!-- Country / Place of Supply just above the items, as refrens.com's default layout prints
                 them (data-ceres-country-of-supply: the host's live hide toggle). --}}
@@ -208,7 +227,7 @@
 
           <section class="pt-items-section" data-testid="section" data-section="items">
             <div class="pt-items-scroll" data-testid="items-scroll">
-              <table class="pt-items{{#if view.print.compactTable}} is-print-compact{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}" data-testid="items-table" style="--pt-figures: {{view.table.figureCount}}; --pt-serial-width: {{view.table.serialWidth}}px;{{#if view.print.tableFit}} --pt-table-fit: {{view.print.tableFit}};{{/if}}">
+              <table class="pt-items{{#if view.table.showThumbnail}} has-thumbnails{{/if}}{{#if view.table.smallNumbers}} has-small-numbers{{/if}}{{#if view.table.manyFigures}} has-many-figures{{/if}}" data-testid="items-table" style="--pt-figures: {{view.table.figureCount}}; --pt-serial-width: {{view.table.serialWidth}}px;">
                 <thead>
                   <tr data-testid="items-header">
                     {{!-- No "Sr." text over the serial numbers (user request, 2026-10-23); kept for screen readers. --}}
@@ -225,8 +244,20 @@
                   {{#each view.table.rows}}
                     {{#if isGroupHeader}}
                       <tr class="pt-group-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-row">
-                        <td colspan="{{colspan}}">{{name}}</td>
+                        <td colspan="{{colspan}}">
+                          <span class="pt-group-name">{{name}}</span>
+                          {{#if images.length}}{{> CeresImageGallery (prepareImageGallery images variant="thumbnail" alt=name) }}{{/if}}
+                        </td>
                       </tr>
+                      {{#if originalImages.length}}
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="pt-image-row pt-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
+                        </tr>
+                        {{/each}}
+                      {{/if}}
                     {{else}}
                       {{#if nameRow}}
                         <tr class="pt-name-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-name-row" data-item-index="{{itemIndex}}">
@@ -283,15 +314,15 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="pt-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="pt-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="pt-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
-                  {{!-- Print-only stretch row: takes the page's spare height on a one-page printout. --}}
+                  {{!-- Stretch row: takes the spare height of a one-page printout, or of the preview's A4 sheet. --}}
                   <tr class="pt-filler" aria-hidden="true"><td class="pt-col-serial"></td>{{#each view.table.header}}<td class="{{className}}"></td>{{/each}}</tr>
                 </tbody>
                 {{#if view.table.footer.show}}
@@ -368,9 +399,9 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="pt-upi">
                       <figcaption class="pt-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="pt-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                       <img class="pt-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       <p class="pt-upi-id pt-num">{{view.bank.upi.id}}</p>
-                      {{#if view.bank.upi.note}}<p class="pt-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                     </figure>
                   {{/if}}
                 </section>
@@ -433,7 +464,9 @@
               {{/if}}
             </div>
           </div>
-          {{!-- Summaries: rendered with their data, hidden while switched off (live toggles). --}}
+          {{!-- Summaries straight after the bank and totals row, before terms and notes (user request,
+                2026-12-22; were last since 2026-10-27); rendered with their data, hidden while
+                switched off (live toggles). --}}
           <section class="pt-card pt-widget-table" data-testid="section" data-section="hsn" data-ceres-hsn-summary{{#if view.hsn.hidden}} style="display: none;"{{/if}}>
             {{#if view.hsn.title}}<h3 class="pt-card-title" data-role="title">{{view.hsn.title}}</h3>{{/if}}
             {{> HsnSummaryTable (computeHsnSummary @root.invoice.items isIgst=(showIgst @root.invoice) isUtgst=(showUtgst @root.invoice)) }}
@@ -460,31 +493,8 @@
             </section>
           {{/if}}
 
-          {{#if view.payments.show}}
-            <section class="pt-card pt-widget-table" data-testid="section" data-section="payments" data-ceres-payment-table{{#if view.payments.hidden}} style="display: none;"{{/if}}>
-              {{#if view.payments.title}}<h3 class="pt-card-title" data-role="title">{{view.payments.title}}</h3>{{/if}}
-              <div class="ceres-table-section">
-                <table class="ceres-table pt-payments-table">
-                  <thead><tr>{{#each view.payments.columns}}<th>{{this}}</th>{{/each}}</tr></thead>
-                  <tbody>
-                    {{#each view.payments.rows}}
-                      <tr data-testid="payment">
-                        {{#each this}}
-                          <td{{#unless isText}} class="pt-num"{{/unless}}>{{#if isDate}}{{ptDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}{{#if converted}}<span class="pt-payment-converted">{{converted}}</span>{{/if}}</td>
-                        {{/each}}
-                      </tr>
-                    {{/each}}
-                  </tbody>
-                  {{#if view.payments.total}}
-                    <tfoot><tr data-testid="payments-total">{{#each view.payments.total}}<td class="pt-num">{{value}}</td>{{/each}}</tr></tfoot>
-                  {{/if}}
-                </table>
-              </div>
-            </section>
-          {{/if}}
-
-          {{!-- Terms, notes, additional information and attachments after the summaries, across the
-                page (user request, 2026-10-24: the summary tables come straight after Bank Details). --}}
+          {{!-- Terms, notes, additional information and attachments across the page, after the
+                summary tables. --}}
           <div class="pt-after">
             {{#each view.terms}}
               <section class="pt-card pt-terms" data-testid="section" data-section="terms">
@@ -524,6 +534,29 @@
             {{/if}}
           </div>
 
+          {{#if view.payments.show}}
+            <section class="pt-card pt-widget-table" data-testid="section" data-section="payments" data-ceres-payment-table{{#if view.payments.hidden}} style="display: none;"{{/if}}>
+              {{#if view.payments.title}}<h3 class="pt-card-title" data-role="title">{{view.payments.title}}</h3>{{/if}}
+              <div class="ceres-table-section">
+                <table class="ceres-table pt-payments-table">
+                  <thead><tr>{{#each view.payments.columns}}<th>{{this}}</th>{{/each}}</tr></thead>
+                  <tbody>
+                    {{#each view.payments.rows}}
+                      <tr data-testid="payment">
+                        {{#each this}}
+                          <td{{#unless isText}} class="pt-num"{{/unless}}>{{#if isDate}}{{ptDate value @root.invoice.ownerOffset}}{{else}}{{value}}{{/if}}{{#if converted}}<span class="pt-payment-converted">{{converted}}</span>{{/if}}</td>
+                        {{/each}}
+                      </tr>
+                    {{/each}}
+                  </tbody>
+                  {{#if view.payments.total}}
+                    <tfoot><tr data-testid="payments-total">{{#each view.payments.total}}<td class="pt-num">{{value}}</td>{{/each}}</tr></tfoot>
+                  {{/if}}
+                </table>
+              </div>
+            </section>
+          {{/if}}
+
           {{#if view.enquiry}}
             <p class="pt-enquiry" data-testid="enquiry" data-section="enquiry">{{view.enquiry.lead}}{{#if view.enquiry.email}} {{view.enquiry.emailLabel}} <strong class="pt-email">{{view.enquiry.email}}</strong>{{/if}}{{#if view.enquiry.phone}}{{#if view.enquiry.email}},{{/if}} {{view.enquiry.phoneLabel}} <strong class="pt-num">{{formatPhoneNumber view.enquiry.phone}}</strong>{{/if}}</p>
           {{/if}}
@@ -535,7 +568,7 @@
     </tbody>
   </table>
 
-  <div class="{{#if view.footerEveryPage}}no-dibella {{/if}}invoice-letterhead-footer pt-letterhead-footer{{#if view.footerEveryPage}} pt-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
+  <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer pt-letterhead-footer{{#if view.footerEveryPage}} pt-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
     {{#if @root.invoice.letterHeadFooter}}
       <img src="{{@root.invoice.letterHeadFooter}}" alt="Letterhead footer" data-ceres-height="letterhead-footer" />
     {{else}}

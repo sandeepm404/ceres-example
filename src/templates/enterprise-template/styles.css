@@ -1,4 +1,181 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+/* Inter as static faces, one file per weight ("Ceres Inter"): Google Fonts' current API
+   serves Inter only as a variable font, and Chrome's PDF writes a variable font as Type 3
+   glyphs, which PDF viewers draw heavier and blurred (user, 2026-12-22: "ajeeb or thick"
+   against refrens.com's own templates, whose PDFs embed real fonts). These are the static
+   files Google serves to older browsers, from fonts.gstatic.com (the only font host the
+   renderer's Content-Security-Policy allows); a static face is embedded as a real font. Its
+   own family name, so a business's chosen "Inter", loaded by the renderer from Google as the
+   variable font, never replaces it (helpers.ts staticInter). Weights 400 / 500 / 600 only, the
+   template's own (never above 600). */
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 
 /*
  * Enterprise Template — Refrens' Enterprise layout (user's design, 2026-11-13): the whole document in
@@ -48,8 +225,8 @@
   --en-tint: var(--en-paper);
   --en-rule: 1px solid var(--en-line);
   --en-lh: 1.5; /* 12 px on 18 px (design) */
-  --en-font: var(--subtitle-font, "Inter"), var(--en-script-font, "Inter"), sans-serif;
-  --en-title-font: var(--title-font, "Inter"), var(--en-script-font, "Inter"), sans-serif;
+  --en-font: var(--subtitle-font, "Ceres Inter"), var(--en-script-font, "Ceres Inter"), sans-serif;
+  --en-title-font: var(--title-font, "Ceres Inter"), var(--en-script-font, "Ceres Inter"), sans-serif;
   --en-table-font: var(--en-font);
   --en-label-font: var(--en-font);
 
@@ -204,8 +381,8 @@
   margin-top: -1px;
 }
 
-/* Header: the logo | the business's name, address and fields, centred | the QR. The logo and
-   QR keep their own widths; the business takes the rest and wraps in it. */
+/* Header: the logo | the business's name, address and fields, centred; the QR is under the
+   document details. The side columns stay equal so the business stays centred. */
 .en-head {
   display: grid;
 
@@ -276,11 +453,6 @@
 
 .en-company-fields > .en-field:nth-child(odd) > .en-field-value {
   margin-inline-end: 12px;
-}
-
-/* The QR at the header's end. */
-.en-head > .en-head-qrs {
-  justify-self: end;
 }
 
 /* The title bar: the title (and status) centred, the subtitle and copy under it. */
@@ -359,7 +531,14 @@
   white-space: pre-line;
 }
 
-.en-head-qrs:not(:has(.en-qr:not(.is-empty))) {
+/* The QR under the document details, at the start, 8 px under the last detail (user rule,
+   2026-12-28: "QR should always be below the document details"). */
+.en-meta > .en-details-qrs {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+.en-details-qrs:not(:has(.en-qr:not(.is-empty))) {
   display: none;
 }
 
@@ -519,11 +698,16 @@
 /* ------------------------------------------------------------ compliance under the items */
 
 /* An E-Invoice block placed under the items (irnPosition BELOW_LINE_ITEMS): a ruled part. */
+/* The title across the top; the details take the room the QR leaves, never less than their labels
+   (on one line) and their longest figure; when both no longer fit side by side, the QR wraps
+   under the details, at the start, and never covers the IRN or Ack No. (Professional, user
+   2026-12-28: the QR covered them in a narrow card). The IRN breaks anywhere. */
 .en-cards > .en-compliance {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 8px 16px;
-  align-items: start;
+  align-items: flex-start;
   padding: var(--en-pad);
 }
 
@@ -532,11 +716,20 @@
 }
 
 .en-compliance > .en-compliance-text > .en-card-title {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+
+.en-compliance > .en-compliance-text > .en-kv {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.en-compliance > .en-compliance-text > .en-kv > .en-kv-label {
+  white-space: nowrap;
 }
 
 .en-compliance > .en-qr-list {
-  grid-column: 2;
+  flex: none;
 }
 
 .en-cards:has(> .en-compliance.is-empty:not(:has(.en-irn-value:not(:empty), .en-qr:not(.is-empty)))) {
@@ -604,6 +797,8 @@
 .en-items-scroll {
   max-width: 100%;
   overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
+  /* Its visible width (cqw) caps the original images (.en-large-image). */
+  container-type: inline-size;
 }
 
 /* Ruled both ways (design): a rule after every column and under every item; the frame's sides
@@ -779,12 +974,17 @@
 .en-large-image {
   display: block;
   width: 100%;
+  /* Within the frame's visible width (Professional, user 2026-12-28: "the frame is not
+     responsive for the image"): in a table wider than its frame (screen 600-794 px) the
+     picture is the table's width and ran on past the frame's right edge. 18 px = the row's
+     8 px padding either side and the frame's two 1 px side rules. */
+  max-width: min(100%, calc(100cqw - 18px));
   height: auto;
 
-  /* The print cap (55 % of a page, at most 600 px, below) on the preview's sheet too, so the
+  /* The print cap (80 % of a page, at most 1400 px, below) on the preview's sheet too, so the
      picture is drawn as large on screen as in the PDF (user, 2026-11-18: the preview showed it
      across the whole table, the PDF at half that). An A4 sheet is 1.414 times its width tall. */
-  max-height: min(calc(0.55 * 141.4cqw), 600px);
+  max-height: min(calc(0.8 * 141.4cqw), 1400px);
   object-fit: contain;
   object-position: left top;
 }
@@ -793,8 +993,17 @@
   object-position: right top;
 }
 
-.en-large-image + .en-large-image {
-  margin-top: 8px;
+/* An item's original images from the start side, inside the item table with the same 8 px all
+   round (Professional, user 2026-12-28: flush against the table's edges it looked odd and the
+   frame's bottom rule sat on the picture), one row each (template.hbs), no rule between two of
+   an item's images. */
+.en-items > tbody > tr.en-image-row > td,
+.en-items > tbody > tr.en-image-row + tr.en-image-row > td {
+  padding: 8px;
+}
+
+.en-items > tbody > tr.en-image-row:has(+ tr.en-image-row) > td {
+  border-bottom: 0;
 }
 
 /* The column-sum row ("Total"): bold, ruled like the rows above. */
@@ -1190,10 +1399,12 @@
   height: 120px;
 }
 
+/* The UPI limit note sits above the QR, right under "Scan to pay", as refrens.com places it:
+   11 px, grey (user, 2026-12-22, as Professional). */
 .en-upi-note {
-  margin-top: 4px;
-  color: var(--en-ink);
-  line-height: var(--en-lh);
+  color: var(--en-muted);
+  font-size: calc(var(--en-font-size-code) * var(--en-text-scale, 1));
+  line-height: 1.35;
 }
 
 /* Terms numbered as Refrens numbers them. */
@@ -1314,7 +1525,9 @@
 /* HSN and Tax Summary: every column the same width. */
 .en-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
   width: 100%;
-  table-layout: fixed;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
 }
 
 .en-widget-table .ceres-table-heading {
@@ -1521,8 +1734,8 @@
     border-top: var(--en-rule);
   }
 
-  /* The logo | the QR on top, the business under them across the header, its fields one
-     pair to a line. */
+  /* The logo on top, the business under it across the header, its fields one pair to a
+     line. */
   .en-head {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: 8px 12px;
@@ -1533,17 +1746,20 @@
     grid-column: 1;
   }
 
-  .en-head > .en-head-qrs {
-    grid-row: 1;
-    grid-column: 2;
-  }
-
+  /* Stacked, the business starts at the logo's edge (user, 2026-12-28: "wrap vertically"),
+     not centred under it. */
   .en-head > .en-company {
     grid-row: 2;
     grid-column: 1 / -1;
+    align-items: flex-start;
+    text-align: start;
   }
 
-  .en-head:has(> .en-logo-cell:empty, > .en-head-qrs:not(:has(.en-qr:not(.is-empty)))) > .en-company {
+  .en-head > .en-company .en-company-fields {
+    justify-content: start;
+  }
+
+  .en-head:has(> .en-logo-cell:empty) > .en-company {
     grid-row: auto;
   }
 
@@ -1703,13 +1919,24 @@
     overflow: clip;
   }
 
-  /* Cut at the page's edge (helpers.ts markCroppedTable): the frame's right edge drawn in each
-     row's cell the cut runs through, as the table's own edge is past the cut. */
-  .en-items .is-crop-cell {
-    background-image: linear-gradient(var(--en-line), var(--en-line));
-    background-repeat: no-repeat;
-    background-position: var(--en-crop-at, 100%) 0;
-    background-size: 1px 100%;
+  /* Cut at the page's edge (helpers.ts markCroppedTable): the frame's right edge at the cut,
+     as the table's own is past it. Drawn by each row (its first cell, which is never cut), so
+     it ends with the table's last row on each page: the wrapper's own border ran on down to
+     the page's foot under the table, a lone rule into the empty space (A5 PDF, user
+     2026-12-28: "remove this weird line"). */
+  .en-items-scroll.is-cropped > .en-items > :is(thead, tbody, tfoot) > tr > :first-child {
+    position: relative;
+  }
+
+  .en-items-scroll.is-cropped > .en-items > :is(thead, tbody, tfoot) > tr > :first-child::before {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    bottom: 0;
+    inset-inline-start: calc(var(--en-crop-edge, 100%) - 1px);
+    width: 1px;
+    background: var(--en-line);
+    content: "";
   }
 
   /* Column headings repeat on every page a table spans; its totals print once, at the end. */
@@ -1722,8 +1949,11 @@
     display: table-row-group;
   }
 
-  /* Summary-table rows stay whole. Each line item prints whole: its name, description and
-     image rows move to the next page together (user rule, 2026-10-19). */
+  /* Summary-table rows stay whole. Each line item prints whole: its name and description rows
+     move to the next page together (user rule, 2026-10-19). Its original images (a row each)
+     may go on to the next page under the repeated heading (Professional, user 2026-12-22: a
+     tall picture moved the item and the table's heading with it and left the page above half
+     empty). */
   .en-widget-table .ceres-table tr,
   .en-items > tbody > tr {
     break-inside: avoid;
@@ -1733,21 +1963,33 @@
      rule: a heading stays with its content, 2026-10-24). */
   .en-items .en-item-row.has-name-row,
   .en-items .en-detail-row,
-  .en-items .en-image-row,
   .en-items .en-group-row + tr {
     break-before: avoid;
   }
 
-  /* An item's original images never taller than 55 % of a page, in proportion, so an item
-     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  /* An item's original images at the item table's width, in proportion, up to 80 % of a page's
+     height (Professional, user 2026-12-22: at 55 % and 600 px a tall photo printed small); never
+     taller than a page, so never cut by a page break nor an empty piece of table. */
   .en-large-image {
-    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --en-vh is the
-       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
-    max-height: min(calc(55 * var(--en-vh, 1vh)), 600px);
+    /* px cap only for a Pageless PDF's one tall page, where vh is the whole document. --en-vh
+       is the page's vh while a browser's print is measured beforehand (prepareBrowserPrint).
+       Nor taller than what a page leaves under its repeated header, footer and the table's
+       heading (helpers.ts fitImagesToPage, --en-image-room). A vh under the renderer's html
+       zoom (Text Scale 1.1/1.2) prints that much taller: --en-vh-scale takes it back out
+       (at 1.2 an 80vh picture printed at 96 % of the page and was cut, 2026-12-26). */
+    max-height: min(
+      calc(80 * var(--en-vh, 1vh) / var(--en-vh-scale, 1)),
+      calc(
+        100 * var(--en-vh, 1vh) / var(--en-vh-scale, 1) -
+          var(--en-image-room, 0px)
+      ),
+      1400px
+    );
 
     /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
-       page, past the table's room, and the whole table printed at 98 % to make way for it. */
-    max-width: 100%;
+       page, past the table's room, and the whole table printed at 98 % to make way for it.
+       Nor than the frame's visible width, in a table wider than its frame (screen rule). */
+    max-width: min(100%, calc(100cqw - 18px));
     object-fit: contain;
 
     /* Capped, the picture sits at the row's start, not in the middle of its box (user,
@@ -2020,9 +2262,12 @@
     letter-spacing: 0.02em;
   }
 
+  /* Never narrower than laid out: at the table's 12 px text the sum came out at -0.01 px, the
+     measure's rows a line shorter than they print, the two measures disagreed from the first
+     tall row on and no page after it was filled (A5, landscape, text scale 1.2, 2026-12-28). */
   .en-doc.is-flow-measure .en-items,
   .en-doc.is-flow-measure .en-items * {
-    letter-spacing: calc(0.02em - 0.25px);
+    letter-spacing: max(0px, calc(0.02em - 0.25px));
   }
 
 
@@ -2383,6 +2628,13 @@ body[class~="isDibella"]
   .en-lines > tfoot > tr {
     break-before: avoid;
   }
+
+  /* A part's top rule stays with its first line: alone at a page's foot it was an empty piece
+     of the part, its right edge running down from it into the space (scale 0.8 PDF, user
+     2026-12-28: "remove this weird line"). */
+  .en-lines > tbody > tr.en-line-start {
+    break-after: avoid;
+  }
 }
 
 /*
@@ -2608,6 +2860,18 @@ body[class~="isDibella"]
 
   .en-doc .en-items-scroll > .en-items.is-grid > tbody > tr.en-group-row > td:not(.en-col-serial) {
     grid-column: 1 / -1;
+  }
+
+  /* An original image across the whole row, 8 px all round, as on the page (Professional, user
+     2026-12-28: from the second column it ran past the frame's right edge). */
+  .en-doc .en-items-scroll > .en-items.is-grid > tbody > tr.en-image-row > td:not(.en-col-serial) {
+    grid-column: 1 / -1;
+    padding: 8px;
+  }
+
+  /* No side rules on the grid: the frame's width less the padding only. */
+  .en-doc .en-items-scroll > .en-items.is-grid .en-large-image {
+    max-width: min(100%, calc(100cqw - 16px));
   }
 
   /* The first figure under the first heading; the rest follow in order. */

@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (clView @root) as |view|}}
-<div class="cl-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-cl-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-cl-side-margin="{{view.print.sideMargin}}" data-cl-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--cl-text-scale: {{view.print.textScale}}; --cl-print-scale: {{view.print.printScale}}; --cl-print-width: {{view.print.printWidth}}px; --cl-browser-print-width: {{view.print.browserPrintWidth}}px; --cl-print-base: {{view.print.printBase}}px; --cl-browser-print-height: {{view.print.browserPrintHeight}}px; --cl-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --cl-theme: {{view.theme.accent}}; --cl-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --cl-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --cl-script-font: {{{view.script.font}}};{{/if}}">
+<div class="cl-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-cl-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-cl-side-margin="{{view.print.sideMargin}}" data-cl-paper-width="{{view.print.paperWidth}}" data-cl-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--cl-text-scale: {{view.print.textScale}}; --cl-print-scale: {{view.print.printScale}}; --cl-print-width: {{view.print.printWidth}}px; --cl-browser-print-width: {{view.print.browserPrintWidth}}px; --cl-print-base: {{view.print.printBase}}px; --cl-browser-print-height: {{view.print.browserPrintHeight}}px; --cl-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --cl-theme: {{view.theme.accent}}; --cl-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --cl-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --cl-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="cl-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -223,11 +223,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="cl-image-row cl-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="cl-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="cl-image-row cl-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="cl-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -287,11 +289,13 @@
                         {{!-- Original images: their own row under the item, across the whole table at
                               full size (Enterprise's structure; user, 2026-11-26: in the item's cell
                               the big image printed smaller than the thumbnails' row). --}}
-                        <tr class="cl-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="cl-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per image: a row taller than a page was cut through a picture at
+                              the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="cl-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="cl-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}

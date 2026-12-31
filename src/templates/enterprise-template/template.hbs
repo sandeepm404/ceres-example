@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (enView @root) as |view|}}
-<div class="en-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-en-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-en-side-margin="{{view.print.sideMargin}}" data-en-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--en-text-scale: {{view.print.textScale}}; --en-print-scale: {{view.print.printScale}}; --en-print-width: {{view.print.printWidth}}px; --en-browser-print-width: {{view.print.browserPrintWidth}}px; --en-print-base: {{view.print.printBase}}px; --en-browser-print-height: {{view.print.browserPrintHeight}}px; --en-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --en-theme: {{view.theme.accent}}; --en-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --en-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --en-script-font: {{{view.script.font}}};{{/if}}">
+<div class="en-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-en-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-en-side-margin="{{view.print.sideMargin}}" data-en-paper-width="{{view.print.paperWidth}}" data-en-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--en-text-scale: {{view.print.textScale}}; --en-print-scale: {{view.print.printScale}}; --en-print-width: {{view.print.printWidth}}px; --en-browser-print-width: {{view.print.browserPrintWidth}}px; --en-print-base: {{view.print.printBase}}px; --en-browser-print-height: {{view.print.browserPrintHeight}}px; --en-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --en-theme: {{view.theme.accent}}; --en-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --en-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --en-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="en-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -83,8 +83,8 @@
           <div class="en-page-body">
           {{!--
             Enterprise design: one ruled frame. Row 1 the logo | the business (name, address, its
-            fields two pairs to a line, centred) | the QR; row 2 the title bar; row 3 Billed To |
-            Shipped To | the document details, a third each; row 4 Shipped From | Transport
+            fields two pairs to a line, centred); row 2 the title bar; row 3 Billed To | Shipped To
+            | the document details (the QR under them), a third each; row 4 Shipped From | Transport
             Details, half each. Each row prints whole; rows meet on one rule.
           --}}
           <header class="en-box en-head" data-testid="section" data-section="header">
@@ -105,16 +105,6 @@
             {{else}}
               <div class="en-company"></div>
             {{/with}}
-            {{!-- One QR: the e-invoice QR while the IRN is active, else the document QR; ZATCA /
-                  LHDN beside it. --}}
-            <div class="en-qr-list en-head-qrs">
-              <div class="en-qr en-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
-              {{#unless view.compliance.isBelowItems}}
-                <div class="en-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
-                <div class="en-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
-                <div class="en-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
-              {{/unless}}
-            </div>
           </header>
 
           {{!-- The title bar: the title (and status) centred, the subtitle and copy under it. --}}
@@ -200,6 +190,17 @@
                   </span>
                 {{/unless}}{{/if}}
               </div>
+              {{!-- Under the document details, at the start (user rule, 2026-12-28: "QR should always
+                    be below the document details"). One QR: the e-invoice QR while the IRN is
+                    active, else the document QR; ZATCA / LHDN beside it. --}}
+              <div class="en-qr-list en-details-qrs">
+                <div class="en-qr en-doc-qr{{#unless view.documentQr}} is-empty{{/unless}}" data-ceres-field-container="documentQr"><img data-ceres-field="documentQr"{{#if view.documentQr}} src="{{view.documentQr}}"{{/if}} alt="Document QR Code" /></div>
+                {{#unless view.compliance.isBelowItems}}
+                  <div class="en-qr{{#unless view.compliance.qr.irn}} is-empty{{/unless}}" data-ceres-field-container="qrCode"><img data-ceres-field="qrCode"{{#if view.compliance.qr.irn}} src="{{view.compliance.qr.irn}}"{{/if}} alt="E-Invoice QR Code" /></div>
+                  <div class="en-qr{{#unless view.compliance.qr.zatca}} is-empty{{/unless}}" data-ceres-field-container="zatcaQrCode"><img data-ceres-field="zatcaQrCode"{{#if view.compliance.qr.zatca}} src="{{view.compliance.qr.zatca}}"{{/if}} alt="ZATCA QR Code" /></div>
+                  <div class="en-qr{{#unless view.compliance.qr.lhdn}} is-empty{{/unless}}" data-ceres-field-container="lhdnQrCode"><img data-ceres-field="lhdnQrCode"{{#if view.compliance.qr.lhdn}} src="{{view.compliance.qr.lhdn}}"{{/if}} alt="LHDN QR Code" /></div>
+                {{/unless}}
+              </div>
             </div>
           </div>
 
@@ -276,11 +277,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="en-image-row en-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="en-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (Professional, user 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="en-image-row en-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="en-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -338,11 +341,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="en-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="en-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="en-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="en-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
@@ -474,8 +477,8 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="en-upi">
                       <figcaption class="en-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
-                      <img class="en-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       {{#if view.bank.upi.note}}<p class="en-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                      <img class="en-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       {{#if view.bank.upi.id}}<p class="en-upi-id en-num" data-testid="num">{{view.bank.upi.id}}</p>{{/if}}
                     </figure>
                   {{/if}}

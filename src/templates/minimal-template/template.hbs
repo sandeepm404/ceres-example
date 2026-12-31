@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (mnView @root) as |view|}}
-<div class="mn-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-mn-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-mn-side-margin="{{view.print.sideMargin}}" data-mn-paper-width="{{view.print.paperWidth}}" data-mn-page-size="{{view.print.pageSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--mn-text-scale: {{view.print.textScale}}; --mn-print-scale: {{view.print.printScale}}; --mn-print-width: {{view.print.printWidth}}px; --mn-browser-print-width: {{view.print.browserPrintWidth}}px; --mn-print-base: {{view.print.printBase}}px; --mn-browser-print-height: {{view.print.browserPrintHeight}}px; --mn-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --mn-theme: {{view.theme.accent}}; --mn-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --mn-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --mn-script-font: {{{view.script.font}}};{{/if}}">
+<div class="mn-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-mn-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-mn-side-margin="{{view.print.sideMargin}}" data-mn-paper-width="{{view.print.paperWidth}}" data-mn-paper-height="{{view.print.paperHeight}}" data-mn-page-size="{{view.print.pageSize}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--mn-text-scale: {{view.print.textScale}}; --mn-print-scale: {{view.print.printScale}}; --mn-print-width: {{view.print.printWidth}}px; --mn-browser-print-width: {{view.print.browserPrintWidth}}px; --mn-print-base: {{view.print.printBase}}px; --mn-browser-print-height: {{view.print.browserPrintHeight}}px; --mn-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --mn-theme: {{view.theme.accent}}; --mn-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --mn-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --mn-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="mn-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -224,11 +224,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="mn-image-row mn-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mn-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="mn-image-row mn-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="mn-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -286,11 +288,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="mn-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mn-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="mn-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="mn-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
@@ -390,9 +392,9 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="mn-upi">
                       <figcaption class="mn-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="mn-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                       <img class="mn-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       <p class="mn-upi-id mn-num">{{view.bank.upi.id}}</p>
-                      {{#if view.bank.upi.note}}<p class="mn-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                     </figure>
                   {{/if}}
                 </section>
