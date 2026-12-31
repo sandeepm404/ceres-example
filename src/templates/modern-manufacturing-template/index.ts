@@ -8,8 +8,9 @@ import {
   withDocumentScript,
   withMoneyDefaults,
   withRefrensDefaults,
+  withSharedVisibility,
+  registerMarkdownRedraw,
 } from "./helpers";
-// eslint-disable-next-line import/no-duplicates
 import "./styles.css";
 // Register only the widgets template.hbs uses.
 import "../../widgets/date-time";
@@ -32,6 +33,7 @@ const mmCss: string =
 setModernManufacturingStylesheetText(mmCss);
 registerModernManufacturingHelpers(window.Handlebars);
 registerModernManufacturingPrint();
+registerMarkdownRedraw();
 
 // Export template to global for main renderer to consume
 // Refrens' unit default, the shared normalizer, then the document's decimal places made explicit and its language,
@@ -41,7 +43,9 @@ window.CeresTemplateDataMapper = ((
 ) => {
   const state = withDocumentScript(
     withMoneyDefaults(
-      normalizeInvoiceTemplateState(withRefrensDefaults(payload))
+      withSharedVisibility(
+        normalizeInvoiceTemplateState(withRefrensDefaults(payload))
+      )
     ),
     payload
   );
