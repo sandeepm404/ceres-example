@@ -7453,6 +7453,13 @@ const BROWSER_SLACK = 24;
  * template): its row's rule then lands on the page piece's closing rule, not above it.
  */
 const BREAK_SLACK = 4;
+/*
+ * Room for what print adds to a page of ruled rows: under a print zoom each 1 px rule is drawn on
+ * whole pixels, so a description table of 25 rows prints 8-16 px taller than it is measured (paper
+ * px / zoom). Lengthened to the measure, the item no longer fitted and moved to the next page
+ * whole, leaving its page half empty (2026-12-31, text scale 0.8, 0.9 and 1).
+ */
+const BREAK_RULES = 14;
 
 export const stretchPrintRules = (
   units: FlowUnit[],
@@ -7471,7 +7478,7 @@ export const stretchPrintRules = (
   wide?: FlowUnit[]
 ): string => {
   const z = compactDecimal(zoom);
-  const breakKeep = Math.max(BREAK_SLACK, slack);
+  const breakKeep = Math.max(BREAK_SLACK, slack) + BREAK_RULES / zoom;
   const length = (room: FlowLength, keep: number) => {
     const c = Math.floor(room.c - keep);
     return `max(0px, calc(${compactDecimal(room.k)} * 100vh / ${z} ${
@@ -7832,9 +7839,40 @@ export const fitDetails = (root: ParentNode = document): void => {
   });
 };
 
+/* The most of a description table's width its first column may take on one line. */
+const HUG_SHARE = 0.58;
+
+/*
+ * A description's two-column table: the first column is as wide as its longest text, the second
+ * takes the rest (user, 2026-12-31). Measured on the page, as the Markdown viewer draws the table
+ * after the render; a text too long for one line keeps the 58 % column of styles.css and wraps.
+ * Shares, not pixels, so the answer is the same under any print zoom.
+ */
+export const hugDescriptionLabels = (root: ParentNode = document): void => {
+  root
+    .querySelectorAll<HTMLTableElement>(
+      ".tb-item-desc .toastui-editor-contents table"
+    )
+    .forEach((table) => {
+      table.classList.remove("is-hugged");
+      const rows = Array.from(table.rows);
+      const label = rows.find((row) => row.cells[0]?.tagName === "TD");
+      if (!label || rows.some((row) => row.cells.length !== 2)) return;
+      const before = table.getBoundingClientRect().width;
+      if (!before) return;
+      table.classList.add("is-hugged");
+      const { width } = table.getBoundingClientRect();
+      const share = label.cells[0].getBoundingClientRect().width / width;
+      if (share > HUG_SHARE || width > before * 1.002) {
+        table.classList.remove("is-hugged");
+      }
+    });
+};
+
 export const fitItemsToScreen = (root: ParentNode = document): void => {
   removeHiddenSymbol(root);
   fitDetails(root);
+  hugDescriptionLabels(root);
   const printing =
     typeof window.matchMedia === "function" &&
     window.matchMedia("print").matches;
@@ -8289,6 +8327,7 @@ export const registerTtbTechnologiesPrint = (): void => {
   // The totals are lined up last, on the fitted and split item columns. The preview's filler
   // goes first (stretchOnScreen), so the print steps measure the document as it prints.
   const printLayout = () => {
+    hugDescriptionLabels();
     fitSideSpans();
     placeStampRoom();
     if (!keepPreparedStretch()) {
