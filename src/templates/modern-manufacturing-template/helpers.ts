@@ -12,6 +12,7 @@
  * template by the shared date-time widget, so the owner offset rule lives in one place.
  */
 
+import type { FlattenedInvoicePayload } from "../../main/invoicePayloadContract";
 import amountInWords from "../../widgets/shared/amountInWords";
 import formatCurrency from "../../widgets/shared/formatCurrency";
 import {
@@ -29,10 +30,8 @@ import { computeSubtotalRows } from "../../widgets/subtotal/utils";
 import type { SubtotalRow } from "../../widgets/subtotal/utils";
 import type { ImageInput } from "../../widgets/image/utils";
 
-/*
- * Place and country of supply, read as the main repo's shared normalizer reads them (this
- * repo's normalizer does not export them): the document's own, then the buyer's.
- */
+// Country / place of supply, kept in the template: this repo's shared normalizer does not
+// export them.
 const SUPPLY_GST_STATE_NAMES: Record<string, string> = {
   "01": "Jammu and Kashmir",
   "02": "Himachal Pradesh",
@@ -116,16 +115,18 @@ const supplyStateName = (value: unknown): string => {
   return supplyText(prefixedName?.[1], normalized);
 };
 
-const normalizeCountryOfSupply = (
-  invoice: UnknownRecord
-): string =>
-  supplyText(
-    supplyPickFirst(invoice.countryOfSupply, supplyRecord(invoice.billedTo).country)
+const normalizeCountryOfSupply = (source: object): string => {
+  const invoice = source as UnknownRecord;
+  return supplyText(
+    supplyPickFirst(
+      invoice.countryOfSupply,
+      supplyRecord(invoice.billedTo).country
+    )
   );
+};
 
-const normalizePlaceOfSupply = (
-  invoice: UnknownRecord
-): string => {
+const normalizePlaceOfSupply = (source: object): string => {
+  const invoice = source as UnknownRecord;
   const billedTo = supplyRecord(invoice.billedTo);
   const placeOfSupply = supplyText(
     supplyPickFirst(
@@ -318,6 +319,42 @@ export const withRefrensDefaults = <T>(payload: T): T => {
 };
 
 /*
+ * A custom currency symbol made only of invisible characters (a business's way to print figures
+ * with no symbol, e.g. U+3164 HANGUL FILLER) shows as a crossed box in the PDF and the preview:
+ * the fonts have no glyph for it. It becomes WORD JOINER (U+2060), which browsers never draw,
+ * and removeHiddenSymbol takes it and the space after it out of the page once drawn (ported
+ * from Enterprise / BPS Technologies; user 2026-11-25, quotation LTG3443).
+ */
+export const HIDDEN_SYMBOL = "\u2060";
+const INVISIBLE =
+  /[\s\p{Cf}\p{Zs}\p{Mn}\u115F\u1160\u3164\uFFA0\u2800\u180E\u2028\u2029]/gu;
+
+export const isInvisibleSymbol = (value: unknown): boolean =>
+  typeof value === "string" &&
+  value.length > 0 &&
+  value.replace(INVISIBLE, "") === "";
+
+/* The hidden symbol and the space the formatter puts after it, out of every text in the page. */
+export const removeHiddenSymbol = (root: ParentNode = document): void => {
+  if (typeof document === "undefined") return;
+  root.querySelectorAll<HTMLElement>(".mm-doc").forEach((doc) => {
+    const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const value = node.nodeValue || "";
+      if (value.includes(HIDDEN_SYMBOL)) {
+        node.nodeValue = value.replace(/\u2060[\s\u00a0]?/g, "");
+      }
+      // Private-use characters (Word's Symbol-font bullet U+F0B7 pasted into terms) have no
+      // glyph in any web font and printed as a box; Refrens' own templates print nothing there
+      // (quotation A00052-E, 2026-12-01).
+      if (/[\uE000-\uF8FF]/.test(node.nodeValue || "")) {
+        node.nodeValue = (node.nodeValue || "").replace(/[\uE000-\uF8FF]/g, "");
+      }
+    }
+  });
+};
+
+/*
  * The template's data mapper: the shared normalizer, then the document's decimal places made
  * explicit, so the shared widgets that format money from the document itself (totals, tax
  * summary, payment record) print every figure with the same decimals as the table — a whole
@@ -330,6 +367,9 @@ export const withMoneyDefaults = <T>(state: T): T => {
     invoice.subUnitLength !== moneyDigits(invoice)
   ) {
     invoice.subUnitLength = moneyDigits(invoice);
+  }
+  if (isInvisibleSymbol(invoice.customCurrencySymbol)) {
+    invoice.customCurrencySymbol = HIDDEN_SYMBOL;
   }
   return state;
 };
@@ -564,12 +604,9 @@ export const formatDocumentDate = (
 const labelOr = (labels: UnknownRecord, key: string, fallback: string) =>
   firstText(labels[key], fallback);
 
-/*
- * A section heading: an empty override deliberately hides it (the platform's guarded
- * heading), so only a key that was never set falls back.
- */
-const heading = (labels: UnknownRecord, key: string, fallback: string) =>
-  typeof labels[key] === "string" ? text(labels[key]) : fallback;
+/* A section heading: a label saved blank prints the default caption, never nothing (user,
+   2026-11-30, every template: "Shipped From" vanished on a document with blank labels). */
+const heading = labelOr;
 
 /* ------------------------------------------------------------------ settings */
 
@@ -703,7 +740,7 @@ export const partyState = (party: UnknownRecord): string => {
   const named = code
     ? normalizePlaceOfSupply({
         placeOfSupply: code,
-      } as UnknownRecord)
+      } as unknown as FlattenedInvoicePayload)
     : "";
   return named && named !== code ? named : text(party.state);
 };
@@ -1448,7 +1485,7 @@ const complianceSettings = (invoice: UnknownRecord) => {
  * normalizer; the code from the same raw value it read, so the two cannot disagree.
  */
 export const placeOfSupplyText = (invoice: UnknownRecord): string => {
-  const contractInvoice = invoice as UnknownRecord;
+  const contractInvoice = invoice as unknown as FlattenedInvoicePayload;
   const name = normalizePlaceOfSupply(contractInvoice).replace(
     /^0?\d{1,2}\s*[-:]\s*/,
     ""
@@ -1599,7 +1636,7 @@ export const mapSupply = (state: UnknownRecord) => {
   const rowShown =
     country.shown ?? (country.hidden === undefined ? true : !country.hidden);
   const countryCode = normalizeCountryOfSupply(
-    invoice as UnknownRecord
+    invoice as unknown as FlattenedInvoicePayload
   );
   const rows = [
     {
@@ -2493,7 +2530,9 @@ export const mapItemTable = (state: UnknownRecord, ctx: FormatContext) => {
   const labels = asRecord(invoice.customLabels);
   const items = asArray(invoice.items)
     .map(asRecord)
-    .filter((item) => item.hidden !== true && item.isAdditionalCharge !== true);
+    // item.hidden is not a reason to drop a row: refrens.com prints them, and a quick
+    // expenditure's only item carries it (user, 2026-11-30: a table with no rows).
+    .filter((item) => item.isAdditionalCharge !== true);
   const realItems = items.filter(isRealItem);
   const allColumns = resolveColumns(state, realItems);
   const showThumbnail =
@@ -3504,42 +3543,47 @@ export const paperHeight = (pdfOptions: UnknownRecord): number => {
 };
 
 /*
- * An item's large photo is at most 55 % of a printed page tall (styles.css), in the page's own
- * pixels: from the paper, not 55vh, which is the window while the page is laid out (600 px tall
- * in Refrens' PDF service) and the page only when it prints, so a photo grew after the long PDF,
- * the stretch and the footer were measured (long PDF spilt onto a second page). 19 px top and
- * bottom margins; under the print zoom a page holds fewer of the document's pixels; 600 px most.
+ * An item's original photo is as wide as the table and at most 80 % of the printed page tall
+ * (user, 2026-12-22, as the Professional template; 55 % and 600 px before). In the page's own
+ * pixels, from the paper: vh is the window while the page is laid out in Refrens' PDF service
+ * and the page only when it prints, so a photo grew after the long PDF, the stretch and the
+ * footer were measured. 1400 px most (a Long PDF's one tall page). Once drawn, placePhotoRoom
+ * lowers it to what a page leaves under its letterhead, footer and the items' heading.
  */
-export const photoCap = (pdfOptions: UnknownRecord): number => {
-  return Math.min(
-    600,
-    Math.floor((0.55 * (paperHeight(pdfOptions) - 38)) / printZoom(pdfOptions))
+const PHOTO_CAP = 1400;
+
+export const photoCap = (pdfOptions: UnknownRecord): number =>
+  Math.min(
+    PHOTO_CAP,
+    Math.floor((0.8 * (paperHeight(pdfOptions) - 38)) / printZoom(pdfOptions))
   );
-};
 
 /*
  * The letterhead and footer on every printed page repeat as the page frame's <thead> and
  * <tfoot>, and Chrome stops repeating either once it is taller than a quarter of the page:
  * a landscape A4 footer (224 px of a 718 px page) then printed over the content of every page
- * (2026-10-27). Each band is kept under that quarter of a browser print's page (1 cm margins,
- * its 16 px gap and 4 px to spare included), in the document's own pixels.
+ * (2026-10-27). Each band is kept under that quarter of a browser print's page, in the document's
+ * own pixels: its 16 px gap, 4 px to spare and the 1 cm margin row above or below it, which
+ * repeats with it (left out, the landscape letterhead printed on page 1 only and the footer over
+ * the items, 2026-12-30; as the E-commerce template, 4 Nov).
  */
-// A browser's own print: 1 cm above and below the page.
-const BROWSER_MARGINS_PX = (2 * 96) / 2.54;
+const BROWSER_MARGIN_PX = 96 / 2.54;
 
 export const repeatedBandCap = (pdfOptions: UnknownRecord): number => {
-  const pageArea = paperHeight(pdfOptions) - BROWSER_MARGINS_PX;
-  return Math.floor(pageArea / printZoom(pdfOptions) / 4) - 20;
+  const quarter = paperHeight(pdfOptions) / 4 - BROWSER_MARGIN_PX;
+  return Math.max(0, Math.floor(quarter / printZoom(pdfOptions)) - 20);
 };
 
 const stampWidth = (pdfOptions: UnknownRecord): number => {
   const [width, height] =
     PAPER_MM[text(pdfOptions.format).toLowerCase()] ?? PAPER_MM.a4;
   const paperMm = flagSetting(pdfOptions.landscape) === true ? height : width;
-  return (
-    Math.max(0, ((paperMm - PAPER_MM.a4[0]) / 25.4) * 96) /
-    printZoom(pdfOptions)
-  );
+  const margin =
+    Math.max(
+      0,
+      (PAPER_MM.a4[0] / 25.4) * 96 - 2 * Math.max(sideMarginPx(pdfOptions), 30)
+    ) * Math.min(1, printZoom(pdfOptions));
+  return Math.max(0, (paperMm / 25.4) * 96 - margin) / printZoom(pdfOptions);
 };
 
 /*
@@ -3589,11 +3633,12 @@ export const mapPrint = (state: UnknownRecord) => {
     photoCap: photoCap(pdfOptions),
     bandCap: repeatedBandCap(pdfOptions),
     /*
-     * Refrens' PDF service stamps an every-page letterhead and footer image as wide as an A4
-     * portrait page, then as wide as the paper on a wider one (landscape, A3), where it reaches
-     * past its margin into the page (user, 2026-11-03, as the Professional template): a hidden
-     * copy of the image this wide (CSS px under the print zoom) is as tall as that reach
-     * (template.hbs mm-stamp-room).
+     * Refrens' PDF service stamps an every-page letterhead and footer as wide as the paper,
+     * but keeps a margin for them as tall as the image drawn at A4's width less the side
+     * margins (the page's zoom applied): on every paper the image reaches past its margin
+     * into the page (user, 2026-12-22, as the Professional template). A hidden copy of the
+     * image this wide (CSS px under the print zoom) is as tall as that reach (template.hbs
+     * mm-stamp-room), so nothing prints over the letterhead or under the footer.
      */
     stampWidth: compactDecimal(stampWidth(pdfOptions)),
     stretchTable,
@@ -4390,6 +4435,10 @@ export interface PageUnit {
    */
   lead?: number;
   push?: number;
+  // The space above it, kept after a page break set before it (dropped at any other).
+  gap?: number;
+  // An item's rows under its first: Chrome may break right there and take them on whole.
+  under?: number;
 }
 
 export interface PageFrame {
@@ -4416,6 +4465,19 @@ const lengthAt = (length: PageLength, page: number): number =>
  * filled to the foot, which takes the item to the next page in any case.
  */
 const FIT_SLACK = 6;
+/*
+ * An item cut by a page break ends on the next page where the simulation puts it or up to this
+ * much lower (Chrome cuts between lines and moves a thumbnail down whole). It used to give up
+ * the stretch on every page after it (invoice 0036, 12 pages half empty, 2026-12-30). Now the
+ * room under it is taken that much smaller, and the first unit that may or may not fit under it
+ * is started on the next page for sure (its page break rule), from where all is known again.
+ */
+const CUT_LAG = 120;
+// A unit over its page's foot by less than this may still print on it: sent on for sure too.
+const OVER_DOUBT = 24;
+// Not where that takes much of the page (A5 under a tall letterhead: an item a page, 45 pages
+// as 56): the pages after a cut stay as Chrome fills them there.
+const SEND_LAG_SHARE = 0.35;
 
 /*
  * The room under each item that ends a page, as a length: on the page an item ends, what is
@@ -4432,10 +4494,11 @@ export const fillPages = (
   let shift: PageLength = { c: 0, k: 0 };
   let at = 0;
   let unsure = false;
+  let lag = 0;
   // Per page: its last item (if it ends there), the last unit's bottom, cut at the foot.
   const pages = new Map<
     number,
-    { item?: number; bottom: PageLength; cut: boolean }
+    { item?: number; bottom: PageLength; cut: boolean; lag?: number }
   >();
   const end = (n: number): PageLength => ({ c: -frame.foot, k: n + 1 });
   const start = (n: number, unit: PageUnit): PageLength =>
@@ -4443,6 +4506,33 @@ export const fillPages = (
   units.forEach((unit) => {
     const top = (): PageLength => ({ c: unit.top + shift.c, k: shift.k });
     const bottom = (): PageLength => ({ c: unit.bottom + shift.c, k: shift.k });
+    let stall = Infinity;
+    // The first of the document's units on its page, or one that cannot be moved: nothing to
+    // send. `short`: how far above its page's foot it ends.
+    const opened = lengthAt(top(), page) <= lengthAt(start(at, unit), page) + 1;
+    const short = lengthAt(end(at), page) - lengthAt(bottom(), page);
+    const doubtful =
+      unit.solid &&
+      !opened &&
+      (unsure || (short < Math.max(FIT_SLACK, lag) && short > -OVER_DOUBT));
+    const worth =
+      (unsure ? CUT_LAG : lag) <=
+      SEND_LAG_SHARE * (page - frame.head - frame.foot);
+    if (doubtful && worth && unit.push !== undefined) {
+      pushed?.add(unit.push);
+      at += 1;
+      const was = top();
+      const next = start(at, unit);
+      shift = {
+        c: shift.c + next.c + (unit.gap || 0) - was.c,
+        k: shift.k + next.k - was.k,
+      };
+      unsure = false;
+      lag = 0;
+    } else if (doubtful && lag > 0) {
+      unsure = true;
+      lag = 0;
+    }
     for (
       let guard = 0;
       guard < 400 &&
@@ -4450,6 +4540,14 @@ export const fillPages = (
         lengthAt(end(at), page) + (unit.solid ? -FIT_SLACK : 0.5);
       guard += 1
     ) {
+      // A unit that gets no shorter from one page to the next never ends (a repeated heading as
+      // tall as the page): the pages after it are not known, and going on froze the print.
+      const over = lengthAt(bottom(), page) - lengthAt(end(at), page);
+      if (over >= stall - 0.5) {
+        unsure = true;
+        break;
+      }
+      stall = over;
       const first =
         lengthAt(top(), page) <= lengthAt(start(at, unit), page) + 1;
       // A text box with less than its top edge and first line left on the page moves on whole
@@ -4464,8 +4562,10 @@ export const fillPages = (
         const was = top();
         const next = start(at, unit);
         shift = { c: shift.c + next.c - was.c, k: shift.k + next.k - was.k };
+        // Whole at the top of its page, whatever came before it.
+        if (unit.solid && !unsure) lag = 0;
       } else {
-        if (unit.fill !== undefined || unit.head !== undefined) unsure = true;
+        if (unit.fill !== undefined || unit.head !== undefined) lag = CUT_LAG;
         pages.set(at, { ...pages.get(at), bottom: end(at), cut: true });
         const cut = end(at);
         at += 1;
@@ -4473,17 +4573,32 @@ export const fillPages = (
         shift = { c: shift.c + next.c - cut.c, k: shift.k + next.k - cut.k };
       }
     }
+    if (lag > 0 && unit.under !== undefined && lengthAt(end(at), page) > 0) {
+      const rest =
+        lengthAt(bottom(), page) - (frame.head + (unit.head || 0) + at * page);
+      if (rest < unit.under) lag = Math.max(lag, unit.under - rest);
+    }
+    // The cut item may run on to a page more: from here not known.
+    if (
+      lag > 0 &&
+      lengthAt(bottom(), page) + lag > lengthAt(end(at), page) &&
+      unit.fill !== undefined
+    ) {
+      unsure = true;
+      lag = 0;
+    }
     const placed = pages.get(at);
     pages.set(at, {
       item: unit.fill !== undefined && !unsure ? unit.fill : placed?.item,
       bottom: bottom(),
       cut: false,
+      lag,
     });
   });
   pages.forEach((placed, n) => {
     if (placed.item === undefined || placed.cut) return;
     const room = {
-      c: end(n).c - placed.bottom.c,
+      c: end(n).c - placed.bottom.c - (placed.lag || 0),
       k: end(n).k - placed.bottom.k,
     };
     if (lengthAt(room, page) > 0) fills.set(placed.item, room);
@@ -4536,6 +4651,16 @@ const pageUnits = (
   const units: PageUnit[] = [];
   const rows: HTMLElement[] = [];
   let pushes = 0;
+  // A unit moved whole gets a page break rule of its own too (fillPages `pushed`).
+  const pushable = (unit: PageUnit, el: Element) => {
+    const above = units[units.length - 1];
+    // eslint-disable-next-line no-param-reassign
+    unit.push = pushes;
+    // eslint-disable-next-line no-param-reassign
+    unit.gap = above ? Math.max(0, unit.top - above.bottom) : 0;
+    el.setAttribute(PUSH_ATTR, String(pushes));
+    pushes += 1;
+  };
   Array.from(body.children).forEach((child) => {
     const style = getComputedStyle(child);
     if (style.display === "none" || height(child) <= 0) return;
@@ -4549,6 +4674,7 @@ const pageUnits = (
         ...box(child),
         solid: style.breakInside.startsWith("avoid"),
       };
+      if (unit.solid) pushable(unit, child);
       if (!unit.solid && child.matches(".mm-split")) {
         // Its top edge and each box's first line (or the whole box), with its bottom edge.
         const firsts = Array.from(
@@ -4588,13 +4714,16 @@ const pageUnits = (
       rows.push(last);
       // The first item carries the headings above it (its top is theirs): on a new page it
       // starts at the page's top, the headings with it, not under a repeated copy.
-      units.push({
+      const unit: PageUnit = {
         top: first && table.tHead ? box(table.tHead).top : box(item[0]).top,
         bottom: box(end).bottom,
         solid: true,
         fill: rows.length - 1,
         head: first ? 0 : head,
-      });
+        under: box(end).bottom - box(item[0]).bottom,
+      };
+      pushable(unit, first ? child : item[0]);
+      units.push(unit);
       item = [];
     };
     Array.from(table.tBodies).forEach((tbody) =>
@@ -4602,13 +4731,8 @@ const pageUnits = (
         if (getComputedStyle(row).display === "none" || height(row) <= 0)
           return;
         const joins =
-          row.matches(
-            ".mm-detail-row, .mm-image-row:not(.mm-group-image-row), .mm-group-total-row"
-          ) ||
-          (item.length > 0 &&
-            item[item.length - 1].matches(
-              ".mm-group-row, .mm-group-image-row"
-            ));
+          row.matches(".mm-detail-row, .mm-group-total-row") ||
+          (item.length > 0 && item[item.length - 1].matches(".mm-group-row"));
         if (!joins) close();
         item.push(row);
       })
@@ -4663,6 +4787,9 @@ const BROWSER_BREAK_SLACK = 1;
  * next page and left the page above part empty), so a break row stops 4 px shorter there.
  */
 const ZOOMED_OUT_BREAK_SLACK = 4;
+// The same in a browser's own print, nearer its cloned closing rule: at 1 px a filled row went
+// over by a hair, a page of empty table after it (invoice 0036, A5 landscape, 2026-12-30).
+const ZOOMED_OUT_BROWSER_SLACK = 3;
 
 /* The print rules filling the table to each page's foot (see fillPages). */
 export const itemsFillRules = (
@@ -4717,7 +4844,9 @@ export const itemsFillRules = (
               : ` ${browser} { height: calc(${Math.ceil(
                   heights[row]
                 )}px + ${compactDecimal(room.k)} * ${page} + ${compactDecimal(
-                  room.c - BROWSER_BREAK_SLACK
+                  room.c -
+                    BROWSER_BREAK_SLACK -
+                    (zoom < 1 ? ZOOMED_OUT_BROWSER_SLACK : 0)
                 )}px); } ${browser} > td { border-bottom-color: transparent; }`;
           // The piece of the table on that page ends on the row: rounded corners there.
           const corners =
@@ -5038,6 +5167,9 @@ const refitSoon = (): void => {
   window.clearTimeout(fitTimer);
   fitTimer = window.setTimeout(() => {
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
+    staticInter();
+    removeHiddenSymbol();
+    // eslint-disable-next-line @typescript-eslint/no-use-before-define
     fitItemsToScreen();
     // eslint-disable-next-line @typescript-eslint/no-use-before-define
     labelSummaryCells();
@@ -5268,6 +5400,89 @@ export const placeStampRoom = (root: ParentNode = document): void => {
   );
 };
 
+/*
+ * The photo's room on a page (photoCap): the paper less the page's margins (in the PDF service
+ * the stamped letterhead and footer, drawn at A4's width less the side margins; in a browser's
+ * own print none, the page frame holds them), the page frame's repeated header and footer and
+ * the items' heading. Taller, Chrome cut the photo at the page break (user, 2026-12-28).
+ */
+const PHOTO_ROOM_SLACK = 40;
+
+export const placePhotoRoom = (root: ParentNode = document): void => {
+  root.querySelectorAll<HTMLElement>(".mm-doc").forEach((doc) => {
+    doc.style.removeProperty("--mm-photo-max");
+    const paper = parseFloat(doc.dataset.mmPaperHeight || "");
+    const table = doc.querySelector<HTMLTableElement>(".mm-items");
+    if (
+      !(paper > 0) ||
+      !doc.firstElementChild ||
+      doc.hasAttribute("data-mm-pageless") ||
+      !table?.querySelector(".mm-large-image")
+    )
+      return;
+    const scale = layoutScale(doc, doc.firstElementChild);
+    const height = (el: Element | null | undefined): number =>
+      el && getComputedStyle(el).display !== "none"
+        ? el.getBoundingClientRect().height / scale
+        : 0;
+    const zoom =
+      parseFloat(getComputedStyle(doc).getPropertyValue("--mm-print-zoom")) ||
+      1;
+    const side = parseFloat(doc.dataset.mmSideMargin || "") || 0;
+    // Real cerespdf PDFs (30 Dec): the stamp margin is sized as if each side were at least
+    // 30 px, and never grows past text scale 1 (same fix as the other templates).
+    const stamped =
+      Math.max(0, (210 / 25.4) * 96 - 2 * Math.max(side, 30)) *
+      Math.min(1, zoom);
+    const margin = (selector: string): number => {
+      if (doc.classList.contains("is-browser-print")) return 0;
+      const img = doc.querySelector<HTMLImageElement>(
+        `tr.mm-stamp-room${selector} .mm-stamp-image`
+      );
+      return img && img.naturalWidth > 0
+        ? (stamped * img.naturalHeight) / img.naturalWidth
+        : side;
+    };
+    const frame = doc.querySelector(".mm-page-frame");
+    const room =
+      (paper - margin(".is-top") - margin(".is-bottom")) / zoom -
+      height(frame?.querySelector(":scope > .mm-page-frame-header")) -
+      height(frame?.querySelector(":scope > .mm-page-frame-footer")) -
+      height(table.tHead) -
+      PHOTO_ROOM_SLACK;
+    doc.style.setProperty(
+      "--mm-photo-max",
+      `${Math.max(0, Math.floor(room))}px`
+    );
+  });
+};
+
+/*
+ * A business's chosen "Inter" (template.bodyFont / titleFont): the renderer sets --subtitle-font
+ * / --title-font to it and loads it from Google Fonts, as the variable font, which Chrome's PDF
+ * writes as Type 3 glyphs, heavier and blurred (user, 2026-12-22). The document takes the
+ * template's static faces instead ("Ceres Inter", styles.css); any other font stays as chosen.
+ */
+const STATIC_INTER = "'Ceres Inter', sans-serif";
+
+export const staticInter = (): void => {
+  if (typeof document === "undefined") return;
+  const doc = document.querySelector<HTMLElement>(".mm-doc");
+  if (!doc) return;
+  const host = getComputedStyle(doc.parentElement || document.documentElement);
+  ["--subtitle-font", "--title-font"].forEach((name) => {
+    const first = (host.getPropertyValue(name) || "")
+      .split(",")[0]
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+    if (first.toLowerCase() === "inter") {
+      doc.style.setProperty(name, STATIC_INTER);
+    } else if (doc.style.getPropertyValue(name) === STATIC_INTER) {
+      doc.style.removeProperty(name);
+    }
+  });
+};
+
 export const registerModernManufacturingPrint = (): void => {
   const state = window as typeof window & { mmPrintRegistered?: boolean };
   if (state.mmPrintRegistered || typeof window.matchMedia !== "function") {
@@ -5292,6 +5507,7 @@ export const registerModernManufacturingPrint = (): void => {
     joinTotals();
     planPrintColumns();
     splitTotals();
+    placePhotoRoom();
     stretchItemsTable();
   };
   servicePrintLayout = () => {
@@ -5336,6 +5552,8 @@ export const registerModernManufacturingPrint = (): void => {
   const output = document.getElementById("documentOutput");
   if (output && typeof MutationObserver === "function") {
     new MutationObserver(() => {
+      staticInter();
+      removeHiddenSymbol();
       respellTaxWords(output);
       drawRiyalSigns(output);
       fitItemsToScreen(output);
@@ -5381,4 +5599,128 @@ export const registerModernManufacturingPrint = (): void => {
   }
   // Already in print media (the PDF service): laid out for print once rendered (refitSoon).
   refitSoon();
+};
+
+/*
+ * Display settings this repo's shared normalizer does not send, or settles differently from
+ * the one this template was built on: where the unit prints, the Total / taxes / in-table
+ * Total row / Balance Due switches and the tax summary (asked for is enough: the summary works
+ * its rows out from the items when the document carries none). Settled here, in the template,
+ * the way that normalizer does, so every document reads as on the template's own build.
+ */
+export const withSharedVisibility = <T>(root: T): T => {
+  const state = (root ?? {}) as unknown as UnknownRecord;
+  const { mapped } = state;
+  if (!mapped || typeof mapped !== "object") return root;
+  const invoice = (state.invoice ?? {}) as UnknownRecord;
+  const options = (state.advanceOptions ??
+    invoice.advanceOptions ??
+    {}) as UnknownRecord;
+  const first = (...values: unknown[]) =>
+    values.find(
+      (value) => value !== undefined && value !== null && value !== ""
+    );
+  const optionalSetting = (value: unknown): boolean | undefined =>
+    value === undefined || value === null ? undefined : Boolean(value);
+  const unitMode = String(
+    first(options.unitColumn, options.unitDisplay, options.showUnit) ??
+      "MERGE_QUANTITY"
+  )
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "");
+  const showUnit = optionalSetting(
+    first(options.showUnitInInvoice, options.showUnit)
+  );
+  const unitHidden = options.hideUnit === true || showUnit === false;
+  const inName = optionalSetting(options.showUnitInName);
+  const inQuantity = optionalSetting(options.showUnitInQuantity);
+  const asColumn = optionalSetting(
+    first(options.showUnitAsColumn, options.showUnitColumn)
+  );
+  const showUnitInName =
+    !unitHidden &&
+    (inName === true ||
+      (inQuantity !== true &&
+        asColumn !== true &&
+        inName !== false &&
+        unitMode.includes("NAME")));
+  const showUnitAsColumn =
+    !unitHidden &&
+    !showUnitInName &&
+    (asColumn === true ||
+      (asColumn !== false &&
+        (unitMode.includes("SEPARATE") || unitMode.includes("COLUMN"))));
+  const showUnitInQuantity =
+    !unitHidden &&
+    !showUnitInName &&
+    !showUnitAsColumn &&
+    inQuantity !== false &&
+    (inQuantity === true ||
+      unitMode.includes("QUANTITY") ||
+      unitMode.includes("QTY") ||
+      !["HIDE", "HIDDEN", "NONE", "DONOTSHOW", "OFF"].includes(unitMode));
+  const showTotals = !options.hideTotals;
+  const visibility = {
+    ...((mapped as UnknownRecord).visibility as UnknownRecord),
+    showUnitInName,
+    showUnitInQuantity,
+    showUnitAsColumn,
+    showTaxes: !options.hideTaxes,
+    showTotals,
+    showTotalsRow: showTotals && Boolean(invoice.showTotalsRow ?? true),
+    showDueAmount: Boolean(invoice.showDueAmount),
+    hideCurrencyCode: Boolean(options.hideCurrencyCode),
+    showTaxTable: ["TABLE", "BOTH"].includes(
+      String(options.taxSummaryView ?? "")
+    ),
+  };
+  return {
+    ...state,
+    mapped: { ...(mapped as UnknownRecord), visibility },
+    derived: { ...((state.derived ?? {}) as UnknownRecord), showUnitInName },
+  } as unknown as T;
+};
+
+/*
+ * Descriptions and notes drawn before the shared Markdown viewer's editor has loaded: the
+ * widget prints the raw text first ("| MODEL NUMBER | ..."), which drops the script holding its
+ * payload, so it can never draw the table afterwards. The dropped script is kept here and put
+ * back once the editor is there; the widget then draws itself as usual.
+ */
+export const registerMarkdownRedraw = (): void => {
+  if (typeof window === "undefined" || typeof MutationObserver === "undefined")
+    return;
+  const waiting = new Map<HTMLElement, Element>();
+  const redraw = () => {
+    if (!(window as any).toastui?.Editor) return;
+    waiting.forEach((script, widget) => {
+      waiting.delete(widget);
+      if (!widget.isConnected || widget.dataset.mvInitialized !== "fallback")
+        return;
+      widget.style.removeProperty("white-space");
+      widget.replaceChildren(script);
+    });
+  };
+  new MutationObserver((records) => {
+    records.forEach(({ target, removedNodes }) => {
+      const script = Array.from(removedNodes).find(
+        (node) => node instanceof Element && node.matches("[data-md-viewer]")
+      );
+      if (
+        script &&
+        target instanceof HTMLElement &&
+        target.dataset.mvInitialized === "fallback"
+      )
+        waiting.set(target, script as Element);
+    });
+    if (waiting.size) redraw();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  // The editor's own script has just run ("load" does not bubble, so it is caught on the way).
+  document.addEventListener(
+    "load",
+    (event) => {
+      if (event.target instanceof HTMLScriptElement) redraw();
+    },
+    true
+  );
 };

@@ -1,4 +1,235 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+/* Inter as static faces, one file per weight ("Ceres Inter"): Google Fonts' current API
+   serves Inter only as a variable font, and Chrome's PDF writes a variable font as Type 3
+   glyphs, which PDF viewers draw heavier and blurred (user, 2026-12-22: "ajeeb or thick"
+   against refrens.com's own templates, whose PDFs embed real fonts). These are the static
+   files Google serves to older browsers, from fonts.gstatic.com (the only font host the
+   renderer's Content-Security-Policy allows); a static face is embedded as a real font. Its
+   own family name, so a business's chosen "Inter", loaded by the renderer from Google as the
+   variable font, never replaces it (helpers.ts staticInter). */
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /*
  * Ecommerce template — Figma Document-Templates, node 18926:25865 ("Ecommerce-template").
@@ -17,6 +248,12 @@
 
 
 .ec-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
   --ec-ink: #282828; /* neutral-800: text, frame and table rules */
   --ec-muted: #666670; /* neutral-500: the UPI limit note */
   --ec-soft-rule: #d9d9d9; /* the payment strip */
@@ -32,8 +269,8 @@
    * --ec-script-font is the Noto face for the document's Language/Script setting (set inline
    * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
    */
-  --ec-font: var(--subtitle-font, "Inter"), var(--ec-script-font, "Inter"), sans-serif;
-  --ec-title-font: var(--title-font, "Inter"), var(--ec-script-font, "Inter"), sans-serif;
+  --ec-font: var(--subtitle-font, "Ceres Inter"), var(--ec-script-font, "Ceres Inter"), sans-serif;
+  --ec-title-font: var(--title-font, "Ceres Inter"), var(--ec-script-font, "Ceres Inter"), sans-serif;
 
   /*
    * Type scale (design-to-template §4a): 13 table headings, small print and the amount in
@@ -51,8 +288,15 @@
   --ec-font-size-m: 14px;
   --ec-font-size-xl: 20px;
 
-  /* 32 px around the frame on screen; the letterhead and footer run to the edges. */
+  /*
+   * 32 px around the frame on screen; the letterhead and footer run to the edges. The page
+   * margins (xMargins) and the text scale (zoomSize) are PDF settings: print only, never in
+   * the preview (user, 4 Nov 2026, reversing 2 Nov).
+   */
   --ec-gutter: 32px;
+
+  /* The document's own text scale (textScale); in print the page's zoom adds the print size. */
+  --ec-text-scale: var(--ec-doc-text-scale, 1);
 
   display: flex;
   flex-direction: column;
@@ -66,7 +310,7 @@
   font-family: var(--ec-font);
   font-size: calc(var(--ec-font-size-base) * var(--ec-text-scale, 1));
   font-weight: 400;
-  line-height: 1.5;
+  line-height: 1.4;
   -webkit-print-color-adjust: exact;
   print-color-adjust: exact;
 }
@@ -255,7 +499,7 @@
 .ec-subtitle,
 .ec-copy {
   font-size: calc(var(--ec-font-size-s) * var(--ec-text-scale, 1));
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 /* The title's line: the status tag first, then the title, both on the end edge. */
@@ -363,9 +607,28 @@
   display: none;
 }
 
+/* The page margin rows of a browser's own print only (print rules below). */
+.ec-page-frame > * > tr.ec-page-margin {
+  display: none;
+}
+
 .ec-doc .ec-items-scroll .ec-items .ec-filler > td {
   padding-block: 0;
   border-top: 0;
+}
+
+/*
+ * Under a row across the whole table (an item's images, its full-width description) the
+ * stretch's empty space draws no column rules: they reappeared under content that has no
+ * columns (user, 2 Nov 2026). The table's outline still runs down to the foot.
+ */
+.ec-doc
+  .ec-items-scroll
+  .ec-items
+  :is(.ec-image-row, .ec-detail-row:not([style*="display: none"]))
+  + .ec-filler
+  > td {
+  border-inline-end-width: 0;
 }
 
 /* The preview's stretch: the sheet filled to A4 (helpers.ts stretchItemTable). */
@@ -375,7 +638,7 @@
   }
 
   .ec-doc.is-screen-stretch .ec-items-scroll .ec-items .ec-filler > td {
-    height: var(--ec-screen-filler-height, 0px);
+    height: var(--ec-screen-filler-height, 0);
     border-inline-end-width: min(
       var(--ec-rule-width),
       var(--ec-screen-filler-height, 0px)
@@ -501,7 +764,7 @@
   border: var(--ec-rule-width) solid var(--ec-ink);
   border-collapse: collapse;
   font-size: calc(var(--ec-font-size-base) * var(--ec-text-scale, 1));
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .ec-items th,
@@ -630,6 +893,11 @@
   border-top: var(--ec-rule-width) solid var(--ec-ink);
 }
 
+/* An item's original images, a row each (so a page break falls between two): no rule between. */
+.ec-items .ec-image-row + .ec-image-row > td {
+  border-top: 0;
+}
+
 /* Description full width: the row reads as one band under its item, no rule between the
    empty Sr.No cell and the description (user request). */
 .ec-items .ec-detail-row > td.ec-col-serial {
@@ -642,7 +910,7 @@
 
 .ec-item-name {
   display: block;
-  font-weight: 500;
+  font-weight: 600; /* semibold (user, 2 Nov 2026) */
 }
 
 .ec-item-codes {
@@ -686,6 +954,19 @@
   margin-inline-start: 8px;
 }
 
+/* An item's images start under its thumbnail, across the column: beside it a short item's
+   row of images was squeezed to one a line in print (4 Nov 2026). */
+.ec-item-detail .ceres-image-gallery {
+  clear: both;
+}
+
+/* An item's and a group's images print plain, square-cornered and unframed, as the item's
+   thumbnail does (user, 5 Nov 2026: the image widget's 1 px grey border and 4 px corners). */
+.ec-doc .ceres-image-gallery .ceres-image {
+  border: 0;
+  border-radius: 0;
+}
+
 .ec-item-thumbnail img {
   display: block;
   width: 64px;
@@ -697,10 +978,20 @@
   text-align: start;
 }
 
+/* As wide as the table, from its start edge, whole (user, 2026-12-22), and never past the
+   frame's visible width: in a table wider than its frame the picture was cut at the frame's
+   edge (user, 2026-12-28). */
 .ec-large-image {
   display: block;
   width: 100%;
+  max-width: min(100%, calc(100cqw - 10px));
   height: auto;
+  object-fit: contain;
+  object-position: left top;
+}
+
+.ec-doc[dir="rtl"] .ec-large-image {
+  object-position: right top;
 }
 
 /* TOTAL: — across the leading columns, the summed figures under their own columns. */
@@ -791,7 +1082,7 @@
   font-family: var(--ec-title-font);
   font-size: calc(var(--ec-font-size-m) * var(--ec-text-scale, 1));
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.4;
   letter-spacing: 0;
 }
 
@@ -817,7 +1108,7 @@
   color: var(--ec-ink);
   font-family: var(--ec-font);
   font-size: calc(var(--ec-font-size-base) * var(--ec-text-scale, 1));
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .ec-summary .ceres-table th,
@@ -1001,7 +1292,7 @@
   font-family: var(--ec-title-font);
   font-size: calc(var(--ec-font-size-m) * var(--ec-text-scale, 1));
   font-weight: 700;
-  line-height: 1.5;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -1013,12 +1304,14 @@
 
 /* The UPI QR is always 120 × 120 (user request), the document's "shrink" option included. */
 
-/* The UPI limit note under the QR, wrapping within a readable width. */
+/* The UPI limit note above the QR, 11 px grey (user, 2026-12-22, as the Professional template),
+   wrapping within a readable width. */
 .ec-upi-note {
   width: max-content;
   max-width: 200px;
   color: var(--ec-muted);
-  font-size: calc(var(--ec-font-size-s) * var(--ec-text-scale, 1));
+  font-size: calc(var(--ec-font-size-xs) * var(--ec-text-scale, 1));
+  line-height: 1.35;
 }
 
 /* ------------------------------------------------------------ payments */
@@ -1179,6 +1472,24 @@
   text-align: right;
 }
 
+/* The viewer places a list's markers from the left: mirrored, so they no longer print over the
+   text (user, 2026-12-01). */
+.ec-doc[dir="rtl"] :is(.ec-item-desc, .ec-note-body) .toastui-editor-contents :is(ol, ul) {
+  padding-inline-end: 0;
+}
+
+.ec-doc[dir="rtl"] :is(.ec-item-desc, .ec-note-body) .toastui-editor-contents :is(ol, ul) > li::before {
+  inset-inline-end: auto;
+  inset-inline-start: 0;
+  margin: 0;
+  margin-inline-start: -28px;
+}
+
+.ec-doc[dir="rtl"] :is(.ec-item-desc, .ec-note-body) .toastui-editor-contents ul > li::before {
+  margin-top: 6px;
+  margin-inline-start: -17px;
+}
+
 /* ------------------------------------------------------------ narrow pages */
 
 /*
@@ -1220,15 +1531,10 @@
   }
 
   /* Stacked, the four parties are most of a short page: kept as one unit in print, A5 left page
-     one empty under the title. A page break falls between them instead, each party whole. */
+     one empty under the title. A page break falls between them (or their fields) instead. */
   .ec-doc .ec-parties {
     break-inside: auto;
   }
-
-  .ec-doc .ec-parties .ec-party {
-    break-inside: avoid;
-  }
-
 }
 
 /* On a phone the QR goes under the bank details. */
@@ -1256,6 +1562,7 @@
        service lays the page out in a window wider than the paper before it prints, and the
        table measured there was clipped on the page (user report). */
     max-width: var(--ec-print-width, none);
+
     /* Centred: a browser's own print keeps 1 cm margins, so a document set to wider ones
        (xMargins 2) sits in the middle of the page rather than against its left edge. */
     margin: 0 auto;
@@ -1280,6 +1587,11 @@
     display: none;
   }
 
+  /* A table cut at the edge anyway (helpers.ts fitPrintTable) keeps the preview's floor. */
+  .ec-items.is-print-cut .ec-desc-min {
+    display: block;
+  }
+
   /*
    * A table whose columns cannot fit the page with 6 px cell padding (helpers.ts decides from
    * the minimum widths and the paper format) prints with 4 px side padding in every cell.
@@ -1288,99 +1600,59 @@
     padding-inline: 4px;
   }
 
-  .ec-items.is-print-compact td.is-word {
+  .ec-items.is-print-compact td.is-word:not(.is-figure) {
     white-space: normal;
     overflow-wrap: anywhere;
   }
 
-  .ec-items.is-print-compact td.is-word .ec-num {
+  .ec-items.is-print-compact td.is-word:not(.is-figure) .ec-num {
     white-space: normal;
   }
 
-  /* A page too narrow even then shrinks the table's text, never under 10 px on paper (the
-     renderer's print zoom scales it: 10 px / zoom). */
-  .ec-items.is-print-compact {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-base) * var(--ec-text-scale, 1) * var(--ec-table-fit, 1))
-    );
-  }
+  /* The table's text keeps the document's text scale, never shrunk to fit the page (user,
+     1 Nov 2026): a table still too wide is cut at the frame's edge (below). */
 
   /*
-   * Measured in print (helpers.ts fitPrintTable): a table still wider than its page takes the
-   * tight padding and scales its text by --ec-print-fit, never under 10 px.
+   * Too wide even with 4 px padding (helpers.ts fitPrintTable): before any column is cut, the
+   * item column's content gives way — a table in a description takes the column's width, its
+   * cells wrapping anywhere; a row of images wraps; a long code breaks — and the cells keep
+   * the 4 px padding of a compact table (user, 2 Nov 2026: 1 px was too tight). Text keeps its
+   * size, and the name's and description's words stay whole (4 Nov 2026: at margin 0 an
+   * invoice squeezed to break "Developme-nt" took 10 pages for 7): a table that cannot fit
+   * so is cut at the edge as the preview shows it (is-print-cut).
    */
-  .ec-items.is-print-fit :is(th, td) {
-    padding-inline: 4px;
+
+  .ec-items.is-print-tight .ec-item-codes {
+    overflow-wrap: anywhere;
   }
 
-  /* The columns' floors shrink with the text, or a wide table's empty columns alone keep it
-     wider than the page and its last column (the amounts, the totals' figures) is cut off.
-     Like the text floor, they hold on paper whatever the print zoom (A5 at 1.2 cut Total). */
-  .ec-items.is-print-fit .ec-col-min {
-    width: calc(40px * var(--ec-print-fit, 1) / var(--ec-print-zoom, 1));
+  .ec-items.is-print-tight .ec-item-desc table {
+    width: 100%;
+    table-layout: fixed;
   }
 
-  .ec-items.is-print-fit .ec-desc-min {
-    width: calc(140px * var(--ec-print-fit, 1) / var(--ec-print-zoom, 1));
+  .ec-items.is-print-tight .ec-item-desc :is(th, td) {
+    overflow-wrap: anywhere;
   }
 
-  /* Last resort (helpers.ts fitPrintTable): a table a little too wide even at its floors is
-     scaled down whole; the split-off totals carry the same class and style, so they follow. */
-  .ec-items.is-print-fit {
-    zoom: var(--ec-table-zoom, 1);
+  .ec-items.is-print-tight :is(.ceres-image-gallery, .ec-item-codes) {
+    flex-wrap: wrap;
   }
 
-  .ec-items.is-print-fit {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-base) * var(--ec-text-scale, 1) * var(--ec-print-fit, 1))
-    );
-  }
-
-  .ec-items.is-print-fit thead th,
-  .ec-items.is-print-fit .ec-words-value {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-s) * var(--ec-text-scale, 1) * var(--ec-print-fit, 1))
-    );
-  }
-
-  .ec-items.is-print-fit .ec-item-codes {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-xs) * var(--ec-text-scale, 1) * var(--ec-print-fit, 1))
-    );
-  }
-
-  /* A summary too wide for the page (helpers.ts fitPrintTable: the payments on A5) shrinks as
-     the item table does: tight padding, text down to 10 px, then the whole table. */
-  .ec-summary .ceres-table.is-print-fit :is(th, td) {
-    padding-inline: 4px;
-  }
-
-  .ec-summary .ceres-table.is-print-fit {
-    zoom: var(--ec-table-zoom, 1);
-  }
-
-  .ec-summary .ceres-table.is-print-fit,
-  .ec-summary .ceres-table.is-print-fit thead th {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-base) * var(--ec-text-scale, 1) * var(--ec-print-fit, 1))
-    );
-  }
-
-  .ec-summary .ceres-table.is-print-fit .ceres-table-words {
-    font-size: max(
-      calc(10px / var(--ec-print-zoom, 1)),
-      calc(var(--ec-font-size-s) * var(--ec-text-scale, 1) * var(--ec-print-fit, 1))
-    );
+  .ec-items.is-print-tight td img {
+    max-width: 100%;
+    height: auto;
   }
 
   .ec-items-scroll,
   .ec-summary {
     overflow: clip;
+  }
+
+  /* The item table's box, as it prints: the totals of a table cut at its edge are cut by it
+     (helpers.ts splitTotals, 100cqw), on whichever paper the print dialog picks. */
+  .ec-items-scroll {
+    container-type: inline-size;
   }
 
   /* Column headings repeat on every page a table spans; its totals print once, at the end. */
@@ -1403,9 +1675,15 @@
   }
 
   .ec-items .ec-item-row.has-name-row,
-  .ec-items .ec-detail-row,
-  .ec-items .ec-image-row {
+  .ec-items .ec-detail-row {
     break-before: avoid;
+  }
+
+  /* An item's original images may start the next page on their own: kept with the item, a
+     row of large images pushed the whole item table off page 1 and left 40% of it blank
+     (user, 2 Nov 2026: real PDFs CN UG006, invoice A000144). The images stay whole. */
+  .ec-items .ec-image-row {
+    break-before: auto;
   }
 
   /* A table in a description or note breaks between its rows, its headings repeated at the top
@@ -1419,27 +1697,23 @@
     break-inside: avoid;
   }
 
-  /* A row cut by a page break (an item taller than what is left of the page) closes with a
-     rule at the page's foot, and every page's piece of the table with it (user rule,
-     2026-10-20): the cells' own borders end open there. The items wrapper draws that rule on
-     each page's piece (box-decoration-break: clone); on the last piece the table's own
-     bottom rule lies over it. */
-  .ec-items-scroll {
-    border-bottom: var(--ec-rule-width) solid var(--ec-ink);
-    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
-  }
-
-  .ec-items-scroll > :last-child {
-    margin-bottom: calc(-1 * var(--ec-rule-width));
-  }
+  /* A page's piece of the item table closes with the table's own repeated footer
+     (.ec-page-close, below). The items wrapper drew a second rule at the foot of each of its
+     page pieces, which run on below an item moved to the next page: an extra line under the
+     table (user, 2 Nov 2026). */
 
   /* Stretch on, a document longer than a page: it prints exactly as with the stretch off
      (user, 2026-10-31). The column rules the items wrapper used to draw under the page's last
      row left an empty grid box there. */
   .ec-doc.is-stretch .ec-items .ec-filler {
     display: table-row;
+  }
+
+  /* The stretch's measure only (helpers.ts stretchItemTable): text a touch wider than it
+     prints, so no row prints taller than measured and the space at a page break never
+     pushes the next item over. */
+  .ec-doc.is-flow-measure .ec-frame {
+    letter-spacing: 0.02em;
   }
 
   /*
@@ -1468,7 +1742,7 @@
   }
 
   .ec-doc.is-stretch .ec-items-scroll .ec-items .ec-filler > td {
-    height: var(--ec-filler-height, 0px);
+    height: var(--ec-filler-height, 0);
     border-inline-end-width: min(
       var(--ec-rule-width),
       var(--ec-filler-height, 0px)
@@ -1480,22 +1754,21 @@
     break-after: avoid;
   }
 
-  /* An item's original images print whole on one page, never pushing a blank page before them:
-     at most 45% of a page tall (a landscape page keeps about half of itself between the
-     letterhead and the footer), in proportion. */
+  /* An item's original images print whole on one page, as wide as the table, at most 80% of the
+     page tall and never taller than the page leaves under its letterhead, footer and the items'
+     heading (helpers.ts placeImageRoom, --ec-image-max). */
   .ec-large-image {
-    width: auto;
-    max-width: 100%;
-    max-height: min(45vh, 490px); /* px cap: on a Pageless PDF's one tall page vh is the whole document */
-    margin-inline: 0; /* from the start edge: centred, a table wider than its page (A5) pushed it past the page edge */
-    object-fit: contain;
+    max-height: min(
+      calc(80vh / var(--ec-print-zoom, 1)),
+      var(--ec-image-max, 1400px),
+      1400px
+    );
   }
 
-  /* Long PDF: no page to keep it within, and a vh cap read off the PDF service's window while
-     it lays out (270 px) grew to 490 px on the tall page it prints on, past the height it had
-     measured. A fixed cap prints as it was measured. */
+  /* Long PDF: no page to keep it within, and a vh read off the PDF service's window while it
+     lays out grew on the tall page it prints on. */
   .ec-doc.is-pageless .ec-large-image {
-    max-height: 490px;
+    max-height: 1400px;
   }
 
   .ec-items .ec-items-total,
@@ -1506,10 +1779,12 @@
   /*
    * Each section prints as a unit (user request): a page break falls between sections, never
    * through one (terms, notes, bank, the summaries, payments…). One taller than a page still
-   * splits. A heading stays with its content.
+   * splits. A heading stays with its content. The parties break between their fields, as the
+   * Professional template's do: kept whole, under a landscape letterhead at print size 1.2 they
+   * moved to page 2 and left page 1 with the logo alone (4 Nov 2026). A party's title stays
+   * with its name.
    */
   .ec-masthead,
-  .ec-parties,
   .ec-references,
   .ec-compliance,
   .ec-signature,
@@ -1532,6 +1807,10 @@
     break-after: avoid-page;
   }
 
+  .ec-party-title {
+    break-after: avoid-page;
+  }
+
   /* The enquiry line closes the frame and never starts a page alone: there it printed as an
      empty strip of frame over its own rule (user report). What comes before it goes over
      with it. */
@@ -1547,8 +1826,54 @@
   .ec-page-frame {
     display: table;
     width: 100%;
-    border-collapse: collapse;
+
+    /* Separate: the edge rows' side rules then sit exactly on the frame's (collapsed ones
+       straddle the cell's edge, half a pixel out). */
+    border-collapse: separate;
+    border-spacing: 0;
     table-layout: fixed;
+  }
+
+  /*
+   * The frame's top and bottom rules (user rule: a page break closes the frame at the page foot
+   * and reopens it on the next page). Refrens' PDF service (Chrome 122) never repeats a split
+   * box's borders, even with box-decoration-break: clone, so they are drawn by rows the table
+   * repeats on every page: the top rule with the frame's top padding under it, and the bottom
+   * rule. The frame keeps its sides and its bottom padding (the enquiry line sits on it).
+   */
+  .ec-doc .ec-frame {
+    padding-top: 0;
+    border-top-width: 0;
+    border-bottom-width: 0;
+  }
+
+  /*
+   * The frame's sides are drawn by its page-frame cell, a cell of the same table as the edge
+   * rows: drawn by the block, at a print size of 1.2 the PDF snapped them 0.75 pt off the
+   * bottom rule's ends, a notch at the frame's corners (4 Nov 2026). Same widths either way.
+   */
+  .ec-page-frame > tbody > tr > td.ec-page-frame-cell:has(> .ec-page-body > .ec-frame) {
+    border: 0 solid var(--ec-ink);
+    border-inline-width: max(1px, calc(1px / var(--ec-print-zoom, 1)));
+  }
+
+  .ec-page-frame-cell > .ec-page-body > .ec-frame {
+    border-inline-width: 0;
+  }
+
+  .ec-page-frame > * > tr.ec-frame-edge > td {
+    border: 0 solid var(--ec-ink);
+    border-inline-width: max(1px, calc(1px / var(--ec-print-zoom, 1)));
+  }
+
+  .ec-page-frame > * > tr.ec-frame-edge.is-top > td {
+    height: 12px; /* the frame's --ec-frame-pad */
+    border-top-width: max(1px, calc(1px / var(--ec-print-zoom, 1)));
+  }
+
+  .ec-page-frame > * > tr.ec-frame-edge.is-bottom > td {
+    height: 0;
+    border-bottom-width: max(1px, calc(1px / var(--ec-print-zoom, 1)));
   }
 
   .ec-page-frame > tbody {
@@ -1572,9 +1897,11 @@
    */
   .ec-page-frame-header .ec-letterhead img {
     width: 100%;
-    /* With its 20 px spacing the band stays under a quarter of the page, where Chrome stops
-       repeating it (landscape A5 at full width: the footer covered a line on every page). */
-    max-height: min(22vh, calc(25vh - 28px));
+
+    /* With its 20 px spacing and the frame's 13 px top edge the band stays under a quarter of
+       the page, where Chrome stops repeating it (landscape A5 at full width: the footer covered
+       a line on every page). */
+    max-height: min(22vh, calc(25vh - 41px));
     object-fit: contain;
   }
 
@@ -1621,6 +1948,36 @@
   }
 
   /*
+   * A browser's own print (Refrens' Print button, Ctrl+P): the page's top and bottom margins
+   * are 0 (helpers.ts prepareBrowserPrint), which keeps Chrome from printing its date, title,
+   * URL and page-number stamps there (user, 2 Nov 2026). The template gives every page its 1 cm
+   * back: a row at the top and foot of the page frame, repeated on each page.
+   */
+  .ec-doc.is-browser-print .ec-page-frame > * > tr.ec-page-margin {
+    display: table-row;
+  }
+
+  /* The paper's whole width, whichever way the print dialog turns it (user, 2 Nov 2026: a
+     portrait document printed in landscape kept its portrait width, the sides left empty). */
+  .ec-doc.is-browser-print {
+    max-width: none;
+  }
+
+  .ec-doc.is-browser-print .ec-page-frame > * > tr.ec-page-margin > td {
+    height: calc(1cm / var(--ec-print-zoom, 1)); /* 1 cm on paper whatever the print size */
+    padding: 0;
+    border: 0;
+  }
+
+  .ec-doc.is-browser-print > .ec-letterhead:not(.is-empty) {
+    margin-top: calc(1cm / var(--ec-print-zoom, 1));
+  }
+
+  .ec-doc.is-browser-print .ec-letterhead-footer.ec-footer-fixed {
+    bottom: calc(1cm / var(--ec-print-zoom, 1));
+  }
+
+  /*
    * Chrome stops repeating a table footer taller than about a quarter of the page, and the
    * fixed footer then prints over the content (a landscape page: a full-width footer is a
    * third of it). Both copies keep their proportions within the letterhead's 22% of the page
@@ -1630,10 +1987,26 @@
   .ec-page-frame-footer .ec-letterhead-footer img,
   .ec-letterhead-footer.ec-footer-fixed img {
     width: 100%;
-    /* With its 20 px spacing the band stays under a quarter of the page, where Chrome stops
-       repeating it (landscape A5 at full width: the footer covered a line on every page). */
-    max-height: min(22vh, calc(25vh - 28px));
+
+    /* With its 20 px spacing and the frame's 1 px bottom rule the band stays under a quarter
+       of the page, where Chrome stops repeating it (landscape A5 at full width: the footer
+       covered a line on every page). */
+    max-height: min(22vh, calc(25vh - 29px));
     object-fit: contain;
+  }
+
+  /*
+   * A browser's own print adds its 1 cm margin row to the page frame's header and footer
+   * (above): counted in the bands too, or on a short page they passed a quarter of it, Chrome
+   * stopped repeating them and the fixed footer printed over the items (user, 4 Nov 2026).
+   */
+  .ec-doc.is-browser-print .ec-page-frame-header .ec-letterhead img {
+    max-height: min(22vh, calc(25vh - 41px - 1cm / var(--ec-print-zoom, 1)));
+  }
+
+  .ec-doc.is-browser-print .ec-page-frame-footer .ec-letterhead-footer img,
+  .ec-doc.is-browser-print .ec-letterhead-footer.ec-footer-fixed img {
+    max-height: min(22vh, calc(25vh - 29px - 1cm / var(--ec-print-zoom, 1)));
   }
 
   /*
@@ -1646,6 +2019,59 @@
     .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
     display: none;
   }
+
+  /*
+   * The PDF service's stamped letterhead and footer, taller than their margins on a page wider
+   * than A4 portrait (landscape, A3): the page keeps that much more room at its top and foot,
+   * a hidden copy of the image as wide as the reach (--ec-stamp-width, helpers.ts mapPrint),
+   * and the document's white ground does not paint over them (user, 2026-11-03).
+   */
+  body[class~="isDibella"] .ec-doc:not(.is-pageless) .ec-page-frame > * > tr.ec-stamp-room {
+    display: table-row;
+  }
+
+  .ec-page-frame > * > tr.ec-stamp-room > td {
+    padding: 0;
+    border: 0;
+  }
+
+  .ec-page-frame > * > tr.ec-stamp-room .ec-stamp-image {
+    display: block;
+    width: var(--ec-stamp-width, 0);
+    max-width: none;
+    height: auto;
+    visibility: hidden;
+  }
+
+  body[class~="isDibella"] .ec-doc {
+    background: transparent;
+  }
+
+  /* The watermark keeps to the room between them (helpers.ts placeStampRoom). */
+  :root[data-ec-stamp-room] body[class~="isDibella"]::after {
+    --ec-mark-room: calc(100% - var(--ec-stamp-page-top, 0px) - var(--ec-stamp-page-bottom, 0px));
+
+    /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
+    --ec-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
+    --ec-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --ec-mark-turn: calc(var(--ec-mark-cos) + var(--ec-mark-sin));
+    --ec-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--ec-mark-turn)));
+    --ec-mark-gap: calc((var(--ec-mark-room) - var(--ec-mark-room) / var(--ec-mark-shrink)) / 2);
+
+    top: calc(var(--ec-stamp-page-top, 0px) + var(--ec-mark-gap));
+    height: calc(var(--ec-mark-room) / var(--ec-mark-shrink));
+  }
+
+  /* A group's Sub total closing the item list stays with the last item: the stretch space goes
+     above it, under the item (user, 2026-11-02: the summary rows never stretch). */
+  .ec-items tr + .ec-group-total-row {
+    break-before: avoid;
+  }
+}
+
+/* The stamp room prints in Refrens' PDF only (print rules above). */
+.ec-page-frame > * > tr.ec-stamp-room {
+  display: none;
 }
 
 /*
@@ -1654,9 +2080,12 @@
  * the two meet on a single line.
  */
 @media print {
-  /* Chrome prints the 0.5 px rule as a whole pixel: a 1 px overlap puts both on one line. */
+  /* Chrome prints the 0.5 px rule as a whole pixel: a 1 px overlap puts both on one line,
+     a pixel of the page as laid out, whatever its zoom (at text scale 0.8 a -1 px overlap was
+     0.8 px and the two rules printed one under the other, a double line above TOTAL: user,
+     5 Nov 2026, quotation QUO10129). */
   .ec-items[data-ec-totals-split] {
-    margin-top: -1px;
+    margin-top: calc(-1px / var(--ec-print-zoom, 1));
   }
 
   /* One solid ground under the totals: painted cell by cell, the hairline seams between their
@@ -1664,4 +2093,39 @@
   .ec-items[data-ec-totals-split] {
     background-color: #fff;
   }
+}
+
+/*
+ * A wide table's totals in print (helpers.ts splitTotals): in a table of the frame's width,
+ * the label across the row and the figure in a column of its own at the frame's edge.
+ */
+@media print {
+  .ec-items[data-ec-totals-fit] .ceres-subtotal-value {
+    width: 35%;
+  }
+
+  .ec-items[data-ec-totals-fit] .ec-fill {
+    display: none;
+  }
+}
+
+/* A Long PDF is not laid out in print media: the PDF service still stamps an every-page
+   letterhead and footer at the top and foot of its one page, so the template's copies hide
+   there too (user, 2026-11-02: printed twice). */
+body[class~="isDibella"] .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
+/*
+ * Cell by cell, fractional column widths left faint vertical lines across a filled row in the
+ * PDF and the preview (user, 2026-11-04, as in the Professional template): each filled cell's
+ * colour runs 1px under its neighbour. The rules between cells, drawn over it, stay as they are.
+ */
+.ec-items thead th:not(:last-child),
+.ec-doc :is(.ec-item-desc, .ec-note-body) .toastui-editor-contents th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--ec-head-fill);
+}
+
+.ec-doc[dir="rtl"] :is(.ec-items thead, .ec-item-desc .toastui-editor-contents, .ec-note-body .toastui-editor-contents) th:not(:last-child) {
+  box-shadow: -1px 0 0 var(--ec-head-fill);
 }
