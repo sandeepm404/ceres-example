@@ -532,7 +532,7 @@
 
   /* The document's text size: every text but the business's name and the TOTAL figures (user,
      2027-01-02). Change it here; helpers.ts TEXT_SIZE measures the columns with the same. */
-  --tb-font-size-text: 13px;
+  --tb-font-size-text: 15px;
   --tb-font-size-code: var(
     --tb-font-size-text
   ); /* SKU, HSN/SAC, unit under an item (user, 2026-11-13) */
@@ -3370,7 +3370,7 @@ body[class~="isDibella"]
 
 /* ------------------------------------------------------------ boxes of lines */
 
-/* Every block under the totals prints at 13 px, its heading too (user, 2027-01-02). */
+/* Every block under the totals prints at the text size, its heading too (user, 2027-01-02). */
 .tb-doc :is(.tb-words, .tb-lines),
 .tb-doc .tb-words p,
 .tb-doc .tb-lines .tb-note-body .toastui-editor-contents,
@@ -3619,8 +3619,11 @@ body[class~="isDibella"]
   align-items: start;
 }
 
+/* As wide as its own text, up to its side of the page (user, 2027-01-02). */
 .tb-bank {
+  justify-self: start;
   min-width: 0;
+  max-width: 100%;
   border: 1px solid var(--tb-line);
 }
 
@@ -3632,32 +3635,19 @@ body[class~="isDibella"]
 
 /* The QR drops under the rows only when their values would have under 12 characters. */
 .tb-bank-rows {
-  position: relative;
+  display: grid;
+  grid-template-columns:
+    fit-content(calc(220px * var(--tb-text-scale, 1)))
+    minmax(min-content, 1fr);
   flex: 1 1 0;
   min-width: calc(12ch + 150px * var(--tb-text-scale, 1));
-  padding-bottom: 2px;
   border-bottom: 1px solid var(--tb-line); /* on the frame's own, or above a QR that dropped */
-}
-
-/* The rule between the labels and the values (user, 2026-12-31), as far from the
-   value as the label is from the frame: one line down the whole box, also beside a taller QR. */
-.tb-bank-rows::after {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(var(--tb-pad) + 154px * var(--tb-text-scale, 1));
-  border-inline-start: 1px solid var(--tb-line);
-  content: "";
 }
 
 .tb-bank-row {
   display: grid;
-  grid-template-columns: calc(154px * var(--tb-text-scale, 1)) minmax(
-      min-content,
-      1fr
-    );
-  gap: 0 12px;
-  align-items: baseline;
-  padding: 6px var(--tb-pad);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .tb-bank-row + .tb-bank-row {
@@ -3665,7 +3655,7 @@ body[class~="isDibella"]
 }
 
 .tb-bank-label {
-  padding-inline-end: 8px;
+  padding: 6px var(--tb-pad);
   color: var(--tb-grey);
   font-size: calc(var(--tb-font-size-text) * var(--tb-text-scale, 1));
   font-weight: 600;
@@ -3673,8 +3663,12 @@ body[class~="isDibella"]
   overflow-wrap: break-word;
 }
 
+/* The rule between the labels and the values (user, 2026-12-31) is the values' own border: one
+   placed over the box printed on page 1 in the PDF service's Chrome 122 (2027-01-02). */
 .tb-bank-value {
   min-width: 0;
+  padding: 6px var(--tb-pad);
+  border-inline-start: 1px solid var(--tb-line);
   color: var(--tb-strong);
   font-size: calc(var(--tb-font-size-text) * var(--tb-text-scale, 1));
   font-weight: 600;

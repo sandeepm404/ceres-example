@@ -685,7 +685,8 @@ describe("ttb-technologies stretch", () => {
       return classes.has("is-hugged");
     };
     expect(hugged(180)).toBe(true);
-    expect(hugged(320)).toBe(false);
+    expect(hugged(360)).toBe(true);
+    expect(hugged(390)).toBe(false);
     expect(hugged(180, 3)).toBe(false);
   });
 
