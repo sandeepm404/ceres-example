@@ -1,4 +1,6 @@
 import fs from "fs";
+// eslint-disable-next-line import/no-extraneous-dependencies -- comes with Jest
+import { JSDOM } from "jsdom";
 import path from "path";
 import HandlebarsRuntime from "handlebars/runtime";
 import fixture from "./fixtures/ttb-technologies.json";
@@ -14,6 +16,7 @@ import {
   joinTableParts,
   prepareSpecification,
   isPurchaseSide,
+  planTableLayout,
   flowBreakFills,
   flowFiller,
   stretchPrintRules,
@@ -198,12 +201,57 @@ describe("ttb-technologies quotation", () => {
     expect(view().statement?.title).toBe("Notes");
   });
 
-  it("prints no notes box without notes, and the total in words on its own", () => {
-    const result = view((invoice) => {
-      invoice.notes = "";
+  it("fills TTB's supply statement with the document's own total when it has no notes", () => {
+    const statement = (edit: (invoice: Json) => void = () => undefined) =>
+      view((invoice) => {
+        invoice.notes = "";
+        edit(invoice);
+      }).statement;
+    const total = (value: number) => (invoice: Json) => {
+      invoice.finalTotal = { ...invoice.finalTotal, total: value };
+    };
+    expect(statement()?.title).toBe(
+      "TRANSPORTATION EXTRA AS APPLICABLE : FOB GUWAHATI"
+    );
+    expect(statement()?.blocks.join()).toContain(
+      "**Rs. 22,71,500/-** (Amount in figures) **Twenty Two Lakh Seventy One Thousand Five Hundred Only (amount in words)**"
+    );
+    expect(statement(total(849600))?.blocks.join()).toContain(
+      "**Rs. 8,49,600/-** (Amount in figures) **Eight Lakh Forty Nine Thousand Six Hundred Only (amount in words)**"
+    );
+    const paise = statement(total(849600.5))?.blocks.join();
+    expect(paise).toContain("**Rs. 8,49,600.50**");
+    expect(paise).toMatch(/Rupees And Fifty Paise Only/);
+  });
+
+  it("keeps the supply statement off every other document", () => {
+    const edits: Array<(invoice: Json) => void> = [
+      (invoice) => {
+        invoice.billedBy.name = "Another Business";
+      },
+      (invoice) => {
+        invoice.billType = "PURCHASEORDER";
+      },
+      (invoice) => {
+        invoice.billType = "CREDITNOTE";
+      },
+      (invoice) => {
+        invoice.hideTotals = true;
+      },
+      (invoice) => {
+        invoice.hideNotes = true;
+      },
+      (invoice) => {
+        invoice.finalTotal = { ...invoice.finalTotal, total: 0 };
+      },
+    ];
+    edits.forEach((edit) => {
+      const result = view((invoice) => {
+        invoice.notes = "";
+        edit(invoice);
+      });
+      expect(result.statement).toBeNull();
     });
-    expect(result.statement).toBeNull();
-    expect(result.words?.value).toBeTruthy();
   });
 
   it("keeps an own notes heading", () => {
@@ -506,6 +554,7 @@ describe("ttb-technologies terms and labels", () => {
       delete invoice.signature;
       invoice.notes = "";
       invoice.billType = "INVOICE";
+      invoice.billedBy.name = "Another Business";
     });
     ["terms", "bank", "notes"].forEach((name) =>
       expect(html).not.toContain(`data-section="${name}"`)
@@ -571,6 +620,48 @@ describe("ttb-technologies stretch", () => {
     expect(size({ format: "A4", landscape: true })).toBe("297mm 210mm");
   });
 
+  it("fills the header strip with TTB's own website and email when the document has none", () => {
+    const strip = (name: string) => {
+      const own = view((invoice) => {
+        invoice.billedBy = {
+          ...invoice.billedBy,
+          name,
+          email: "",
+          customFields: [],
+        };
+      }).letterhead;
+      return [own?.website, own?.email];
+    };
+    expect(strip("TTB TECHNOLOGIES")).toEqual([
+      "www.ttbtechnologies.org",
+      "info@ttbtechnologies.co.in",
+    ]);
+    expect(strip("Another Business")).toEqual(["", ""]);
+    expect(view().letterhead?.website).toBe("www.example.com");
+    expect(view().letterhead?.email).toBe("sales@example.com");
+  });
+
+  it("measures the columns with the stylesheet's text size", () => {
+    const read = (file: string, pattern: RegExp) =>
+      pattern.exec(fs.readFileSync(path.join(TEMPLATE_DIR, file), "utf8"))?.[1];
+    expect(read("helpers.ts", /const TEXT_SIZE = (\d+);/)).toBe(
+      read("styles.css", /--tb-font-size-text: (\d+)px;/)
+    );
+  });
+
+  it("gives a label | value description the width the other columns can spare", () => {
+    const inputs = [
+      {
+        column: { key: "total", label: "Total", kind: "money" },
+        values: ["1"],
+      },
+    ] as never;
+    const width = (columns: number) =>
+      planTableLayout(inputs, { columns, words: 100, even: 100 })
+        .descriptionWidth;
+    expect(width(2)).toBeGreaterThan(width(3));
+  });
+
   it("hugs a description table's labels unless they need more than their share", () => {
     // The page's tables, as the function reads them (these tests run without a DOM).
     const hugged = (label: number, count = 2) => {
@@ -596,5 +687,26 @@ describe("ttb-technologies stretch", () => {
     expect(hugged(180)).toBe(true);
     expect(hugged(320)).toBe(false);
     expect(hugged(180, 3)).toBe(false);
+  });
+
+  it("lets a long item break across pages, its short neighbours whole", () => {
+    const css = fs.readFileSync(path.join(TEMPLATE_DIR, "styles.css"), "utf8");
+    const selector =
+      /\n {2}(\.tb-items > tbody > tr:has\([^{]*\)) \{\s*break-inside: auto;/.exec(
+        css
+      )?.[1] as string;
+    const item = (lines: number) =>
+      `<tr><td><div class="tb-item-desc"><table><tbody>${"<tr><td>x</td></tr>".repeat(
+        lines
+      )}</tbody></table></div></td></tr>`;
+    const page = new JSDOM().window.document.createElement("div");
+    page.innerHTML = `<table class="tb-items"><tbody>${item(7)}${item(
+      8
+    )}</tbody></table>`;
+    const rows = page.querySelectorAll(".tb-items > tbody > tr");
+    expect(Array.from(rows, (line) => line.matches(selector))).toEqual([
+      false,
+      true,
+    ]);
   });
 });

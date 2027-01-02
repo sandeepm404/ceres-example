@@ -2894,6 +2894,8 @@ const SERIAL_WIDTH = 44;
 const TABLET_FIGURE_COLUMNS = 8;
 const MIN_DESCRIPTION_SHARE = 0.22;
 const CELL_PADDING = 17; // 8 px each side and the rule (styles.css)
+// The Total column is narrower: 4 px each side and the rule (user, 2027-01-02; styles.css).
+const TOTAL_PADDING = 9;
 const HEADER_PADDING = 13; // 6 px each side and the rule
 
 /*
@@ -2951,8 +2953,10 @@ const BOLD_WIDTHS: Record<string, number> = {
 };
 const DEFAULT_CHAR_WIDTH = 8;
 
-/* Carlito Bold at 14 px against the Inter Bold 12 px measured above, a little spare. */
-const TABLE_TEXT_SCALE = 0.96;
+/* The text size of styles.css (--tb-font-size-text), px. */
+const TEXT_SIZE = 13;
+/* Carlito Bold against the Inter Bold 12 px measured above: 0.96 at 14 px, a little spare. */
+const TABLE_TEXT_SCALE = (0.96 * TEXT_SIZE) / 14;
 
 /* One-line width of a value in the table's bold text. */
 const textWidth = (value: string): number =>
@@ -2980,7 +2984,7 @@ const COLUMN_SPEC: Record<string, { col: string; width: number }> = {
   cgst: { col: "c", width: 93 },
   sgst: { col: "s", width: 93 },
   igst: { col: "ig", width: 103 },
-  total: { col: "amt", width: 103 },
+  total: { col: "amt", width: 86 },
 };
 const CUSTOM_COLUMN_WIDTH = 78;
 
@@ -3013,7 +3017,7 @@ const contentWidth = (
       (value) =>
         (column.kind === "text" ? longestWordWidth(value) : textWidth(value)) *
           scale +
-        CELL_PADDING
+        (column.key === "total" ? TOTAL_PADDING : CELL_PADDING)
     )
   );
 
@@ -3289,7 +3293,9 @@ export const planTableLayout = (
     // Room for a description's table; text is never made smaller for it.
     (inner
       ? steps
-          .slice(0, 2)
+          // Two columns, label | value: the other columns shrink to their content first, so the
+          // values take as few lines as they can (user, 2027-01-02).
+          .slice(inner.columns === 2 ? 1 : 0, 2)
           .find((step) => DESIGN_TABLE_WIDTH - step.others >= tableMin) ||
         [steps[1]].find(
           (step) => DESIGN_TABLE_WIDTH - step.others >= minDescription
@@ -5282,6 +5288,14 @@ const SIGNATORY_LABEL =
   /\b(signatory|signed by|proprietor|partner|director)\b/i;
 
 /*
+ * TTB's own website and email, for the strip under the header when the document carries none
+ * (user, 2027-01-02). The document's own always win; another business never gets these.
+ */
+const TTB_NAME = /\bttb\b/i;
+const TTB_WEBSITE = "www.ttbtechnologies.org";
+const TTB_EMAIL = "info@ttbtechnologies.co.in";
+
+/*
  * The letterhead: name, address, every phone on one line, the tax numbers and the business's
  * other fields on the next, the website and the email in the band. The website, IEC, further
  * phone numbers and the signatory's name are the business's custom fields, told by label.
@@ -5314,6 +5328,7 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
   );
   const contact = (key: string) =>
     party.contacts.find((row) => row.key === key)?.value || "";
+  const isTtb = TTB_NAME.test(party.name);
   // Each number under its field's own name; those that share one stand together.
   const phoneFields: Array<{ label: string; value: string }> = [];
   [...party.contacts.filter((row) => row.key === "phone"), ...phones].forEach(
@@ -5337,8 +5352,10 @@ export const mapLetterhead = (invoice: UnknownRecord) => {
         )
         .map(({ label, value, isDate }) => ({ label, value, isDate })),
     ].map((row) => ({ ...row, noWrap: row.isDate || row.value.length <= 20 })),
-    website: website ? website.value.replace(/^https?:\/\//i, "") : "",
-    email: contact("email"),
+    website: website
+      ? website.value.replace(/^https?:\/\//i, "")
+      : (isTtb && TTB_WEBSITE) || "",
+    email: contact("email") || (isTtb && TTB_EMAIL) || "",
     signatory: signatory ? signatory.value : "",
   };
 };
@@ -5459,9 +5476,63 @@ const isQuotation = (invoice: UnknownRecord): boolean =>
 const BANK_LEAD = ["accountHolderName", "accountNumber"];
 const TAX_KEYS = ["igst", "cgst", "sgst", "utgst", "cess", "vat", "tax"];
 
+/*
+ * TTB's supply statement under the totals, on its quotations and invoices whose Notes are empty
+ * (user, 2027-01-02): the wording is fixed, the amount and its words are the document's own
+ * total. It goes in as the document's notes, so the notes' settings and bold red apply to it.
+ */
+const STATEMENT_TITLE = "TRANSPORTATION EXTRA AS APPLICABLE : FOB GUWAHATI";
+
+const statementAmount = (invoice: UnknownRecord, total: number): string => {
+  const { currency, locale, digits, symbol } = formatContext(invoice);
+  if (currency.toUpperCase() !== "INR") {
+    return formatCurrency(total, currency, locale, digits, symbol);
+  }
+  const whole = Math.round(total * 100) % 100 === 0;
+  const figure = total.toLocaleString("en-IN", {
+    minimumFractionDigits: whole ? 0 : 2,
+    maximumFractionDigits: whole ? 0 : 2,
+  });
+  return `Rs. ${figure}${whole ? "/-" : ""}`;
+};
+
+const withSupplyStatement = (state: UnknownRecord): UnknownRecord => {
+  const invoice = asRecord(state.invoice);
+  const total = toAmount(asRecord(invoice.finalTotal).total);
+  if (
+    text(invoice.notes) ||
+    !["QUOTATION", "INVOICE"].includes(text(invoice.billType).toUpperCase()) ||
+    isPurchaseSide(invoice) ||
+    !TTB_NAME.test(text(asRecord(invoice.billedBy).name)) ||
+    !(total > 0)
+  ) {
+    return state;
+  }
+  const words = mapWords(state)?.value.replace(/ Rupees(?= Only$)/, "");
+  if (!words) return state; // the totals are hidden: no amount anywhere
+  return {
+    ...state,
+    invoice: {
+      ...invoice,
+      notes:
+        "We agree to supply the above goods in accordance with the technical specifications " +
+        `for a total contract price of **${statementAmount(
+          invoice,
+          total
+        )}** ` +
+        `(Amount in figures) **${words} (amount in words)** within the period specified in ` +
+        "the Invitation for Quotations.",
+      customLabels: {
+        ...asRecord(invoice.customLabels),
+        notes: STATEMENT_TITLE,
+      },
+    },
+  };
+};
+
 export const buildTtbTechnologiesView = (root: unknown) => {
-  const base = buildBaseView(root);
-  const state = asRecord(root);
+  const state = withSupplyStatement(asRecord(root));
+  const base = buildBaseView(state);
   const invoice = asRecord(state.invoice);
   const labels = asRecord(invoice.customLabels);
   const visibility = displaySettings(state);
@@ -5546,7 +5617,7 @@ export const buildTtbTechnologiesView = (root: unknown) => {
     },
   };
 
-  /* The notes, under the business's own Notes label: nothing here is the template's text. */
+  /* The notes under the business's own Notes label, or TTB's statement (withSupplyStatement). */
   const { words, notes } = base;
 
   return {
@@ -7058,7 +7129,11 @@ const flowUnits = (
   const mergeInto = (into: FlowUnit, unit: FlowUnit, images: FlowImage[]) => {
     /* eslint-disable no-param-reassign */
     into.bottom = Math.max(into.bottom, unit.bottom);
-    into.fluid = Boolean(into.fluid && unit.fluid);
+    // A line item's rows are one unit: cut wherever one of them may be (a long description).
+    into.fluid =
+      into.group === 0 && unit.group === 0
+        ? Boolean(into.fluid || unit.fluid)
+        : Boolean(into.fluid && unit.fluid);
     if (images.length) into.images = [...(into.images || []), ...images];
     if (unit.row) into.row = unit.row;
     if (unit.group !== undefined) into.group = unit.group;
@@ -7125,6 +7200,8 @@ const flowUnits = (
             ...(isItems
               ? {
                   group: 0,
+                  // A long item breaks across pages (styles.css): where is Chrome's choice.
+                  fluid: !avoids(style.breakInside),
                   row:
                     row instanceof HTMLTableRowElement &&
                     !row.matches(".tb-group-total-row, .tb-total-row")
