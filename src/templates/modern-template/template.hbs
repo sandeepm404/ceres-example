@@ -14,7 +14,7 @@
   update targets.
 --}}
 {{#with (moView @root) as |view|}}
-<div class="mo-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-mo-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-mo-side-margin="{{view.print.sideMargin}}" data-mo-paper-width="{{view.print.paperWidth}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--mo-text-scale: {{view.print.textScale}}; --mo-print-scale: {{view.print.printScale}}; --mo-print-width: {{view.print.printWidth}}px; --mo-browser-print-width: {{view.print.browserPrintWidth}}px; --mo-print-base: {{view.print.printBase}}px; --mo-browser-print-height: {{view.print.browserPrintHeight}}px; --mo-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --mo-theme: {{view.theme.accent}}; --mo-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --mo-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --mo-script-font: {{{view.script.font}}};{{/if}}">
+<div class="mo-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-mo-currency="{{@root.invoice.currency}}" data-testid="invoice-root" data-mo-side-margin="{{view.print.sideMargin}}" data-mo-margin-setting="{{view.print.marginSetting}}" data-mo-paper-width="{{view.print.paperWidth}}" data-mo-paper-height="{{view.print.paperHeight}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--mo-text-scale: {{view.print.textScale}}; --mo-print-scale: {{view.print.printScale}}; --mo-print-width: {{view.print.printWidth}}px; --mo-browser-print-width: {{view.print.browserPrintWidth}}px; --mo-print-base: {{view.print.printBase}}px; --mo-browser-print-height: {{view.print.browserPrintHeight}}px; --mo-browser-print-base: {{view.print.browserPrintBase}}px;{{#if view.theme}} --mo-theme: {{view.theme.accent}}; --mo-on-accent: {{view.theme.onAccent}};{{#if view.theme.accentText}} --mo-accent-text: {{view.theme.accentText}};{{/if}}{{/if}}{{#if view.script.font}} --mo-script-font: {{{view.script.font}}};{{/if}}">
   {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom); :where() lets the renderer's own rule win once Lydia sets another size live. --}}
   {{#if view.print.ownPrintZoom}}<style id="mo-own-zoom">@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
@@ -69,9 +69,6 @@
           </td>
         </tr>
         <tr class="mo-stamp-room is-bottom" aria-hidden="true"><td></td></tr>
-      {{/if}}
-      {{#if view.ownSignatureNote}}
-        <tr class="mo-signature-note"><td><p>This is an electronically generated document, no signature is required.</p></td></tr>
       {{/if}}
       <tr class="mo-page-margin" aria-hidden="true"><td></td></tr>
     </tfoot>
@@ -243,11 +240,13 @@
                         </td>
                       </tr>
                       {{#if originalImages.length}}
-                        <tr class="mo-image-row mo-group-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mo-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{!-- One row per original image: a row taller than a page was cut through a picture
+                              at the page break (user, 2026-12-22); a row of its own moves on whole. --}}
+                        {{#each originalImages}}
+                        <tr class="mo-image-row mo-group-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="group-image-row">
+                          <td colspan="{{../colspan}}"><img class="mo-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{else}}
                       {{#if nameRow}}
@@ -305,11 +304,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="mo-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mo-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
-                          </td>
+                        {{#each originalImages}}
+                        <tr class="mo-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}"><img class="mo-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" /></td>
                         </tr>
+                        {{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
@@ -382,9 +381,9 @@
                   {{#if view.bank.upi.qr}}
                     <figure class="mo-upi">
                       <figcaption class="mo-upi-caption">{{view.bank.upi.scanLabel}}</figcaption>
+                      {{#if view.bank.upi.note}}<p class="mo-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                       <img class="mo-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       <p class="mo-upi-id mo-num">{{view.bank.upi.id}}</p>
-                      {{#if view.bank.upi.note}}<p class="mo-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                     </figure>
                   {{/if}}
                 </section>

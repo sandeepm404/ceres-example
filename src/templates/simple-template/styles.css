@@ -1,4 +1,181 @@
-@import "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap";
+/* Inter as static faces, one file per weight ("Ceres Inter"): Google Fonts' current API
+   serves Inter only as a variable font, and Chrome's PDF writes a variable font as Type 3
+   glyphs, which PDF viewers draw heavier and blurred (user, 2026-12-22: "ajeeb or thick"
+   against refrens.com's own templates, whose PDFs embed real fonts). These are the static
+   files Google serves to older browsers, from fonts.gstatic.com (the only font host the
+   renderer's Content-Security-Policy allows); a static face is embedded as a real font. Its
+   own family name, so a business's chosen "Inter", loaded by the renderer from Google as the
+   variable font, never replaces it (helpers.ts staticInter). Weights 400 / 500 / 600 only, the
+   template's own (never above 600). */
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 
 /*
  * Simple Template — Refrens' Simple layout (user's design, 2026-11-13): the whole document in
@@ -48,8 +225,8 @@
   --sm-tint: var(--sm-paper);
   --sm-rule: 1px solid var(--sm-line);
   --sm-lh: 1.5; /* 12 px on 18 px (design) */
-  --sm-font: var(--subtitle-font, "Inter"), var(--sm-script-font, "Inter"), sans-serif;
-  --sm-title-font: var(--title-font, "Inter"), var(--sm-script-font, "Inter"), sans-serif;
+  --sm-font: var(--subtitle-font, "Ceres Inter"), var(--sm-script-font, "Ceres Inter"), sans-serif;
+  --sm-title-font: var(--title-font, "Ceres Inter"), var(--sm-script-font, "Ceres Inter"), sans-serif;
   --sm-table-font: var(--sm-font);
   --sm-label-font: var(--sm-font);
 
@@ -203,13 +380,14 @@
   margin-top: -1px;
 }
 
-/* Header: the logo | the title, status and subtitle (to the right) | the QR. */
+/* Header: the logo | the title, status and subtitle (to the right); the QR is under the
+   document details. */
 
 /* The logo keeps its own width; the title block takes the rest and wraps in it (a narrow page
    ran the subtitle over a logo in a shrinking first column, A5 / text scale 1.2). */
 .sm-head {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0 12px;
   align-items: start;
   min-height: 136px;
@@ -314,7 +492,14 @@
   white-space: pre-line;
 }
 
-.sm-head-qrs:not(:has(.sm-qr:not(.is-empty))) {
+/* The QR under the document details, at the start, 8 px under the last detail (user rule,
+   2026-12-28: "QR should always be below the document details"). */
+.sm-meta > .sm-details-qrs {
+  justify-content: flex-start;
+  margin-top: 8px;
+}
+
+.sm-details-qrs:not(:has(.sm-qr:not(.is-empty))) {
   display: none;
 }
 
@@ -325,74 +510,62 @@
   grid-template-columns: repeat(3, minmax(min-content, 1fr));
 }
 
-.sm-cell {
-  min-width: 0;
-  padding: var(--sm-pad);
-}
-
 /*
- * The details and logistics rows sit in a one-cell table (template.hbs sm-row-frame). On screen
- * it is a plain block. In print it is a table, and its footer row draws the box's bottom rule:
- * Chrome 122 (Refrens' PDF service) repeats a table's footer at the foot of every page the
- * table runs over, so a row too tall for one page closes on each page (delivery challan A00010,
- * user, 2026-11-18: "closing cap missing"); a bordered div split there got no bottom rule.
+ * A row's box: the row, and a footer that is only a rule. In print the box is a table whose
+ * <tfoot> Chrome repeats at the foot of every page a break cuts it on: the piece closes
+ * there (delivery challan A00012 landscape, parties taller than a page; user, 2026-12-29:
+ * "don't miss closing cap border"). The last piece's footer is the box's bottom rule.
  */
-.sm-row-frame,
-.sm-row-frame > tbody,
-.sm-row-frame > tbody > tr,
-.sm-row-frame-cell {
+.sm-row-box,
+.sm-row-box > tbody,
+.sm-row-box > tbody > tr,
+.sm-row-box > tbody > tr > td {
   display: block;
-  width: 100%;
-}
-
-.sm-row-frame-cell {
   padding: 0;
 }
 
-.sm-row-close {
+.sm-row-box > tfoot {
   display: none;
 }
 
 @media print {
-  .sm-row-frame {
+  .sm-row-box {
     display: table;
+    width: 100%;
     border-collapse: separate;
     border-spacing: 0;
     table-layout: fixed;
+    border-bottom-width: 0;
   }
 
-  .sm-row-frame > tbody {
+  .sm-row-box > tbody {
     display: table-row-group;
   }
 
-  .sm-row-frame > tbody > tr {
+  .sm-row-box > tbody > tr,
+  .sm-row-box > tfoot > tr {
     display: table-row;
   }
 
-  .sm-row-frame-cell {
+  .sm-row-box > tbody > tr > td,
+  .sm-row-box > tfoot > tr > td {
     display: table-cell;
+    padding: 0;
   }
 
-  .sm-row-close {
+  .sm-row-box > tfoot {
     display: table-footer-group;
   }
 
-  .sm-row-close td {
+  .sm-row-box > tfoot > tr > td {
     height: 0;
-    padding: 0;
     border-top: var(--sm-rule);
   }
+}
 
-  /* Taller than a page (helpers.ts freeTallRows): breaks where the page ends. */
-  .sm-row-box.is-tall .sm-row,
-  .sm-row-box.is-tall .sm-row > .sm-cell {
-    break-inside: auto;
-  }
-
-  /* The footer draws the last piece's bottom rule too. */
-  .sm-page-body > .sm-row-box {
-    border-bottom-width: 0;
-  }
+.sm-cell {
+  min-width: 0;
+  padding: var(--sm-pad);
 }
 
 .sm-cell + .sm-cell {
@@ -401,12 +574,6 @@
 
 .sm-cell.is-empty {
   display: none;
-}
-
-/* A row of one or two cells (Shipped From | Shipped To, no transport) closes its last cell with
-   a rule, the empty third of the row left open (user, 2026-11-18). */
-.sm-row:not(:has(> .sm-cell:not(.is-empty) ~ .sm-cell:not(.is-empty) ~ .sm-cell:not(.is-empty))) > .sm-cell:not(.is-empty):not(:has(~ .sm-cell:not(.is-empty))) {
-  border-inline-end: var(--sm-rule);
 }
 
 .sm-party {
@@ -528,11 +695,16 @@
 /* ------------------------------------------------------------ compliance under the items */
 
 /* An E-Invoice block placed under the items (irnPosition BELOW_LINE_ITEMS): a ruled part. */
+/* The title across the top; the details take the room the QR leaves, never less than their labels
+   (on one line) and their longest figure; when both no longer fit side by side, the QR wraps
+   under the details, at the start, and never covers the IRN or Ack No. (Professional, user
+   2026-12-28: the QR covered them in a narrow card). The IRN breaks anywhere. */
 .sm-cards > .sm-compliance {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
   gap: 8px 16px;
-  align-items: start;
+  align-items: flex-start;
   padding: var(--sm-pad);
 }
 
@@ -541,11 +713,20 @@
 }
 
 .sm-compliance > .sm-compliance-text > .sm-card-title {
-  grid-column: 1 / -1;
+  flex: 0 0 100%;
+}
+
+.sm-compliance > .sm-compliance-text > .sm-kv {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.sm-compliance > .sm-compliance-text > .sm-kv > .sm-kv-label {
+  white-space: nowrap;
 }
 
 .sm-compliance > .sm-qr-list {
-  grid-column: 2;
+  flex: none;
 }
 
 .sm-cards:has(> .sm-compliance.is-empty:not(:has(.sm-irn-value:not(:empty), .sm-qr:not(.is-empty)))) {
@@ -613,6 +794,8 @@
 .sm-items-scroll {
   max-width: 100%;
   overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
+  /* Its visible width (cqw) caps the original images (.sm-large-image). */
+  container-type: inline-size;
 }
 
 /* Ruled both ways (design): a rule after every column and under every item; the frame's sides
@@ -783,12 +966,17 @@
 .sm-large-image {
   display: block;
   width: 100%;
+  /* Within the frame's visible width (Professional, user 2026-12-28: "the frame is not
+     responsive for the image"): in a table wider than its frame (screen 600-794 px) the
+     picture is the table's width and ran on past the frame's right edge. 18 px = the row's
+     8 px padding either side and the frame's two 1 px side rules. */
+  max-width: min(100%, calc(100cqw - 18px));
   height: auto;
 
-  /* The print cap (55 % of a page, at most 600 px, below) on the preview's sheet too, so the
+  /* The print cap (80 % of a page, at most 1400 px, below) on the preview's sheet too, so the
      picture is drawn as large on screen as in the PDF (user, 2026-11-18: the preview showed it
      across the whole table, the PDF at half that). An A4 sheet is 1.414 times its width tall. */
-  max-height: min(calc(0.55 * 141.4cqw), 600px);
+  max-height: min(calc(0.8 * 141.4cqw), 1400px);
   object-fit: contain;
   object-position: left top;
 }
@@ -797,8 +985,17 @@
   object-position: right top;
 }
 
-.sm-large-image + .sm-large-image {
-  margin-top: 8px;
+/* An item's original images from the start side, inside the item table with the same 8 px all
+   round (Professional, user 2026-12-28: flush against the table's edges it looked odd and the
+   frame's bottom rule sat on the picture), one row each (template.hbs), no rule between two of
+   an item's images. */
+.sm-items > tbody > tr.sm-image-row > td,
+.sm-items > tbody > tr.sm-image-row + tr.sm-image-row > td {
+  padding: 8px;
+}
+
+.sm-items > tbody > tr.sm-image-row:has(+ tr.sm-image-row) > td {
+  border-bottom: 0;
 }
 
 /* The column-sum row ("Total"): bold, ruled like the rows above. */
@@ -953,18 +1150,54 @@
   border-inline: var(--sm-rule);
 }
 
-/* The part's right edge, drawn row by row across the right half: from the cell's padding box,
-   twice its width plus its two borders, less the rule's own pixel. It starts a pixel up, over
-   the row's own top rule (Additional Information's rows have one): from the padding box it left
-   a pixel's gap at every such row, the edge in short cuts (user, 2026-11-18). */
-.sm-lines .sm-line-cell::after {
-  position: absolute;
-  top: -1px;
-  bottom: 0;
-  inset-inline-start: calc(200% + 2px);
-  width: 1px;
-  background: var(--sm-line);
-  content: "";
+/* The part's right edge: the table's own border, as Enterprise draws it. It was a line drawn
+   from each left cell across the right half (absolute, at 200 % + 2 px): a row broken across
+   pages put that line's next piece up into the stamped letterhead (landscape PDF, 2026-12-28),
+   and a cell across both halves (Additional Information, the signature) had none. Table sides
+   carry on across a page break. Side by side only; stacked (< 600 px) each block draws its own
+   sides. A cell across both halves draws its left edge only, the table the right one, so the
+   right edge is one rule (user, 2026-12-28: "no double border"). */
+@container sm-doc (width >= 600px) {
+  .sm-lines {
+    border-inline-end: var(--sm-rule);
+  }
+
+  .sm-lines .sm-line-cell.is-full {
+    border-inline-end: 0;
+  }
+
+  /* A part of full-width rows only (Additional Information and the signature) draws its right
+     edge with its rows: a table broken across pages runs on down to the page's foot, and its
+     border with it, a lone rule under the part's last row on that page (landscape PDF, user
+     2026-12-28: "remove this weird line"). */
+  .sm-lines:not(:has(.sm-bottom-side)) {
+    border-inline-end: 0;
+  }
+
+  .sm-lines:not(:has(.sm-bottom-side)) .sm-line-cell.is-full {
+    border-inline-end: var(--sm-rule);
+  }
+}
+
+/* In print the parts are tables at any width (below): the same edges. Beside the bank (or
+   signature) the table's border stays: that cell, spanning every row, came out shorter than the
+   rows on a page the part ran on to, its rule stopping short (A5 PDF, 2026-12-28). */
+@media print {
+  .sm-lines {
+    border-inline-end: var(--sm-rule);
+  }
+
+  .sm-lines .sm-line-cell.is-full {
+    border-inline-end: 0;
+  }
+
+  .sm-lines:not(:has(.sm-bottom-side)) {
+    border-inline-end: 0;
+  }
+
+  .sm-lines:not(:has(.sm-bottom-side)) .sm-line-cell.is-full {
+    border-inline-end: var(--sm-rule);
+  }
 }
 
 /* The part's top rule: its first row. */
@@ -987,6 +1220,19 @@
 
 .sm-lines .sm-bottom-side {
   padding: 0;
+}
+
+/* Print, the bank's cell fitted to its rows (helpers.ts fitSideSpans): the right edge is drawn
+   by that cell and an empty cell beside each row after it, not by the table, whose border ran
+   on under the part's last row on a page to the page's foot. */
+@media print {
+  .sm-lines.has-side-cells {
+    border-inline-end: 0;
+  }
+
+  .sm-lines.has-side-cells > tbody > tr > :is(td.sm-bottom-side, td.sm-side-pad) {
+    border-inline-end: var(--sm-rule);
+  }
 }
 
 .sm-lines .sm-line-title > td {
@@ -1035,54 +1281,45 @@
   white-space: nowrap;
 }
 
-/* Additional Information: a ruled row each, the label a third of the half, the value bold. */
+/* Additional Information across the whole frame, a ruled row each, the label 40 %, the value
+   bold; the signature under it in a row of its own at the end (user, 2026-12-28: beside the
+   signature the rows spread down a tall cell, an empty band and half the frame empty beside
+   them, and stacked the signature ran over them). */
 .sm-closing .sm-line-title > td {
   padding-block: 2px;
 }
 
-/* Its heading, too, in the middle of a row drawn taller than it (user, 2026-11-18). */
-.sm-closing .sm-line-title.sm-additional > td {
-  vertical-align: middle;
+/* Each row draws the rule under it, not the next one the rule over it: the signature row moved
+   to the next page whole and the last row on the page was left open, its sides running on
+   under it (A5 PDF, user 2026-12-28: "remove this weird line"). The part's own foot draws the
+   last one. */
+.sm-closing .sm-signature-row > td {
+  padding: 0;
+}
+
+.sm-closing .sm-line-title:has(+ .sm-kv-row) > td,
+.sm-closing .sm-kv-row:has(+ .sm-kv-row, + .sm-signature-row) > td {
+  border-bottom: var(--sm-rule);
 }
 
 .sm-closing .sm-kv-row > td {
   padding-block: 0;
-  border-top: var(--sm-rule);
-
-  /* A row the table makes taller than its text keeps the text in its middle (user, 2026-11-18). */
-  vertical-align: middle;
-}
-
-/* The rule between label and value, from the row's top rule to the next one, however tall the
-   row is drawn: on the cell, at the grid's 40 % line (the padding box's 40 % plus a fifth of the
-   two paddings the content box lacks). */
-.sm-closing .sm-kv-row > td::before {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  inset-inline-start: calc(40% + 0.2 * var(--sm-pad));
-  width: 1px;
-  background: var(--sm-line);
-  content: "";
 }
 
 .sm-closing .sm-line-end > td {
   height: 0;
 }
 
-/* Label | value; the rule between them is the cell's ::before, above. */
+/* Label | value with a rule between them, the row's full height (user, 2026-11-18). */
 .sm-kv-line {
   display: grid;
   grid-template-columns: 40% minmax(0, 1fr);
 }
 
-.sm-kv-line {
-  align-items: center;
-}
-
 .sm-kv-line > .sm-kv-label {
   padding-block: 1px;
   padding-inline-end: var(--sm-pad);
+  border-inline-end: var(--sm-rule);
   overflow-wrap: break-word;
 }
 
@@ -1091,11 +1328,6 @@
   padding-inline-start: var(--sm-pad);
   font-weight: 600;
   overflow-wrap: anywhere;
-}
-
-/* The signature at the right half's foot. */
-.sm-closing .sm-bottom-side {
-  vertical-align: bottom;
 }
 
 /* Bank and UPI: the rows and the UPI ID on the left, the QR on the right. */
@@ -1153,10 +1385,12 @@
   height: 120px;
 }
 
+/* The UPI limit note sits above the QR, right under "Scan to pay", as refrens.com places it:
+   11 px, grey (user, 2026-12-22, as Professional). */
 .sm-upi-note {
-  margin-top: 4px;
-  color: var(--sm-ink);
-  line-height: var(--sm-lh);
+  color: var(--sm-muted);
+  font-size: calc(var(--sm-font-size-code) * var(--sm-text-scale, 1));
+  line-height: 1.35;
 }
 
 /* Terms numbered as Refrens numbers them. */
@@ -1277,7 +1511,9 @@
 /* HSN and Tax Summary: every column the same width. */
 .sm-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
   width: 100%;
-  table-layout: fixed;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
 }
 
 .sm-widget-table .ceres-table-heading {
@@ -1481,13 +1717,8 @@
     border-top: var(--sm-rule);
   }
 
-  /* Stacked, every cell is the row's full width: no closing rule at its end. */
-  .sm-row > .sm-cell {
-    border-inline-end: 0;
-  }
-
   .sm-head {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .sm-head > .sm-logo-cell {
@@ -1495,8 +1726,11 @@
     margin-bottom: 8px;
   }
 
+  /* Stacked, every part starts at the same edge (user, 2026-12-28: "wrap vertically"): the
+     block's own justify-self: end kept it at the far side under the logo. */
   .sm-head > .sm-title-block {
     align-items: flex-start;
+    justify-self: start;
     text-align: start;
   }
 
@@ -1504,31 +1738,55 @@
     justify-content: flex-start;
   }
 
-  /* The bottom parts stack: the bank (or signature) over the lines, ruled at both sides. */
-  .sm-lines,
-  .sm-lines > tbody,
-  .sm-lines > tfoot,
-  .sm-lines tr,
-  .sm-lines td {
-    display: block;
-    width: 100%;
-  }
-
-  .sm-lines > colgroup {
-    display: none;
-  }
-
-  .sm-lines .sm-line-cell::after {
-    content: none;
-  }
-
-  .sm-lines .sm-bottom-side {
-    border-inline: var(--sm-rule);
-  }
-
   /* Headings wrap; a summary's first column is a date, a code or a rate, and never does. */
   .sm-widget-table .ceres-table th {
     white-space: normal;
+  }
+}
+
+/*
+ * On screen only: the bottom parts' halves stack under 600 px (as Enterprise). In print they stay
+ * a two-column table on any paper (A5, a large text scale): only a table closes a part cut by a
+ * page break, with its repeated footer row; the stacked blocks ended open at the page's foot
+ * (A5 PDF, notes across a page break; user, 2026-12-28: "don't miss closing cap border").
+ */
+@media screen {
+  @container sm-doc (width < 600px) {
+    /* The bottom parts stack: the bank (or signature) over the lines, ruled at both sides. */
+    .sm-lines,
+    .sm-lines > tbody,
+    .sm-lines > tfoot,
+    .sm-lines tr,
+    .sm-lines td {
+      display: block;
+      width: 100%;
+    }
+
+    .sm-lines > colgroup {
+      display: none;
+    }
+
+    .sm-lines .sm-bottom-side {
+      border-inline: var(--sm-rule);
+    }
+
+    /* As a block the first row's height 0 (a table cell's minimum) would really be 0: the bank
+       (or signature) ran over the terms under it (user, 2026-12-28: "bank details overlapping"),
+       as Enterprise has it. */
+    .sm-lines > tbody > tr > td.sm-bottom-side {
+      height: auto;
+    }
+
+    /* The footer row (the part's bottom rule) comes first in the markup, as a table needs: as
+       blocks it would print at the part's top and leave the part open. */
+    .sm-lines {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sm-lines > tfoot {
+      order: 1;
+    }
   }
 }
 
@@ -1625,8 +1883,11 @@
     display: table-row-group;
   }
 
-  /* Summary-table rows stay whole. Each line item prints whole: its name, description and
-     image rows move to the next page together (user rule, 2026-10-19). */
+  /* Summary-table rows stay whole. Each line item prints whole: its name and description rows
+     move to the next page together (user rule, 2026-10-19). Its original images (a row each)
+     may go on to the next page under the repeated heading (Professional, user 2026-12-22: a
+     tall picture moved the item and the table's heading with it and left the page above half
+     empty). */
   .sm-widget-table .ceres-table tr,
   .sm-items > tbody > tr {
     break-inside: avoid;
@@ -1636,21 +1897,33 @@
      rule: a heading stays with its content, 2026-10-24). */
   .sm-items .sm-item-row.has-name-row,
   .sm-items .sm-detail-row,
-  .sm-items .sm-image-row,
   .sm-items .sm-group-row + tr {
     break-before: avoid;
   }
 
-  /* An item's original images never taller than 55 % of a page, in proportion, so an item
-     and its images print together on one page (user, 2026-10-19; as the Viraj template). */
+  /* An item's original images at the item table's width, in proportion, up to 80 % of a page's
+     height (Professional, user 2026-12-22: at 55 % and 600 px a tall photo printed small); never
+     taller than a page, so never cut by a page break nor an empty piece of table. */
   .sm-large-image {
-    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --sm-vh is the
-       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
-    max-height: min(calc(55 * var(--sm-vh, 1vh)), 600px);
+    /* px cap only for a Pageless PDF's one tall page, where vh is the whole document. --sm-vh
+       is the page's vh while a browser's print is measured beforehand (prepareBrowserPrint).
+       Nor taller than what a page leaves under its repeated header, footer and the table's
+       heading (helpers.ts fitImagesToPage, --sm-image-room). A vh under the renderer's html
+       zoom (Text Scale 1.1/1.2) prints that much taller: --sm-vh-scale takes it back out
+       (at 1.2 an 80vh picture printed at 96 % of the page and was cut, 2026-12-26). */
+    max-height: min(
+      calc(80 * var(--sm-vh, 1vh) / var(--sm-vh-scale, 1)),
+      calc(
+        100 * var(--sm-vh, 1vh) / var(--sm-vh-scale, 1) -
+          var(--sm-image-room, 0px)
+      ),
+      1400px
+    );
 
     /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
-       page, past the table's room, and the whole table printed at 98 % to make way for it. */
-    max-width: 100%;
+       page, past the table's room, and the whole table printed at 98 % to make way for it.
+       Nor than the frame's visible width, in a table wider than its frame (screen rule). */
+    max-width: min(100%, calc(100cqw - 18px));
     object-fit: contain;
 
     /* Capped, the picture sits at the row's start, not in the middle of its box (user,
@@ -1726,6 +1999,7 @@
   /* The frame's header rows, the totals and the words line print whole; a row of three cells
      never splits (on a narrow page its stacked cells may, see the container rules). */
   .sm-head,
+  .sm-row-box,
   .sm-row,
   .sm-compliance-box,
   .sm-words,
@@ -1922,9 +2196,12 @@
     letter-spacing: 0.02em;
   }
 
+  /* Never narrower than laid out: at the table's 12 px text the sum came out at -0.01 px, the
+     measure's rows a line shorter than they print, the two measures disagreed from the first
+     tall row on and no page after it was filled (A5, landscape, text scale 1.2, 2026-12-28). */
   .sm-doc.is-flow-measure .sm-items,
   .sm-doc.is-flow-measure .sm-items * {
-    letter-spacing: calc(0.02em - 0.25px);
+    letter-spacing: max(0px, calc(0.02em - 0.25px));
   }
 
 
@@ -1937,9 +2214,14 @@
     display: none;
   }
 
+  /* 2 px past the paper's foot: the spacer standing for it in the frame's <tfoot> comes out up
+     to 1 px shorter than the fixed image (145.8 against 146.8 px), and the image, painted over
+     the content, hid the closing rule of a part cut at each page's foot (delivery challan
+     A00012 long notes, browser print A4 / A5; 2026-12-30). A pixel more keeps it clear of the
+     rule. */
   .sm-letterhead-footer.sm-footer-fixed {
     position: fixed;
-    bottom: 0;
+    bottom: -2px;
     left: 0;
     width: 100%;
   }
@@ -1993,17 +2275,26 @@ body[class~="isDibella"]
   padding-block: 0;
 }
 
-/* Under a row across the whole table the space stays open as that row: no column rules and no
-   rule above it, only the frame's end (and a full-width description's own # column) run down it
-   (user, 2026-11-18: "why are these lines there", then the rule above it "makes no sense").
-   No border, a pixel of padding in its place, so the columns keep their widths: a transparent
-   border met the space's bottom rule at a slant, a nick in that rule at every column (user,
-   2026-11-18: "chote chote cuts"). */
+/* Under a row across the whole table (a full-width description, the original images) the space
+   opens with a rule, where the column rules begin; a cell's height takes in its border, so the
+   space stays as tall and the page's fit is unchanged (user, 2026-11-18: the line was missing). */
+.sm-doc.is-filled .sm-items > tbody > tr:is(.sm-detail-row:not([style*="none"]), .sm-image-row, :has(> td[colspan]:only-child)) + .sm-filler > td,
+.sm-doc.is-filled .sm-items > tbody > tr:is(.sm-image-row, :has(> td[colspan]:only-child)) + tr[style*="none"] + .sm-filler > td {
+  border-top: var(--sm-separator) solid var(--sm-sep-color);
+}
+
+/* A full-width description beside its own # cell: that column runs on into the space, unruled. */
+.sm-doc.is-filled .sm-items > tbody > tr.sm-detail-row:has(> td.sm-col-serial) + .sm-filler > td.sm-col-serial {
+  border-top: 0;
+}
+
+/* Under a row across the whole table the space stays open as that row: no column rules, only
+   the frame's end (and a full-width description's own # column) run down it (user, 2026-11-18:
+   "why are these lines there"). Transparent, so the columns keep their widths. */
 .sm-doc.is-filled .sm-items > tbody > tr:is(.sm-image-row, :has(> td[colspan]:only-child)) + .sm-filler > td:not(:last-child),
 .sm-doc.is-filled .sm-items > tbody > tr:is(.sm-image-row, :has(> td[colspan]:only-child)) + tr[style*="none"] + .sm-filler > td:not(:last-child),
 .sm-doc.is-filled .sm-items > tbody > tr.sm-detail-row:not([style*="none"]):has(> td.sm-col-serial) + .sm-filler > td:not(:last-child, .sm-col-serial) {
-  padding-inline-end: 1px;
-  border-inline-end: 0;
+  border-inline-end-color: transparent;
 }
 
 /* Not the table's end: the space carries no rule of its own (the separator is a border now,
@@ -2238,7 +2529,14 @@ body[class~="isDibella"]
     break-inside: auto;
   }
 
+
   .sm-lines .sm-line-title {
+    break-after: avoid;
+  }
+
+  /* A part's top rule stays with its first line: alone at a page's foot it was an empty piece
+     of the part, its side rules running down from it into the space (user, 2026-12-28). */
+  .sm-lines > tbody > tr.sm-line-start {
     break-after: avoid;
   }
 }
@@ -2468,6 +2766,18 @@ body[class~="isDibella"]
     grid-column: 1 / -1;
   }
 
+  /* An original image across the whole row, 8 px all round, as on the page (Professional, user
+     2026-12-28: from the second column it ran past the frame's right edge). */
+  .sm-doc .sm-items-scroll > .sm-items.is-grid > tbody > tr.sm-image-row > td:not(.sm-col-serial) {
+    grid-column: 1 / -1;
+    padding: 8px;
+  }
+
+  /* No side rules on the grid: the frame's width less the padding only. */
+  .sm-doc .sm-items-scroll > .sm-items.is-grid .sm-large-image {
+    max-width: min(100%, calc(100cqw - 16px));
+  }
+
   /* The first figure under the first heading; the rest follow in order. */
   .sm-doc .sm-items-scroll > .sm-items.is-grid tr > :nth-child(1 of :not(.sm-col-serial, .sm-col-name)) {
     grid-column-start: 2;
@@ -2588,3 +2898,32 @@ body[class~="isDibella"]
   }
 }
 
+/*
+ * Additional Information | the signature prints whole when it fits a page (as Crisp's closing):
+ * to keep the last-page footer off a page of its own Chrome broke the part before its empty last
+ * row, and the repeated footer row (the part's bottom rule) went down to the page's foot, the
+ * part's sides ending above it, open (invoice MMS/IN/26-27/082 landscape, page 17; 2026-12-30).
+ * Taller than a page it still breaks between its rows. On the part's block, not its table, so the
+ * page planner (flowUnits) takes it as one unit too.
+ */
+@media print {
+  .sm-bottom.sm-closing {
+    break-inside: avoid;
+  }
+}
+
+/*
+ * The title row never stays alone on page 1: under a very tall letterhead the details row (whole
+ * in print) did not fit below it and went to page 2, leaving page 1 with the title only (delivery
+ * challan A00012, letterhead 0.7 of the page width; 2026-12-30). With the break after the title
+ * avoided as well, Chrome takes the later of two such breaks: the details row starts on page 1
+ * and splits, each piece closed (sm-row-box). A row that fits under the title is unchanged.
+ */
+@media print {
+  /* A first-page letterhead in the flow goes with the title too: else the page broke under the
+     letterhead, a page holding the letterhead alone (invoice MMS/IN/26-27/082, A5). */
+  .sm-doc > .sm-letterhead,
+  .sm-page-body > .sm-head {
+    break-after: avoid;
+  }
+}

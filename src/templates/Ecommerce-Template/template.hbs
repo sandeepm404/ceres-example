@@ -15,7 +15,9 @@
   update targets.
 --}}
 {{#with (ecView @root) as |view|}}
-<div class="ec-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-testid="invoice-root" data-ec-currency="{{@root.invoice.currency}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--ec-text-scale: {{view.print.textScale}}; --ec-print-width: {{view.print.printWidth}}px; --ec-browser-print-width: {{view.print.browserPrintWidth}}px; --ec-print-zoom: {{view.print.printZoom}};{{#if view.theme}} --ec-theme: {{view.theme.accent}};{{/if}}{{#if view.script.font}} --ec-script-font: '{{view.script.font}}';{{/if}}">
+<div class="ec-doc{{#if view.print.stretchTable}} is-stretch{{/if}}{{#if view.pageless}} is-pageless{{/if}}" data-testid="invoice-root" data-ec-currency="{{@root.invoice.currency}}" dir="{{view.script.dir}}"{{#if view.script.lang}} lang="{{view.script.lang}}"{{/if}}{{#if view.script.script}} data-ceres-script="{{view.script.script}}"{{/if}} style="--ec-doc-text-scale: {{view.print.textScale}}; --ec-side-margin: {{view.print.sideMargin}}; --ec-margin-share: {{view.print.marginShare}}; --ec-print-width: {{view.print.printWidth}}px; --ec-browser-print-width: {{view.print.browserPrintWidth}}px; --ec-browser-turned-width: {{view.print.browserTurnedWidth}}px; --ec-print-zoom: {{view.print.printZoom}}; --ec-stamp-width: {{view.print.stampWidth}}px;{{#if view.theme}} --ec-theme: {{view.theme.accent}};{{/if}}{{#if view.script.font}} --ec-script-font: {{{view.script.font}}};{{/if}}">
+  {{!-- Text Scale Smaller (0.8, also unset): Refrens' renderer leaves the page unzoomed then, so the template zooms it (helpers.ts mapPrint ownPrintZoom). --}}
+  {{#if view.print.ownPrintZoom}}<style>@media print { :where(html) { zoom: {{view.print.ownPrintZoom}}; } }</style>{{/if}}
   {{!-- The Language/Script setting's font, for the glyphs Inter lacks. --}}
   {{#if view.script.fontUrl}}<link rel="stylesheet" href="{{view.script.fontUrl}}" />{{/if}}
   {{#unless view.letterheadEveryPage}}
@@ -37,8 +39,15 @@
     content never runs under it.
   --}}
   <table class="ec-page-frame" role="presentation">
+    <thead class="ec-page-frame-header">
+      {{!-- The page's top margin in a browser's own print, whose page margins are 0 there so
+           Chrome prints no date / title / URL / page-number stamps (helpers.ts
+           prepareBrowserPrint). Hidden otherwise. --}}
+      <tr class="ec-page-margin" aria-hidden="true"><td></td></tr>
     {{#if view.letterheadEveryPage}}
-      <thead class="ec-page-frame-header">
+        {{!-- What the PDF service's stamped letterhead takes past its margin on a page wider than
+             A4 portrait: a hidden copy of it, view.print.stampWidth wide (styles.css). --}}
+        {{#if @root.invoice.letterHead}}<tr class="ec-stamp-room is-top" aria-hidden="true"><td><img class="ec-stamp-image" src="{{@root.invoice.letterHead}}" alt="" /></td></tr>{{/if}}
         <tr>
           <td>
             <div class="no-dibella invoice-letterhead ec-letterhead{{#unless @root.invoice.letterHead}} is-empty{{/unless}}" data-ceres-page-header data-ceres-page-policy="all">
@@ -50,10 +59,15 @@
             </div>
           </td>
         </tr>
-      </thead>
     {{/if}}
+      {{!-- The frame's top and bottom rules, repeated on every printed page so a page break
+           closes the frame at the page foot and reopens it at the next page's top (user rule;
+           the PDF service's Chrome does not clone a split box's borders). --}}
+      <tr class="ec-frame-edge is-top" aria-hidden="true"><td></td></tr>
+    </thead>
+    <tfoot class="ec-page-frame-footer">
+      <tr class="ec-frame-edge is-bottom" aria-hidden="true"><td></td></tr>
     {{#if view.footerEveryPage}}
-      <tfoot class="ec-page-frame-footer">
         <tr>
           <td>
             <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer ec-letterhead-footer ec-footer-spacer{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" aria-hidden="true">
@@ -61,8 +75,10 @@
             </div>
           </td>
         </tr>
-      </tfoot>
+        {{#if view.serviceFooter}}{{#if @root.invoice.letterHeadFooter}}<tr class="ec-stamp-room is-bottom" aria-hidden="true"><td><img class="ec-stamp-image" src="{{@root.invoice.letterHeadFooter}}" alt="" /></td></tr>{{/if}}{{/if}}
     {{/if}}
+      <tr class="ec-page-margin" aria-hidden="true"><td></td></tr>
+    </tfoot>
     <tbody>
       <tr>
         <td class="ec-page-frame-cell">
@@ -182,7 +198,7 @@
 
             <section class="ec-items-section" data-testid="section" data-section="items">
               <div class="ec-items-scroll" data-testid="items-scroll">
-                <table class="ec-items{{#if view.print.compactTable}} is-print-compact{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}"{{#if view.print.compactTable}} data-ec-print-compact{{/if}} data-testid="items-table"{{#if view.print.tableFit}} style="--ec-table-fit: {{view.print.tableFit}};"{{/if}}>
+                <table class="ec-items{{#if view.print.compactTable}} is-print-compact{{/if}}{{#if view.table.showThumbnail}} has-thumbnails{{/if}}"{{#if view.print.compactTable}} data-ec-print-compact{{/if}} data-testid="items-table">
                   <thead>
                     <tr data-testid="items-header">
                       <th class="ec-col-serial" data-col="sr" style="width: {{view.table.serialWidth}}px">{{view.table.serialLabel}}</th>
@@ -201,11 +217,11 @@
                           </div></td>
                         </tr>
                         {{#if originalImages.length}}
-                          <tr class="ec-image-row" data-testid="group-image-row">
-                            <td colspan="{{colspan}}"><div class="ec-span">
-                              {{#each originalImages}}<img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          {{#each originalImages}}<tr class="ec-image-row" data-testid="group-image-row">
+                            <td colspan="{{../colspan}}"><div class="ec-span">
+                              <img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                             </div></td>
-                          </tr>
+                          </tr>{{/each}}
                         {{/if}}
                       {{else}}
                         {{#if nameRow}}
@@ -265,11 +281,11 @@
                         {{/if}}
                         {{#if imageRow}}
                           {{!-- Original images: their own row under the item, across the whole table. --}}
-                          <tr class="ec-image-row" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                            <td colspan="{{colspan}}"><div class="ec-span">
-                              {{#each originalImages}}<img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                          {{#each originalImages}}<tr class="ec-image-row" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                            <td colspan="{{../colspan}}"><div class="ec-span">
+                              <img class="ec-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                             </div></td>
-                          </tr>
+                          </tr>{{/each}}
                         {{/if}}
                       {{/if}}
                     {{/each}}
@@ -443,8 +459,8 @@
                 {{#if view.bank.upi.qr}}
                   <figure class="ec-upi{{#if view.bank.upiSmall}} is-small{{/if}}">
                     <figcaption class="ec-upi-caption"><span class="ec-text">{{view.bank.upi.scanLabel}}</span></figcaption>
-                    <img class="ec-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                     {{#if view.bank.upi.note}}<p class="ec-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                    <img class="ec-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                   </figure>
                 {{/if}}
               </section>
@@ -530,13 +546,14 @@
               </section>
             {{/if}}
           </div>
-
-          {{> RefrensBranding @root.invoice}}
           </div>
         </td>
       </tr>
     </tbody>
   </table>
+
+  {{!-- Outside the frame's table, so the frame's closing rule sits under the frame itself. --}}
+  {{> RefrensBranding @root.invoice}}
 
   <div class="{{#if view.serviceFooter}}no-dibella {{/if}}invoice-letterhead-footer ec-letterhead-footer{{#if view.footerEveryPage}} ec-footer-fixed{{/if}}{{#unless @root.invoice.letterHeadFooter}} is-empty{{/unless}}" data-ceres-page-footer data-ceres-page-policy="{{#if view.footerEveryPage}}all{{else}}last{{/if}}">
     {{#if @root.invoice.letterHeadFooter}}

@@ -1,0 +1,4018 @@
+/* Currency symbols the main face may lack (₹ ₱ ₩ ₦ ₽ ₺ ₴ ₸ ₿ …; ฿ ৳ ៛): Noto Sans, instead of a
+   heavier system face that reads too dark (currency-symbol-font rule, user 2026-11-25). Google
+   serves them by unicode-range, so only the subsets a page uses download. */
+@import "https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;600&family=Noto+Sans+Bengali:wght@400;600&family=Noto+Sans+Khmer:wght@400;600&display=swap";
+
+/* Open Sans: Refrens' own default font for its "Print Friendly" template (template.name
+   "compact") when the document saves no Heading / Body font (Lydia's editor,
+   refrens-default-fonts). A font the business picks replaces it (--title-font / --subtitle-font). */
+/* Open Sans as static faces, one file per weight ("Ceres Open Sans"): Google Fonts' css2 API serves it
+   only as a variable font, and Chrome's PDF writes a variable font as Type 3 glyphs, which PDF
+   viewers draw heavier and blurred (user, 2026-12-22, static-fonts rule). These are the static
+   files Google serves to older browsers, from fonts.gstatic.com (the only font host the
+   renderer's Content-Security-Policy allows); a static face is embedded as a real font. Its own
+   family name, so a business's chosen "Open Sans" (or "Inter"), loaded by the renderer from
+   Google as the variable font, never replaces it (helpers.ts staticFonts). Whole weights only. */
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4taVQGxA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4kaVQGxA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4saVQGxA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4jaVQGxA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4iaVQGxA.woff") format("woff");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B5caVQGxA.woff") format("woff");
+  unicode-range: U+0302-0303, U+0305, U+0307-0308, U+0310, U+0312, U+0315, U+031A, U+0326-0327, U+032C, U+032F-0330, U+0332-0333, U+0338, U+033A, U+0346, U+034D, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F4-03F5, U+2016-2017, U+2034-2038, U+203C, U+2040, U+2043, U+2047, U+2050, U+2057, U+205F, U+2070-2071, U+2074-209F, U+20D0-20DC, U+20E1, U+20E5-20EF, U+2100-2112, U+2114-2115, U+2117-2121, U+2123-214F, U+2190, U+2192, U+2194-21AE, U+21B0-21E5, U+21F1-21F2, U+21F4-2211, U+2213-2214, U+2216-22FF, U+2308-230B, U+2310, U+2319, U+231C-2321, U+2336-237A, U+237C, U+2395, U+239B-23B7, U+23D0, U+23DC-23E1, U+2474-2475, U+25AF, U+25B3, U+25B7, U+25BD, U+25C1, U+25CA, U+25CC, U+25FB, U+266D-266F, U+27C0-27FF, U+2900-2AFF, U+2B0E-2B11, U+2B30-2B4C, U+2BFE, U+3030, U+FF5B, U+FF5D, U+1D400-1D7FF, U+1EE00-1EEFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B5OaVQGxA.woff") format("woff");
+  unicode-range: U+0001-000C, U+000E-001F, U+007F-009F, U+20DD-20E0, U+20E2-20E4, U+2150-218F, U+2190, U+2192, U+2194-2199, U+21AF, U+21E6-21F0, U+21F3, U+2218-2219, U+2299, U+22C4-22C6, U+2300-243F, U+2440-244A, U+2460-24FF, U+25A0-27BF, U+2800-28FF, U+2921-2922, U+2981, U+29BF, U+29EB, U+2B00-2BFF, U+4DC0-4DFF, U+FFF9-FFFB, U+10140-1018E, U+10190-1019C, U+101A0, U+101D0-101FD, U+102E0-102FB, U+10E60-10E7E, U+1D2C0-1D2D3, U+1D2E0-1D37F, U+1F000-1F0FF, U+1F100-1F1AE, U+1F1E6-1F1FF, U+1F30D-1F30F, U+1F315, U+1F31C, U+1F31E, U+1F320-1F32C, U+1F336, U+1F378, U+1F37D, U+1F382, U+1F393-1F39F, U+1F3A7-1F3A8, U+1F3AC-1F3AF, U+1F3C2, U+1F3C4-1F3C6, U+1F3CA-1F3CE, U+1F3D4-1F3E0, U+1F3ED, U+1F3F1-1F3F3, U+1F3F5-1F3F7, U+1F408, U+1F415, U+1F41F, U+1F426, U+1F43F, U+1F441-1F442, U+1F444, U+1F446-1F449, U+1F44C-1F44E, U+1F453, U+1F46A, U+1F47D, U+1F4A3, U+1F4B0, U+1F4B3, U+1F4B9, U+1F4BB, U+1F4BF, U+1F4C8-1F4CB, U+1F4D6, U+1F4DA, U+1F4DF, U+1F4E3-1F4E6, U+1F4EA-1F4ED, U+1F4F7, U+1F4F9-1F4FB, U+1F4FD-1F4FE, U+1F503, U+1F507-1F50B, U+1F50D, U+1F512-1F513, U+1F53E-1F54A, U+1F54F-1F5FA, U+1F610, U+1F650-1F67F, U+1F687, U+1F68D, U+1F691, U+1F694, U+1F698, U+1F6AD, U+1F6B2, U+1F6B9-1F6BA, U+1F6BC, U+1F6C6-1F6CF, U+1F6D3-1F6D7, U+1F6E0-1F6EA, U+1F6F0-1F6F3, U+1F6F7-1F6FC, U+1F700-1F80B, U+1F810-1F847, U+1F850-1F859, U+1F860-1F887, U+1F890-1F8AD, U+1F8B0-1F8BB, U+1F8C0-1F8C1, U+1F8D0-1F8D8, U+1F900-1F90B, U+1F93B, U+1F946, U+1F984, U+1F996, U+1F9E9, U+1FA00-1FA6F, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA, U+1FB00-1FBFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4vaVQGxA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4uaVQGxA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjZ0B4gaVQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4taVQGxA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4kaVQGxA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4saVQGxA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4jaVQGxA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4iaVQGxA.woff") format("woff");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B5caVQGxA.woff") format("woff");
+  unicode-range: U+0302-0303, U+0305, U+0307-0308, U+0310, U+0312, U+0315, U+031A, U+0326-0327, U+032C, U+032F-0330, U+0332-0333, U+0338, U+033A, U+0346, U+034D, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F4-03F5, U+2016-2017, U+2034-2038, U+203C, U+2040, U+2043, U+2047, U+2050, U+2057, U+205F, U+2070-2071, U+2074-209F, U+20D0-20DC, U+20E1, U+20E5-20EF, U+2100-2112, U+2114-2115, U+2117-2121, U+2123-214F, U+2190, U+2192, U+2194-21AE, U+21B0-21E5, U+21F1-21F2, U+21F4-2211, U+2213-2214, U+2216-22FF, U+2308-230B, U+2310, U+2319, U+231C-2321, U+2336-237A, U+237C, U+2395, U+239B-23B7, U+23D0, U+23DC-23E1, U+2474-2475, U+25AF, U+25B3, U+25B7, U+25BD, U+25C1, U+25CA, U+25CC, U+25FB, U+266D-266F, U+27C0-27FF, U+2900-2AFF, U+2B0E-2B11, U+2B30-2B4C, U+2BFE, U+3030, U+FF5B, U+FF5D, U+1D400-1D7FF, U+1EE00-1EEFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B5OaVQGxA.woff") format("woff");
+  unicode-range: U+0001-000C, U+000E-001F, U+007F-009F, U+20DD-20E0, U+20E2-20E4, U+2150-218F, U+2190, U+2192, U+2194-2199, U+21AF, U+21E6-21F0, U+21F3, U+2218-2219, U+2299, U+22C4-22C6, U+2300-243F, U+2440-244A, U+2460-24FF, U+25A0-27BF, U+2800-28FF, U+2921-2922, U+2981, U+29BF, U+29EB, U+2B00-2BFF, U+4DC0-4DFF, U+FFF9-FFFB, U+10140-1018E, U+10190-1019C, U+101A0, U+101D0-101FD, U+102E0-102FB, U+10E60-10E7E, U+1D2C0-1D2D3, U+1D2E0-1D37F, U+1F000-1F0FF, U+1F100-1F1AE, U+1F1E6-1F1FF, U+1F30D-1F30F, U+1F315, U+1F31C, U+1F31E, U+1F320-1F32C, U+1F336, U+1F378, U+1F37D, U+1F382, U+1F393-1F39F, U+1F3A7-1F3A8, U+1F3AC-1F3AF, U+1F3C2, U+1F3C4-1F3C6, U+1F3CA-1F3CE, U+1F3D4-1F3E0, U+1F3ED, U+1F3F1-1F3F3, U+1F3F5-1F3F7, U+1F408, U+1F415, U+1F41F, U+1F426, U+1F43F, U+1F441-1F442, U+1F444, U+1F446-1F449, U+1F44C-1F44E, U+1F453, U+1F46A, U+1F47D, U+1F4A3, U+1F4B0, U+1F4B3, U+1F4B9, U+1F4BB, U+1F4BF, U+1F4C8-1F4CB, U+1F4D6, U+1F4DA, U+1F4DF, U+1F4E3-1F4E6, U+1F4EA-1F4ED, U+1F4F7, U+1F4F9-1F4FB, U+1F4FD-1F4FE, U+1F503, U+1F507-1F50B, U+1F50D, U+1F512-1F513, U+1F53E-1F54A, U+1F54F-1F5FA, U+1F610, U+1F650-1F67F, U+1F687, U+1F68D, U+1F691, U+1F694, U+1F698, U+1F6AD, U+1F6B2, U+1F6B9-1F6BA, U+1F6BC, U+1F6C6-1F6CF, U+1F6D3-1F6D7, U+1F6E0-1F6EA, U+1F6F0-1F6F3, U+1F6F7-1F6FC, U+1F700-1F80B, U+1F810-1F847, U+1F850-1F859, U+1F860-1F887, U+1F890-1F8AD, U+1F8B0-1F8BB, U+1F8C0-1F8C1, U+1F8D0-1F8D8, U+1F900-1F90B, U+1F93B, U+1F946, U+1F984, U+1F996, U+1F9E9, U+1FA00-1FA6F, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA, U+1FB00-1FBFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4vaVQGxA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4uaVQGxA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsjr0B4gaVQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4taVQGxA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4kaVQGxA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4saVQGxA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4jaVQGxA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4iaVQGxA.woff") format("woff");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x5caVQGxA.woff") format("woff");
+  unicode-range: U+0302-0303, U+0305, U+0307-0308, U+0310, U+0312, U+0315, U+031A, U+0326-0327, U+032C, U+032F-0330, U+0332-0333, U+0338, U+033A, U+0346, U+034D, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F4-03F5, U+2016-2017, U+2034-2038, U+203C, U+2040, U+2043, U+2047, U+2050, U+2057, U+205F, U+2070-2071, U+2074-209F, U+20D0-20DC, U+20E1, U+20E5-20EF, U+2100-2112, U+2114-2115, U+2117-2121, U+2123-214F, U+2190, U+2192, U+2194-21AE, U+21B0-21E5, U+21F1-21F2, U+21F4-2211, U+2213-2214, U+2216-22FF, U+2308-230B, U+2310, U+2319, U+231C-2321, U+2336-237A, U+237C, U+2395, U+239B-23B7, U+23D0, U+23DC-23E1, U+2474-2475, U+25AF, U+25B3, U+25B7, U+25BD, U+25C1, U+25CA, U+25CC, U+25FB, U+266D-266F, U+27C0-27FF, U+2900-2AFF, U+2B0E-2B11, U+2B30-2B4C, U+2BFE, U+3030, U+FF5B, U+FF5D, U+1D400-1D7FF, U+1EE00-1EEFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x5OaVQGxA.woff") format("woff");
+  unicode-range: U+0001-000C, U+000E-001F, U+007F-009F, U+20DD-20E0, U+20E2-20E4, U+2150-218F, U+2190, U+2192, U+2194-2199, U+21AF, U+21E6-21F0, U+21F3, U+2218-2219, U+2299, U+22C4-22C6, U+2300-243F, U+2440-244A, U+2460-24FF, U+25A0-27BF, U+2800-28FF, U+2921-2922, U+2981, U+29BF, U+29EB, U+2B00-2BFF, U+4DC0-4DFF, U+FFF9-FFFB, U+10140-1018E, U+10190-1019C, U+101A0, U+101D0-101FD, U+102E0-102FB, U+10E60-10E7E, U+1D2C0-1D2D3, U+1D2E0-1D37F, U+1F000-1F0FF, U+1F100-1F1AE, U+1F1E6-1F1FF, U+1F30D-1F30F, U+1F315, U+1F31C, U+1F31E, U+1F320-1F32C, U+1F336, U+1F378, U+1F37D, U+1F382, U+1F393-1F39F, U+1F3A7-1F3A8, U+1F3AC-1F3AF, U+1F3C2, U+1F3C4-1F3C6, U+1F3CA-1F3CE, U+1F3D4-1F3E0, U+1F3ED, U+1F3F1-1F3F3, U+1F3F5-1F3F7, U+1F408, U+1F415, U+1F41F, U+1F426, U+1F43F, U+1F441-1F442, U+1F444, U+1F446-1F449, U+1F44C-1F44E, U+1F453, U+1F46A, U+1F47D, U+1F4A3, U+1F4B0, U+1F4B3, U+1F4B9, U+1F4BB, U+1F4BF, U+1F4C8-1F4CB, U+1F4D6, U+1F4DA, U+1F4DF, U+1F4E3-1F4E6, U+1F4EA-1F4ED, U+1F4F7, U+1F4F9-1F4FB, U+1F4FD-1F4FE, U+1F503, U+1F507-1F50B, U+1F50D, U+1F512-1F513, U+1F53E-1F54A, U+1F54F-1F5FA, U+1F610, U+1F650-1F67F, U+1F687, U+1F68D, U+1F691, U+1F694, U+1F698, U+1F6AD, U+1F6B2, U+1F6B9-1F6BA, U+1F6BC, U+1F6C6-1F6CF, U+1F6D3-1F6D7, U+1F6E0-1F6EA, U+1F6F0-1F6F3, U+1F6F7-1F6FC, U+1F700-1F80B, U+1F810-1F847, U+1F850-1F859, U+1F860-1F887, U+1F890-1F8AD, U+1F8B0-1F8BB, U+1F8C0-1F8C1, U+1F8D0-1F8D8, U+1F900-1F90B, U+1F93B, U+1F946, U+1F984, U+1F996, U+1F9E9, U+1FA00-1FA6F, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA, U+1FB00-1FBFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4vaVQGxA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4uaVQGxA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsgH1x4gaVQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4taVQGxA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4kaVQGxA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4saVQGxA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4jaVQGxA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4iaVQGxA.woff") format("woff");
+  unicode-range: U+0307-0308, U+0590-05FF, U+200C-2010, U+20AA, U+25CC, U+FB1D-FB4F;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x5caVQGxA.woff") format("woff");
+  unicode-range: U+0302-0303, U+0305, U+0307-0308, U+0310, U+0312, U+0315, U+031A, U+0326-0327, U+032C, U+032F-0330, U+0332-0333, U+0338, U+033A, U+0346, U+034D, U+0391-03A1, U+03A3-03A9, U+03B1-03C9, U+03D1, U+03D5-03D6, U+03F0-03F1, U+03F4-03F5, U+2016-2017, U+2034-2038, U+203C, U+2040, U+2043, U+2047, U+2050, U+2057, U+205F, U+2070-2071, U+2074-209F, U+20D0-20DC, U+20E1, U+20E5-20EF, U+2100-2112, U+2114-2115, U+2117-2121, U+2123-214F, U+2190, U+2192, U+2194-21AE, U+21B0-21E5, U+21F1-21F2, U+21F4-2211, U+2213-2214, U+2216-22FF, U+2308-230B, U+2310, U+2319, U+231C-2321, U+2336-237A, U+237C, U+2395, U+239B-23B7, U+23D0, U+23DC-23E1, U+2474-2475, U+25AF, U+25B3, U+25B7, U+25BD, U+25C1, U+25CA, U+25CC, U+25FB, U+266D-266F, U+27C0-27FF, U+2900-2AFF, U+2B0E-2B11, U+2B30-2B4C, U+2BFE, U+3030, U+FF5B, U+FF5D, U+1D400-1D7FF, U+1EE00-1EEFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x5OaVQGxA.woff") format("woff");
+  unicode-range: U+0001-000C, U+000E-001F, U+007F-009F, U+20DD-20E0, U+20E2-20E4, U+2150-218F, U+2190, U+2192, U+2194-2199, U+21AF, U+21E6-21F0, U+21F3, U+2218-2219, U+2299, U+22C4-22C6, U+2300-243F, U+2440-244A, U+2460-24FF, U+25A0-27BF, U+2800-28FF, U+2921-2922, U+2981, U+29BF, U+29EB, U+2B00-2BFF, U+4DC0-4DFF, U+FFF9-FFFB, U+10140-1018E, U+10190-1019C, U+101A0, U+101D0-101FD, U+102E0-102FB, U+10E60-10E7E, U+1D2C0-1D2D3, U+1D2E0-1D37F, U+1F000-1F0FF, U+1F100-1F1AE, U+1F1E6-1F1FF, U+1F30D-1F30F, U+1F315, U+1F31C, U+1F31E, U+1F320-1F32C, U+1F336, U+1F378, U+1F37D, U+1F382, U+1F393-1F39F, U+1F3A7-1F3A8, U+1F3AC-1F3AF, U+1F3C2, U+1F3C4-1F3C6, U+1F3CA-1F3CE, U+1F3D4-1F3E0, U+1F3ED, U+1F3F1-1F3F3, U+1F3F5-1F3F7, U+1F408, U+1F415, U+1F41F, U+1F426, U+1F43F, U+1F441-1F442, U+1F444, U+1F446-1F449, U+1F44C-1F44E, U+1F453, U+1F46A, U+1F47D, U+1F4A3, U+1F4B0, U+1F4B3, U+1F4B9, U+1F4BB, U+1F4BF, U+1F4C8-1F4CB, U+1F4D6, U+1F4DA, U+1F4DF, U+1F4E3-1F4E6, U+1F4EA-1F4ED, U+1F4F7, U+1F4F9-1F4FB, U+1F4FD-1F4FE, U+1F503, U+1F507-1F50B, U+1F50D, U+1F512-1F513, U+1F53E-1F54A, U+1F54F-1F5FA, U+1F610, U+1F650-1F67F, U+1F687, U+1F68D, U+1F691, U+1F694, U+1F698, U+1F6AD, U+1F6B2, U+1F6B9-1F6BA, U+1F6BC, U+1F6C6-1F6CF, U+1F6D3-1F6D7, U+1F6E0-1F6EA, U+1F6F0-1F6F3, U+1F6F7-1F6FC, U+1F700-1F80B, U+1F810-1F847, U+1F850-1F859, U+1F860-1F887, U+1F890-1F8AD, U+1F8B0-1F8BB, U+1F8C0-1F8C1, U+1F8D0-1F8D8, U+1F900-1F90B, U+1F93B, U+1F946, U+1F984, U+1F996, U+1F9E9, U+1FA00-1FA6F, U+1FA70-1FA7C, U+1FA80-1FAC6, U+1FAC8, U+1FACC-1FADD, U+1FADF-1FAEB, U+1FAEF-1FAFA, U+1FB00-1FBFF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4vaVQGxA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4uaVQGxA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Open Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/opensans/v44/memSYaGs126MiZpBA-UvWbX2vVnXBbObj2OVZyOOSr4dVJWUgsg-1x4gaVQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Currency symbols the text face lacks: Noto Sans as static faces too ("Ceres Noto Sans"),
+   first in the symbol fonts; from the css2 import above it printed as Type 3 glyphs
+   (static-fonts rule, 2026-12-22). */
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9X6VTKzA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9e6VTKzA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9b6VTKzA.woff") format("woff");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9W6VTKzA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9Z6VTKzA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9V6VTKzA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9U6VTKzA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyD9A-9a6VQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9X6VTKzA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9e6VTKzA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9b6VTKzA.woff") format("woff");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9W6VTKzA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9Z6VTKzA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9V6VTKzA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9U6VTKzA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyDPA-9a6VQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9X6VTKzA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9e6VTKzA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9b6VTKzA.woff") format("woff");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9W6VTKzA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9Z6VTKzA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9V6VTKzA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9U6VTKzA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAjBO9a6VQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9X6VTKzA.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9e6VTKzA.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9b6VTKzA.woff") format("woff");
+  unicode-range: U+0900-097F, U+1CD0-1CF4, U+1CF7-1CF9, U+200C-200D, U+20A8, U+20B9, U+20F0, U+25CC, U+A830-A839, U+A8E0-A8FF, U+11B00-11B0A;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9W6VTKzA.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9Z6VTKzA.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9V6VTKzA.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9U6VTKzA.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Noto Sans";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/notosans/v42/o-0mIpQlx3QUlC5A4PNB6Ryti20_6n1iPHjcz6L1SoM-jCpoiyAaBO9a6VQ.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* Inter, for a business that picks it (helpers.ts staticFonts): the same static faces. */
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuLyfAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuI6fAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuGKYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZJhjo2B.woff") format("woff");
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZthjo2B.woff") format("woff");
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZNhjo2B.woff") format("woff");
+  unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZxhjo2B.woff") format("woff");
+  unicode-range: U+0370-0377, U+037A-037F, U+0384-038A, U+038C, U+038E-03A1, U+03A3-03FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZBhjo2B.woff") format("woff");
+  unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZFhjo2B.woff") format("woff");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Ceres Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("https://fonts.gstatic.com/s/inter/v21/UcCO3FwrK3iLTeHuS_nVMrMxCp50SjIw2boKoduKmMEVuFuYAZ9hjg.woff") format("woff");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Print Friendly Template: a refined copy of Refrens' native "Print Friendly" (template.name
+ * "compact"; native invoice 2252 on inventoryinc), drawn from the user's mock (2026-11-30, a
+ * 1000 px canvas): 32 px page gutters, 14 px text, a 24 px semibold title, 20 px grey block
+ * captions, #2f3640 text with #6b7280 labels, the item table under a dark (theme) heading row
+ * with an 8 px rounded #e4e7ec outline, the grand total large between two dark rules.
+ * Built on the Minimal template's print engine (stretch, page-break closing, split totals,
+ * literal text scale, stamp room) with Modern's rounded table corners.
+ *
+ * Every rule is scoped to .pf-doc; the page box and margins belong to the browser or the PDF
+ * service (no @page: it would break Lydia's Pageless PDF). Headings, labels and table headers
+ * are the business's own editable text, so no rule changes their case. Text sizes follow the
+ * document's text scale (--pf-text-scale).
+ */
+
+/* Antialiased text everywhere on the page, the host's wrappers included (user, 2026-11-26:
+   a rule for every template). */
+:root:has(.pf-doc),
+:root:has(.pf-doc) body {
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.pf-doc {
+  /* Smooth, lighter glyph edges on macOS screens (user, 2026-11-04). */
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -webkit-font-smoothing: antialiased;
+  /* stylelint-disable-next-line property-no-vendor-prefix -- no standard property */
+  -moz-osx-font-smoothing: grayscale;
+
+  /* The host's live colour (Lydia's theme picker sets --primary-color on <html>) wins over the
+     document's colour as rendered, so a change shows without a re-render. It fills the item
+     table's heading row; unset, the mock's dark slate (Refrens' Print Friendly: black). */
+  --pf-accent: var(--primary-color, var(--pf-theme, #353b45));
+  --pf-on-accent: #fff;
+
+  /* The theme colour as text on the paper; a light theme colour takes the ink instead
+     (helpers.ts mapSettings accentText / syncThemeContrast). */
+  --pf-accent-text: var(--pf-accent);
+  --pf-tint: color-mix(in srgb, var(--pf-accent) 10%, var(--pf-paper));
+
+  /* No zebra rows (the mock). */
+  --pf-zebra: var(--pf-paper);
+
+  /* The item table's heading row in the theme colour, its text white (or ink on a light one). */
+  --pf-head-tint: var(--pf-accent);
+  --pf-head-ink: var(--pf-on-accent);
+
+  /* Text colours from the mock. */
+  --pf-ink: #2f3640;
+  --pf-strong: #2f3640; /* the grand total */
+  --pf-muted: #6b7280; /* field names and captions */
+  --pf-caption: #6b7280; /* section captions under the items */
+  --pf-code: #6b7280; /* SKU, HSN/SAC and the other codes under an item's name */
+  --pf-desc: var(--pf-ink); /* an item's description under its name */
+  --pf-label: #6b7280; /* field names under the items, the totals' labels */
+  --pf-paper: #fff;
+  --pf-card: var(--pf-paper);
+  --pf-fill: #f5f6f8; /* group rows, the signature's ground */
+  --pf-line: #e4e7ec; /* the table's rules */
+  --pf-rule-strong: #2f3640; /* the rules round the grand total */
+  --pf-radius: 8px; /* the item and summary tables' corners */
+
+  /* Every line height a ratio, so it follows the text scale. */
+  --pf-lh: 1.4;
+
+  /*
+   * --pf-script-font is the Noto face for the document's Language/Script setting (set inline
+   * by the template, loaded from Google Fonts); it fills in the glyphs the main face lacks.
+   */
+  --pf-symbol-fonts: "Ceres Noto Sans", "Noto Sans", "Noto Sans Thai", "Noto Sans Bengali", "Noto Sans Khmer";
+  --pf-font: var(--subtitle-font, "Ceres Open Sans"), var(--pf-script-font, "Ceres Open Sans"), var(--pf-symbol-fonts), sans-serif;
+  --pf-title-font: var(--title-font, "Ceres Open Sans"), var(--pf-script-font, "Ceres Open Sans"), var(--pf-symbol-fonts), sans-serif;
+  --pf-table-font: var(--pf-font);
+  /* Heading Font (Change Color & Font, template.titleFont → --title-font): the title, the
+     blocks' captions (Billed By, Shipped To, Transport Details…), the item and summary tables'
+     headings and the section titles (Terms, Notes, Attachments, Bank Details, Scan to pay via
+     UPI, Additional Information, Total in words) (new-template-checklist 11). Body Font
+     (template.bodyFont → --subtitle-font): everything else, field names (GSTIN, Invoice No,
+     Transport Mode…) and totals labels included. */
+  --pf-label-font: var(--pf-title-font);
+
+  /* Type scale (the mock): 14 px text, 12 px codes, 15 px names, 20 px block captions, 22 px
+     business name, 24 px title, 20 px grand total. Print uses the same sizes (print 1:1). */
+  --pf-font-size-code: 12px;
+  --pf-font-size-xs: 12px;
+  --pf-font-size-sm: 14px;
+  --pf-font-size-s: 14px;
+  --pf-font-size-base: 14px;
+  --pf-font-size-m: 14px;
+  --pf-font-size-l: 14px;
+  --pf-font-size-lg: 14px;
+  --pf-font-size-xl: 24px; /* the title */
+  --pf-font-size-heading: 14px; /* section headings */
+  --pf-font-size-subheading: 14px;
+  --pf-font-size-grand: 20px; /* the grand total, label and figure */
+  --pf-font-size-name: 15px; /* party names */
+  --pf-font-size-brand: 22px; /* the business name beside the logo */
+  --pf-font-size-band: 20px; /* Billed By, Billed To, Shipped From … */
+  --pf-font-size-section: 14px; /* headings under the items and the table's headings */
+  --pf-font-size-label: 12px; /* the UPI note */
+  --pf-font-size-status: 14px; /* the status tag */
+  --pf-font-size-words: 14px;
+  --pf-font-size-grand-figure: 20px;
+  --pf-font-size-caption: 14px; /* the summary tables' titles */
+
+  /* 32 px in from the page's sides (the mock); the letterhead and footer run to the edges. */
+  --pf-gutter: 32px;
+  --pf-section-gap: 16px;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--pf-section-gap);
+  width: min(100vw, 1000px);
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--pf-gutter);
+  background: var(--pf-paper);
+  color: var(--pf-ink);
+  font-family: var(--pf-font);
+  font-size: calc(var(--pf-font-size-base) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--pf-lh);
+  text-rendering: optimizelegibility;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.pf-doc,
+.pf-doc *,
+.pf-doc *::before,
+.pf-doc *::after {
+  box-sizing: border-box;
+}
+
+/* Flex children default to min-width:auto, which would let a wide table stretch the page. */
+.pf-doc > *,
+.pf-page-body > * {
+  min-width: 0;
+}
+
+/* The print frame (template.hbs) is transparent on screen. */
+.pf-page-frame,
+.pf-page-frame > tbody,
+.pf-page-frame > tbody > tr,
+.pf-page-frame-cell,
+.pf-page-frame-header,
+.pf-page-frame-header > tr,
+.pf-page-frame-header > tr > td,
+.pf-page-body {
+  display: contents;
+}
+
+.pf-page-frame-footer {
+  display: none;
+}
+
+/* The page margin rows of a browser's own print only (print rules below); the signature note
+   in Refrens' PDF only. */
+.pf-page-frame > * > tr.pf-signature-note,
+.pf-page-frame > * > tr.pf-page-margin,
+.pf-page-frame > * > tr.pf-stamp-room {
+  display: none;
+}
+
+.pf-doc p,
+.pf-doc h1,
+.pf-doc h2,
+.pf-doc h3,
+.pf-doc ol,
+.pf-doc ul,
+.pf-doc figure {
+  margin: 0;
+}
+
+/*
+ * Figures, codes, dates, IDs and phone numbers never wrap (user request): the box holding
+ * one widens to fit it instead — columns, cards and table cells alike.
+ */
+.pf-num {
+  white-space: nowrap;
+}
+
+/* An email stays on one line while it fits and breaks only when its box is too narrow. */
+.pf-email {
+  overflow-wrap: anywhere;
+}
+
+/* ------------------------------------------------------------ letterhead */
+
+.pf-doc .invoice-letterhead,
+.pf-doc .invoice-letterhead-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.pf-doc .invoice-letterhead img,
+.pf-doc .invoice-letterhead-footer img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.pf-doc .invoice-letterhead.is-empty,
+.pf-doc .invoice-letterhead-footer.is-empty {
+  display: none;
+}
+
+.pf-doc .pf-letterhead,
+.pf-doc .pf-letterhead-footer {
+  width: auto;
+  margin-inline: calc(-1 * var(--pf-gutter));
+}
+
+/*
+ * 24 px between the letterhead and the content, and between the content and the footer, in
+ * the preview, a browser's print and the PDF alike (letterhead-content-gap rule, user
+ * 2026-11-25). Padding, not margin: the footer's page-edge placement sets its own margin, and
+ * the first page's letterhead meets a negative frame margin in a browser's print.
+ */
+.pf-doc {
+  --pf-letterhead-gap: 24px;
+}
+
+.pf-doc .pf-letterhead:not(.is-empty) {
+  padding-bottom: var(--pf-letterhead-gap);
+}
+
+.pf-doc .pf-letterhead-footer:not(.is-empty) {
+  padding-top: var(--pf-letterhead-gap);
+}
+
+/* On screen the document's 16 px flex gap already sits there: the padding makes up the rest. */
+@media screen {
+  .pf-doc .pf-letterhead:not(.is-empty) {
+    padding-bottom: calc(var(--pf-letterhead-gap) - var(--pf-section-gap));
+  }
+
+  .pf-doc .pf-letterhead-footer:not(.is-empty) {
+    padding-top: calc(var(--pf-letterhead-gap) - var(--pf-section-gap));
+  }
+}
+
+/* The letterhead sits in the flow or in the print frame's header: either way, none, gutter. */
+.pf-doc:has(.pf-letterhead.is-empty) {
+  padding-top: var(--pf-gutter);
+}
+
+.pf-doc:has(.pf-letterhead-footer.is-empty:not(.pf-footer-spacer)) {
+  padding-bottom: var(--pf-gutter);
+}
+
+
+/* An image that failed to load prints nothing (helpers.ts registerPrintFriendlyImages). */
+.pf-doc img.is-broken,
+.pf-logo:has(> .is-broken, .pf-logo-image.is-broken) {
+  display: none;
+}
+
+/* ------------------------------------------------------------ header */
+
+/*
+ * The user's mock (2026-11-30), fields placed as Refrens' native Print Friendly: the title with
+ * its status tag, the subtitle and the document details on the left, the logo beside the
+ * business name on the right; then Billed By | Billed To and Shipped From | Shipped To /
+ * Transport Details in two equal columns. Captions 20 px grey, names semibold, field names grey
+ * with their values beside them.
+ */
+.pf-band {
+  --pf-band-ink: var(--pf-ink);
+  --pf-band-soft: var(--pf-muted);
+
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  color: var(--pf-band-ink);
+}
+
+.pf-band-row {
+  min-width: 0;
+}
+
+/* 32 px from the header to the table, and from the table to the bottom part. */
+.pf-doc .pf-band {
+  margin-bottom: calc(32px - var(--pf-section-gap));
+}
+
+.pf-doc .pf-bottom {
+  margin-top: calc(32px - var(--pf-section-gap));
+}
+
+/* Title side | brand. The brand keeps to the end side. */
+.pf-band > .pf-title-block {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.pf-title-side {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.pf-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: center;
+}
+
+.pf-title {
+  color: var(--pf-ink);
+  font-family: var(--pf-title-font);
+  font-size: calc(var(--pf-font-size-xl) * var(--pf-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The status tag: Refrens' own tag colours (refrens-status-tags). */
+.pf-status {
+  line-height: 0;
+}
+
+/* Refrens' native tag: a solid Ant Design fill, white Title Case text; 28 px tall with 14 px
+   text, 8 px either side (Refrens' Minimal). */
+.pf-doc .pf-status .invoice-tag {
+  --pf-status-fill: #52c41a;
+
+  margin: 0;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--pf-status-fill);
+  color: var(--pf-paper);
+  font-size: calc(var(--pf-font-size-status) * var(--pf-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.4286;
+}
+
+.pf-doc .pf-status .invoice-tag.danger {
+  --pf-status-fill: #f5222d;
+}
+
+.pf-doc .pf-status .invoice-tag.warning {
+  --pf-status-fill: #faad14;
+}
+
+.pf-doc .pf-status .invoice-tag.info {
+  --pf-status-fill: #1890ff;
+}
+
+.pf-doc .pf-status .invoice-tag.devider {
+  --pf-status-fill: #8c8c8c;
+}
+
+.pf-doc .pf-status .invoice-tag.magenta {
+  --pf-status-fill: #eb2f96;
+}
+
+.pf-doc .pf-subtitle,
+.pf-doc .pf-copy {
+  color: var(--pf-muted);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+/* The logo beside the business name, at the end side (the mock). */
+/* It never shrinks below its own width (up to half the row): a long details block beside it
+   squeezed the business name to one word a line. */
+.pf-brand {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  max-width: 50%;
+}
+
+.pf-logo {
+  flex: none;
+  max-width: 50%;
+  line-height: 0;
+}
+
+/* The logo at its own shape, up to 160 x 80. */
+.pf-doc .pf-logo .pf-logo-image {
+  display: block;
+  width: auto;
+  max-width: 160px;
+  height: auto;
+  max-height: 80px;
+  border: 0;
+  border-radius: 0;
+  object-fit: contain;
+}
+
+.pf-brand-name {
+  min-width: 0;
+  color: var(--pf-ink);
+  font-family: var(--pf-title-font);
+  font-size: calc(var(--pf-font-size-brand) * var(--pf-text-scale, 1));
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: break-word;
+}
+
+/* Billed By | Billed To and Shipped From | Shipped To | Transport: two equal columns; Transport
+   takes the next free column. */
+.pf-band-parties,
+.pf-band-logistics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+  align-items: start;
+}
+
+.pf-band-parties:not(:has(> *)) {
+  display: none;
+}
+
+.pf-band-logistics:not(:has(> :not(.is-empty))) {
+  display: none;
+}
+
+.pf-band-logistics > .is-empty {
+  display: none;
+}
+
+/* Billed To in the right column even without a seller. */
+.pf-band-parties > .pf-billed-to {
+  grid-column: 2;
+}
+
+.pf-party {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* "Billed by", "Shipped To", "Transport Details": the block's caption, large and grey. */
+.pf-band-caption {
+  margin-bottom: 8px;
+  color: var(--pf-muted);
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-band) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  line-height: 1.3;
+}
+
+/* dir="auto" keeps an Arabic / Hebrew name's letters in their own order, but it lines up with
+   its caption and address on the document's start side (minimal-review-rules 6). */
+.pf-doc:not([dir="rtl"]) .pf-band .pf-party-name {
+  text-align: left;
+}
+
+.pf-doc[dir="rtl"] .pf-band .pf-party-name {
+  text-align: right;
+}
+
+.pf-party-name {
+  color: var(--pf-ink);
+  font-family: var(--pf-font);
+  font-size: calc(var(--pf-font-size-name) * var(--pf-text-scale, 1));
+  font-weight: 600;
+  line-height: var(--pf-lh);
+  overflow-wrap: anywhere;
+}
+
+.pf-party-address {
+  margin-bottom: 4px;
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+/* Field names grey, values beside them in the ink colour (values-beside-labels). */
+.pf-fields {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  gap: 6px 24px;
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+}
+
+.pf-field {
+  display: contents;
+}
+
+.pf-field-label {
+  color: var(--pf-muted);
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.pf-field-value {
+  min-width: 0;
+  color: var(--pf-ink);
+  font-weight: 400;
+  overflow-wrap: break-word;
+}
+
+.pf-field-value.pf-break:not(.pf-num) {
+  overflow-wrap: anywhere;
+}
+
+/* Transport: a value keeps its unbreakable width (a Transporter ID): the label gives way first. */
+.pf-band-logistics .pf-fields {
+  grid-template-columns: fit-content(55%) minmax(min-content, 1fr);
+}
+
+/* The document details under the title: names in a column up to 132 px wide (the mock: values
+   190 px in at 1.43x), narrowing, its words wrapping, before a document number would run past
+   the page edge. */
+.pf-doc-details {
+  margin-top: 12px;
+}
+
+/* "Invoice Details" (by document type, standing rule) small and grey over the details. */
+.pf-doc .pf-details-caption {
+  margin-bottom: 8px;
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  font-weight: 500;
+}
+
+.pf-doc-details .pf-fields {
+  grid-template-columns: minmax(min-content, 132px) minmax(min-content, 1fr);
+  row-gap: 8px;
+}
+
+.pf-meta-list > :is(.pf-details-compliance, .pf-supply) {
+  display: contents;
+}
+
+.pf-doc-details .pf-detail-value.pf-num,
+.pf-band-logistics .pf-field-value.pf-num {
+  overflow-wrap: normal;
+}
+
+/* The IRN, 64 characters that break anywhere. */
+.pf-doc-details .pf-irn-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The QR under the details; none, no space kept. */
+.pf-details-qrs {
+  margin-top: 12px;
+}
+
+.pf-details-qrs:not(:has(.pf-qr:not(.is-empty))) {
+  display: none;
+}
+
+.pf-compliance .pf-qr-list {
+  margin-top: 8px;
+}
+
+.pf-band .pf-qr:not(.is-empty) {
+  flex: none;
+  line-height: 0;
+}
+
+/* ------------------------------------------------------------ cards */
+
+.pf-card {
+  grid-column: auto;
+}
+
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--pf-line);
+  border-radius: 0;
+  background: var(--pf-card);
+}
+
+/* Under the items the sections sit on the paper, no box (PrintFriendly design): Bank and UPI, terms,
+   notes, additional information, attachments, the summaries. */
+.pf-bottom .pf-card,
+.pf-card.pf-widget-table,
+.pf-card.pf-additional,
+[data-section="logistics-below"] .pf-card {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Section headings in the ink colour, medium, as the text (Refrens' Minimal). */
+.pf-card-title {
+  color: var(--pf-ink);
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-heading) * var(--pf-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--pf-lh);
+}
+
+/*
+ * Every card heading medium in the theme colour (user request, 2026-10-24): 16 px above the
+ * item table (Billed / Shipped, Transport, E-Invoice), 14 px under it (Bank Details, Scan to
+ * pay via UPI, Terms, Notes, Additional Information, Attachments, an E-Invoice card placed
+ * under the items). No weight above 600 anywhere (user request, 2026-10-24).
+ */
+
+/* Under the items the headings read as the text, medium: "Terms and Conditions", "Bank and
+   UPI details", "Invoice total in words" (Refrens' Minimal). */
+.pf-bottom .pf-card-title,
+.pf-additional .pf-card-title,
+.pf-section-title,
+[data-section="logistics-below"] .pf-card-title {
+  color: var(--pf-caption);
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-section) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--pf-lh);
+  letter-spacing: 0;
+}
+
+/* The summaries' titles a quiet grey caption in capitals, as in Professional, so the coloured
+   tables under them don't make the page too colourful (user request, 2026-11-12). */
+.pf-card.pf-widget-table > .pf-card-title {
+  color: var(--pf-caption);
+  font-size: calc(var(--pf-font-size-section) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: var(--pf-lh);
+}
+
+/* Bold text in descriptions, notes and terms at 600 too, not the browser's or the markdown
+   viewer's 700. */
+.pf-doc :is(strong, b),
+.pf-doc .toastui-editor-contents :is(strong, b) {
+  font-weight: 600;
+}
+
+.pf-card[data-section="additional"] .pf-kv-label {
+  color: var(--pf-muted);
+}
+
+.pf-card[data-section="additional"] .pf-kv-value {
+  font-weight: 400;
+}
+
+/* ------------------------------------------------------------ key / value grids */
+
+/* Transport, e-way bill, bank, additional info: a label column (116 px in the design, hugging
+   a shorter label), 16 px, the value. */
+.pf-kv {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(min-content, 1fr); /* a figure stays whole */
+  gap: 8px 24px; /* bank rows 28 px apart (the mock), the same in every card */
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  line-height: var(--pf-lh);
+}
+
+.pf-kv-label {
+  color: var(--pf-label);
+  font-weight: 400;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+}
+
+.pf-kv-value {
+  color: var(--pf-ink);
+  font-weight: 400; /* bank rows' values regular (Refrens' Minimal) */
+  overflow-wrap: anywhere;
+}
+
+.pf-kv-value.pf-num {
+  overflow-wrap: normal;
+}
+
+/* ------------------------------------------------------------ compliance */
+
+/* The E-Invoice / E-Way Bill card: the title across the top, then the details on the left and
+   the QR on the right, its top level with the first detail (Figma; user request, 2026-10-24).
+   Hidden until something fills it (the host can post the IRN and its QR in live). */
+
+/* An E-Invoice block placed under the items (irnPosition BELOW_LINE_ITEMS): on the paper. */
+.pf-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pf-cards > .pf-compliance {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 12px 16px;
+  align-items: flex-start;
+}
+
+.pf-compliance > .pf-compliance-text {
+  display: contents;
+}
+
+.pf-compliance > .pf-compliance-text > .pf-card-title {
+  flex: 0 0 100%;
+}
+
+/* The details take the room the QR leaves, never less than their labels (on one line) and their
+   longest figure; when that and the QR no longer fit side by side, the QR wraps under the details,
+   at the start (user, 2026-12-28: the QR covered the IRN and Ack No. in a narrow card). The IRN
+   itself breaks anywhere, so it never forces the wrap. */
+.pf-compliance > .pf-compliance-text > .pf-kv {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.pf-compliance > .pf-compliance-text > .pf-kv > .pf-kv-label {
+  white-space: nowrap;
+}
+
+.pf-compliance > .pf-qr-list {
+  flex: none;
+}
+
+.pf-compliance.is-empty:not(:has(.pf-irn-value:not(:empty), .pf-qr:not(.is-empty))) {
+  display: none;
+}
+
+.pf-compliance-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.pf-irn-value {
+  overflow-wrap: anywhere;
+}
+
+.pf-qr-list {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+
+/* Every QR is 120 px square: document, e-invoice, UPI (user request, 2026-10-24). They are
+   drawn as SVG, so the e-invoice's version-25 code keeps sharp modules in print. */
+.pf-qr img {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+.pf-qr.is-empty {
+  display: none;
+}
+
+/* ------------------------------------------------------------ items */
+
+.pf-items-section {
+  /* The outline and the rows' rules one 1 px #e4e7ec (the mock), whatever the theme; the print
+     pieces (corners at a page break, the split totals' joint) read the same variable. */
+  --pf-line: #e4e7ec;
+
+  --pf-separator: 1px;
+  --pf-sep-color: var(--pf-line);
+
+  min-width: 0;
+}
+
+/*
+ * Rounded at all four corners (user request, as refrens.com's Minimal template): the
+ * wrapper clips the header's top corners; the body draws its own outline (side rules on its
+ * edge cells, the last row's bottom rule and corners), so no grey rule runs beside the header.
+ */
+.pf-items-scroll {
+  max-width: 100%;
+  overflow: auto hidden; /* sideways only for a table wider than the page; never up and down */
+  border-radius: var(--pf-radius);
+
+  /* Its visible width (cqw) caps the original images (.pf-large-image). */
+  container-type: inline-size;
+}
+
+/*
+ * The table (Figma "Default Template Table"): a theme-coloured header row (13 / 500 white),
+ * 13 / 20 cells, rows ruled under and at the sides in neutral-200 with no column rules,
+ * figures centred, the item's name from the left, 6 px above and below, 8 px either side
+ * (user request, 2026-10-23).
+ */
+.pf-items {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: var(--pf-ink);
+  font-family: var(--pf-table-font);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  line-height: var(--pf-lh);
+  letter-spacing: 0;
+  table-layout: auto;
+}
+
+.pf-items th,
+.pf-items td {
+  padding: 14px 12px; /* the mock: text 14 px from the rules; 12 px either side (helpers.ts CELL_PADDING) */
+  border: 0;
+  text-align: center;
+  vertical-align: top;
+}
+
+/* The separator is a 1 px bottom border in the separator colour (Refrens' Minimal). Not an inset
+   shadow: Chrome stores a cell's inset shadow in a PDF as a tinted fill of the whole cell under
+   a white one, and PDF viewers and Chrome's print preview showed a faint vertical line at every
+   cell's edge (user, 2026-11-12). A row without a separator sets its own bottom border. */
+.pf-items > tbody > tr > td {
+  --pf-sep: 0 0 transparent;
+
+  border-bottom: var(--pf-separator) solid var(--pf-sep-color);
+  box-shadow: none;
+}
+
+.pf-items > tbody > tr > td:first-child {
+  border-inline-start: 1px solid var(--pf-line);
+}
+
+/* Under a full-width name row the serial cell above spans this row: no edge rule here. */
+.pf-items > tbody > tr.has-name-row > td:first-child {
+  border-inline-start: 0;
+}
+
+.pf-items > tbody > tr > td:last-child {
+  border-inline-end: 1px solid var(--pf-line);
+}
+
+/* The last visible row closes the table with rounded corners: the Total row when there is
+   one, else the last item's last visible row (the stretch row and a hidden live-toggle
+   detail row never count on screen) — only while the stretch row is the table's last: when a
+   group's Sub total follows it, the Sub total closes the table and the item above stays
+   square (user, 2026-11-12: two curves). The row above the space closes only while the space is
+   not shown: written as one selector, this outranked the .is-filled rules handing the corners
+   to the space, and the stretched space showed as a box of its own under a closed table (user,
+   2026-11-13). In print the Total row is a table of its own under the
+   items (splitTotals): the corners are its, the items' last row stays square. */
+.pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:last-child:not(.pf-filler) > td:first-child,
+.pf-doc:not(.is-filled) .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:is(:has(+ .pf-filler:last-child), :has(+ tr[style*="none"] + .pf-filler:last-child)) > td:first-child {
+  border-end-start-radius: var(--pf-radius);
+}
+
+.pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:last-child:not(.pf-filler) > td:last-child,
+.pf-doc:not(.is-filled) .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:is(:has(+ .pf-filler:last-child), :has(+ tr[style*="none"] + .pf-filler:last-child)) > td:last-child {
+  border-end-end-radius: var(--pf-radius);
+}
+
+/* That last row's bottom rule is the table's edge: the outline's 1 px, not a separator. */
+.pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:last-child:not(.pf-filler) > td,
+.pf-doc:not(.is-filled) .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr:is(:has(+ .pf-filler:last-child), :has(+ tr[style*="none"] + .pf-filler:last-child)) > td {
+  --pf-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--pf-close-line, var(--pf-line));
+}
+
+/* Zebra rows as refrens.com's Minimal: the first item white, the second tinted, and so on;
+   an item's description and image rows share its colour. */
+.pf-items > tbody > tr.is-stripe > td {
+  background: var(--pf-zebra);
+}
+
+/* Cell by cell, fractional column widths leave hairline seams in a tinted row: each cell's
+   colour runs 1px under its neighbour. */
+.pf-items > tbody > tr.is-stripe > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/* The fill on the row, not on each heading: cell by cell, columns with fractional widths left
+   hairline seams between the headings. */
+.pf-items > thead > tr {
+  background: var(--pf-head-tint);
+}
+
+/* The headings white on the theme colour (dark slate unset), a 44 px row (the mock). */
+.pf-items > thead > tr > th {
+  background: none;
+  padding-block: 12px;
+  border-top: 1px solid var(--pf-head-tint);
+  border-bottom: 1px solid var(--pf-head-tint);
+  color: var(--pf-head-ink);
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-section) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  letter-spacing: 0;
+  word-break: normal;
+  overflow-wrap: normal;
+}
+
+.pf-items > thead > tr > th:first-child {
+  border-inline-start: 1px solid var(--pf-head-tint);
+  border-start-start-radius: var(--pf-radius);
+}
+
+.pf-items > thead > tr > th:last-child {
+  border-inline-end: 1px solid var(--pf-head-tint);
+  border-start-end-radius: var(--pf-radius);
+}
+
+.pf-items .pf-col-serial {
+  width: 44px;
+  white-space: nowrap;
+}
+
+.pf-items td.is-fixed,
+.pf-items td.is-word {
+  white-space: nowrap;
+}
+
+.pf-items td.pf-col-name,
+.pf-items .pf-name-row > td + td {
+  text-align: start;
+  overflow-wrap: break-word;
+}
+
+.pf-items > thead > tr > th.pf-col-name {
+  text-align: start;
+}
+
+.pf-items .pf-desc-min {
+  display: block;
+  height: 0;
+}
+
+/* An item's name and its inline description read as one row: no rule between a name row and
+   its figures row. */
+
+/* (A detail row is in the page for the live "full width" toggle even while hidden.) */
+.pf-items > tbody > tr:is(.pf-name-row, .pf-item-row:has(+ .pf-detail-row:not([style*="none"]))) > td {
+  --pf-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.pf-items .pf-name-row > td {
+  padding-bottom: 0;
+}
+
+/* "Show Description In Full Width": no rule between the item's row and its full-width
+   description, as Refrens' native New Minimal (user, 2026-11-28; overrides the Classic-era
+   rule for this template). */
+.pf-items .pf-item-row:has(+ .pf-detail-row:not([style*="none"])) > td {
+  padding-bottom: 0;
+}
+
+.pf-items .pf-detail-row > td {
+  padding-top: 4px;
+}
+
+/* Original images: the row above closes with a full rule, serial column included (the image
+   row spans it), and the images start 8 px under it (original-images-full-width rule, user
+   2026-11-26). */
+.pf-items .pf-image-row > td {
+  padding-top: 8px;
+}
+
+/* An item's original images from the start side, inside the item table with the same 8 px all
+   round (user, 2026-12-28: flush against the table's left edge it looked odd; 2026-12-22 to the
+   edges, inset before). One row each (template.hbs). */
+.pf-items .pf-image-row > td,
+.pf-items > tbody > tr.pf-image-row + tr.pf-image-row > td {
+  padding: 8px;
+}
+
+.pf-items > tbody > tr.pf-image-row:has(+ tr.pf-image-row) > td {
+  border-bottom: 0;
+}
+
+/* Group rows take their turn in the zebra, no grey of their own (user request, 2026-10-24). */
+.pf-group-row > td {
+  font-weight: 600;
+  text-align: start;
+}
+
+.pf-group-total-row > td {
+  font-weight: 600;
+}
+
+/* The item's name semibold (the mock). */
+.pf-item-name {
+  display: block;
+  font-weight: 600;
+}
+
+/* SKU, HSN/SAC, unit, serial numbers under the item's name: 11 px (user request, 2026-10-23). */
+.pf-item-codes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  color: var(--pf-code);
+  font-size: calc(var(--pf-font-size-code) * var(--pf-text-scale, 1));
+  line-height: 1.35; /* 11 px on 14.85 px */
+}
+
+.pf-item-thumbnail {
+  float: inline-end;
+  margin-block-end: 4px;
+  margin-inline-start: 8px;
+}
+
+/* The whole picture inside its 64 px box, a wide logo too, as refrens.com shows it. */
+.pf-items .pf-thumbnail {
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+}
+
+.pf-items.has-thumbnails td.pf-col-name {
+  min-width: 200px;
+}
+
+.pf-item-detail {
+  clear: both;
+}
+
+.pf-item-desc {
+  padding-top: 4px; /* 24 px from the name's last line to the description's first */
+  color: var(--pf-desc);
+  line-height: var(--pf-lh);
+}
+
+.pf-items .ceres-image-gallery {
+  clear: both;
+  gap: 12px;
+  padding-top: 8px;
+}
+
+.pf-items .ceres-image-gallery-thumbnail .ceres-image {
+  width: 64px;
+  height: 64px;
+}
+
+/* Item images print bare: no frame, square corners (user request, 2026-10-24; the shared
+   image widget draws a grey border and 4 px corners, loaded after this file, so .pf-doc). */
+.pf-doc .pf-items :is(.pf-thumbnail, .ceres-image, .pf-large-image) {
+  border: 0;
+  border-radius: 0;
+}
+
+.pf-detail-row > td,
+.pf-image-row > td {
+  text-align: start;
+}
+
+/* An item's original images at the full width of the table, in their own row (Enterprise's
+   structure). The print cap (55 % of a page, at most 600 px) on the preview's A4 sheet too, so
+   the picture is as large on screen as in the PDF (user, 2026-11-26). */
+.pf-large-image {
+  display: block;
+  width: 100%;
+  /* Within the frame's visible width (user, 2026-12-28: "the frame is not responsive"): in a
+     table wider than its frame (it scrolls sideways) the picture, at the table's width, ran on
+     past the frame's right edge. 18 = 8 px padding either side and the 1 px side rules. */
+  max-width: min(100%, calc(100cqw - 18px));
+  height: auto;
+
+  /* 80 % of a page, as in print (2026-12-22): the A4 sheet is .pf-doc, the frame (the cqw
+     container) plus the gutters either side. */
+  max-height: min(calc(0.8 * 1.414 * (100cqw + 2 * var(--pf-gutter, 0px))), 1400px);
+  object-fit: contain;
+  object-position: left top;
+}
+
+.pf-doc[dir="rtl"] .pf-large-image {
+  object-position: right top;
+}
+
+/* The column-sum row ("Total"): regular, closing the table's rounded bottom (the mock). */
+.pf-total-row > td {
+  background: var(--pf-zebra);
+  font-weight: 400;
+}
+
+/* Cell by cell, fractional column widths left faint vertical lines across the Total row in
+   the preview and a browser's print (user, 2026-11-04): each cell's colour runs 1px under its
+   neighbour, as the zebra rows'. */
+.pf-total-row > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+.pf-doc[dir="rtl"] .pf-total-row > td:not(:last-child) {
+  box-shadow: none;
+}
+
+/* The same across a summary table's total row (payments, tax summary). */
+.pf-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: 1px 0 0 var(--pf-fill);
+}
+
+.pf-doc[dir="rtl"] .pf-widget-table .ceres-table tfoot td:not(:last-child) {
+  box-shadow: -1px 0 0 var(--pf-fill);
+}
+
+/* The stretch row (shown by .pf-doc.is-filled, below): empty, the side rules running through it. */
+.pf-items .pf-filler {
+  display: none;
+}
+
+/* ------------------------------------------------------------ bottom: cards | totals */
+
+/* Bank, terms, notes and the rest on the left; totals, words and signature in a 328 px
+   column on the right, 24 px apart (Figma). */
+
+/* When the cards' widest figure and the totals cannot share the row, the totals move under the
+   cards, kept to the right (never overlapping, never cut at the page edge). */
+.pf-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px; /* the totals 48 px from the left column (the mock) */
+  align-items: flex-start;
+}
+
+.pf-bottom-main {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 28px; /* 28 px between words, bank, terms, notes (the mock) */
+  min-width: 0;
+}
+
+.pf-bottom-side {
+  display: flex;
+  flex: 0 0 328px; /* the mock: 328 px */
+  flex-direction: column;
+  gap: 32px;
+  min-width: min-content; /* a long total widens the column rather than wrap */
+  max-width: 100%;
+  margin-inline-start: auto;
+}
+
+.pf-bottom-side:not(:has(> *)) {
+  display: none;
+}
+
+
+/* Bank and UPI: the rows on the left, "Scan to pay via UPI" and the QR centred on the right. */
+
+/* A long account number widens the rows (figures never wrap); the QR then moves under them. */
+.pf-bottom-main > .pf-bank {
+  margin-bottom: 0;
+}
+
+/* The UPI block follows the bank rows at a fixed 40 px, not at the card's far end: in a wide
+   card (landscape, the totals narrower) it sat far from the rows it belongs to (user,
+   2026-11-12). */
+.pf-bank {
+  flex-flow: row wrap;
+  gap: 20px 24px;
+  align-items: flex-start; /* "Scan to pay via UPI" level with "Bank Details" (Refrens' Minimal) */
+  justify-content: flex-start;
+}
+
+/* The rows take what the QR leaves and wrap there: a long account name sized them to its
+   one-line width and pushed the QR under them, leaving the card's right side empty (user,
+   2026-11-02). Only an unbreakable figure wider than that room moves the QR down. */
+
+/* The UPI block stays beside the rows only while they keep about 300 px (labels on one line,
+   values of some 20 characters); in less, the rows wrapped word by word into a tall narrow
+   column, so the UPI block moves under them and they take the card's width (user, 2026-11-12).
+   Short details ask only for their own width (max-width: max-content), so the QR stays beside
+   them; an unbreakable figure still widens them (min-width). */
+.pf-bank-main {
+  display: flex;
+  /* Basis 0 (bank-wrap rule, user 2026-11-25): the line breaks on the rows' narrowest layout,
+     so the UPI block stays beside them and a long value wraps; the rows then grow back to
+     their one-line width, the QR right after them. */
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 8px;
+  min-width: min-content;
+  max-width: max-content; /* no wider than its rows: the UPI block follows them */
+  align-self: flex-start;
+}
+
+.pf-bottom-main {
+  min-width: min-content;
+}
+
+/* Terms, notes, additional information and attachments take the column's width, never set it:
+   a wide table in the notes (a technical specification) made the column so wide the totals
+   wrapped under all of it, pages below the bank details (user, 2026-11-12). Their text and
+   tables wrap to the column instead. The bank details still widen it (a long account number). */
+.pf-bottom-main > .pf-card:not(.pf-bank) {
+  contain: inline-size;
+}
+
+/* As wide as its widest unbroken line (the UPI ID or the QR), at least 140 px; the note wraps
+   to it. A long ID (Mediexihealthcare@okhdfcbank) ran out of the card at a fixed 200 px. */
+.pf-upi {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  width: min-content;
+  min-width: 120px; /* the QR's own width: the block stays beside the rows as long as it can */
+  max-width: 100%;
+  text-align: center;
+}
+
+/* "Scan to pay via UPI" reads as a heading, as "Bank Details": theme colour, 16 px medium (user
+   requests, 2026-10-24). */
+
+/* "Scan to pay via UPI" in the theme colour, semibold, as the design's caption. */
+/* "Scan to pay via UPI" as the "Bank Details" heading beside it: 13 px, medium (user, 2026-11-26). */
+.pf-upi-caption {
+  color: var(--pf-ink);
+  white-space: nowrap;
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-section) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--pf-lh);
+  letter-spacing: 0;
+}
+
+.pf-upi-qr {
+  display: block;
+  width: 120px;
+  height: 120px;
+}
+
+/* Bank rows: labels wrap at word boundaries in their own column; values keep at least 12
+   characters of room and wrap there (figures never wrap). The QR drops under the rows only
+   when that room is gone (bank-wrap rule). */
+.pf-kv.pf-bank-rows {
+  grid-template-columns: minmax(min-content, max-content) minmax(max(12ch, min-content), 1fr);
+}
+
+.pf-bank-rows > .pf-kv-label {
+  overflow-wrap: normal;
+}
+
+.pf-bank-rows > .pf-kv-value:not(.pf-num) {
+  overflow-wrap: break-word;
+}
+
+.pf-upi-id {
+  max-width: 100%;
+  color: var(--pf-ink); /* semibold under the QR (PrintFriendly design) */
+  white-space: normal; /* not a figure: it may break (bank-wrap rule) */
+  overflow-wrap: anywhere; /* a long UPI ID wraps under the QR rather than push it under the rows */
+  font-size: calc(var(--pf-font-size-label) * var(--pf-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--pf-lh);
+}
+
+/* The UPI note ("Maximum of 1 lakh …") right under "Scan to pay via UPI", above the QR, as
+   refrens.com places it: 11 px, grey (user request, 2026-12-22). */
+.pf-upi-note {
+  color: var(--pf-muted);
+  font-size: calc(11px * var(--pf-text-scale, 1));
+  line-height: 1.35;
+}
+
+/* Terms numbered 1., 2., … as Refrens' native Print Friendly prints them, 8 px apart. */
+.pf-terms-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-inline-start: 2.2ch;
+  list-style: decimal;
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--pf-lh);
+}
+
+.pf-terms-list > li {
+  overflow-wrap: anywhere; /* a long unbroken word or link breaks inside the card */
+}
+
+.pf-terms-list > li::marker {
+  color: var(--pf-ink); /* the numbers in the text colour, as refrens.com */
+}
+
+.pf-note-body {
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--pf-lh);
+  overflow-wrap: break-word;
+}
+
+/* A long file name is cut with an ellipsis; it never sets the column's width. */
+/* Attachments numbered 1., 2., … as Refrens' native New Minimal (user, 2026-11-30): the number
+   in a column of its own, the file name beside it and wrapping inside its column (never under
+   the number), so a long name stays whole and readable. */
+.pf-attachments {
+  contain: inline-size;
+  padding: 0;
+  list-style: none;
+  counter-reset: pf-attachment;
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  line-height: var(--pf-lh);
+}
+
+.pf-attachments > li + li {
+  margin-top: 4px;
+}
+
+.pf-attachments > li {
+  display: grid;
+  grid-template-columns: minmax(2.5ch, max-content) minmax(0, 1fr);
+  column-gap: 4px;
+  counter-increment: pf-attachment;
+  break-inside: avoid;
+}
+
+.pf-attachments > li::before {
+  content: counter(pf-attachment) ".";
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+.pf-attachments > li > a {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pf-attachments a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* A payment in another currency: its business-currency amount under it. */
+.pf-payment-converted {
+  display: block;
+  color: var(--pf-muted);
+}
+
+/* ------------------------------------------------------------ totals */
+
+/* Label on the left, figure on the right: a grid spaced by its gaps, rows 12 px apart and the
+   figure 20 px from its label, no padding (user request, 2026-10-24). Hidden rows (the
+   widget's display: none !important) take no gap. */
+.pf-totals-table {
+  display: block;
+  width: 100%;
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--pf-lh);
+}
+
+.pf-totals-table .pf-totals {
+  display: grid;
+
+  /* The labels never narrower than their longest word, and the figures at most 60 % of the row:
+     a long custom total ("Custom Valuewswwwww BBVGUHUTTG") took nearly all of it and the labels
+     broke letter by letter ("CGS/T", "Tot/al"; real PDF, quotation A00052-E, 2026-11-01). */
+  grid-template-columns: minmax(min-content, 1fr) fit-content(60%);
+  gap: 16px 20px; /* rows 36 px apart (the mock) */
+}
+
+.pf-totals-table .pf-totals > tr.is-blank-row {
+  display: none;
+}
+
+.pf-totals-table .pf-totals > tr {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: start;
+}
+
+.pf-totals-table .pf-totals th,
+.pf-totals-table .pf-totals td {
+  padding: 0;
+  font-weight: 400;
+  text-align: start;
+}
+
+.pf-totals-table .pf-totals .ceres-subtotal-label {
+  color: var(--pf-label);
+  overflow-wrap: break-word;
+}
+
+/* Labels grey, figures in the ink colour, both regular (the mock). */
+.pf-totals-table .pf-totals .ceres-subtotal-value {
+  font-weight: 400;
+  white-space: nowrap;
+  text-align: end;
+}
+
+/* The grand total large and bold between two dark rules, 16 px inside them (the mock). The
+   rules on the row, so they run across the column gap as one line. */
+.pf-totals-table .pf-totals .pf-grand-row {
+  margin-top: 8px;
+  padding-block: 14px;
+  border-block: 1px solid var(--pf-rule-strong);
+}
+
+.pf-totals-table .pf-totals .pf-grand-row > * {
+  align-self: center;
+  border: 0;
+  background: none;
+  color: var(--pf-strong);
+  line-height: 1.3;
+}
+
+.pf-totals-table .pf-totals .pf-grand-row > .ceres-subtotal-label {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  color: var(--pf-strong);
+  font-family: var(--pf-label-font);
+  font-size: calc(var(--pf-font-size-grand) * var(--pf-text-scale, 1));
+  font-weight: 600;
+}
+
+.pf-totals-table .pf-totals .pf-grand-row > .ceres-subtotal-value {
+  color: var(--pf-strong);
+  font-size: calc(var(--pf-font-size-grand-figure) * var(--pf-text-scale, 1));
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.pf-totals-table .pf-totals .ceres-subtotal-row-due > * {
+  font-weight: 600;
+}
+
+.pf-totals-table .pf-totals .ceres-subtotal-note,
+.pf-totals-table .pf-totals .ceres-subtotal-converted,
+.pf-totals-table .pf-totals .ceres-subtotal-extra {
+  color: var(--pf-muted);
+  font-size: calc(var(--pf-font-size-xs) * var(--pf-text-scale, 1));
+  font-weight: 400;
+  line-height: var(--pf-lh);
+  letter-spacing: 0;
+}
+
+.pf-totals-table .pf-totals .pf-grand-row .ceres-subtotal-converted {
+  line-height: var(--pf-lh);
+  color: var(--pf-muted);
+}
+
+.pf-totals-table .pf-totals .pf-extra-row > td {
+  white-space: normal;
+  overflow-wrap: anywhere; /* a custom value wraps within its 60 %, however long its words */
+}
+
+/* A custom total's text value ("Custom Value …") wraps; its figures, if it has any, still do not
+   (only a figure carries data-testid="num", numbers never wrap). */
+.pf-totals-table .pf-totals .pf-extra-row .pf-num:not([data-testid="num"]) {
+  white-space: normal;
+}
+
+/* A custom field under the totals: its name bold, its value regular (refrens.com). */
+.pf-totals-table .pf-totals .pf-extra-row > .ceres-subtotal-label {
+  font-weight: 600;
+}
+
+/* The amount in words first in the left column: its grey caption, then the words (the mock). */
+.pf-doc .pf-words {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  color: var(--pf-ink);
+  overflow-wrap: break-word;
+}
+
+.pf-doc .pf-words-value {
+  color: var(--pf-ink);
+  font-size: calc(var(--pf-font-size-words) * var(--pf-text-scale, 1));
+  font-weight: 500;
+  line-height: var(--pf-lh);
+}
+
+/* ------------------------------------------------------------ signature */
+
+/* "For <business>", the signature, "Authorised Signatory", centred in the column (Refrens'
+   PrintFriendly); no panel behind the signature (user rule, signature-and-nested-tables). */
+.pf-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.pf-signature-for {
+  color: var(--pf-ink);
+  overflow-wrap: break-word;
+}
+
+/* As refrens.com's own Minimal template signs (user, 2026-11-03): on the paper, no panel,
+   centred, up to 110 px tall and 220 px wide in proportion (8.5 times the text there), the
+   name under it. */
+.pf-signature-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pf-signature-mark .pf-signature-image {
+  display: block;
+  width: auto;
+  max-width: min(220px, 100%);
+  height: auto;
+  max-height: 110px;
+  object-fit: contain;
+}
+
+.pf-signature-banner {
+  padding: 8px;
+  color: var(--pf-muted);
+  font-size: calc(var(--pf-font-size-sm) * var(--pf-text-scale, 1));
+}
+
+.pf-signature-banner a {
+  color: var(--pf-accent-text);
+}
+
+/* ------------------------------------------------------------ summaries (shared widgets) */
+
+/* The summaries in the item table's colours: a lighter theme rule between cells (ruled both
+   ways), the tinted heading row in theme-coloured capitals (PrintFriendly design). */
+.pf-widget-table {
+  --pf-line: #e8e8e8;
+
+  gap: 8px;
+}
+
+/* Rounded at all four corners like the item table (user request, 2026-10-23); never scrolls.
+   The wrapper clips the header's top corners; the cells draw the grid and the outline, the
+   last row its rounded bottom corners, and nothing grey runs beside the header. */
+.pf-widget-table .ceres-table-section {
+  margin: 0;
+  overflow: clip;
+  border-radius: var(--pf-radius);
+}
+
+.pf-widget-table .ceres-table-section > .ceres-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+/* HSN and Tax Summary: every column the same width (user request, 2026-10-23). */
+.pf-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table.is-even {
+  width: 100%;
+  /* Equal widths are only a wish (helpers.ts evenSummaryColumns): a fixed layout kept them
+     when an amount needed more, and on A5 "₹4,05,000.00" ran into the next cell (2026-12-29). */
+  table-layout: auto;
+}
+
+.pf-widget-table .ceres-table-heading {
+  display: none; /* the card's own title names the table */
+}
+
+.pf-widget-table .ceres-table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--pf-ink);
+  font-family: var(--pf-table-font);
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  letter-spacing: 0;
+  line-height: var(--pf-lh);
+}
+
+/* Summary tables are ruled both ways, header included, so each figure reads against its
+   column and row (user request, 2026-10-23). */
+.pf-widget-table .ceres-table th,
+.pf-widget-table .ceres-table td {
+  padding: 6px 8px;
+  border: 0;
+  border-inline-end: 1px solid var(--pf-line);
+  border-bottom: 1px solid var(--pf-line);
+  white-space: nowrap;
+}
+
+.pf-widget-table .ceres-table :is(tbody, tfoot) td:first-child {
+  border-inline-start: 1px solid var(--pf-line);
+}
+
+.pf-widget-table .ceres-table > :last-child > tr:last-child > td:first-child {
+  border-end-start-radius: var(--pf-radius);
+}
+
+.pf-widget-table .ceres-table > :last-child > tr:last-child > td:last-child {
+  border-end-end-radius: var(--pf-radius);
+}
+
+/*
+ * A summary wider than the page (a Batch Summary with many columns or a long item name)
+ * wraps its headings and text cells rather than run off the page; figures and dates still
+ * never wrap. A table that fits keeps every cell on one line.
+ */
+.pf-widget-table .ceres-table thead th,
+.pf-widget-table .pf-stock-table td:not(.pf-num) {
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.pf-widget-table .ceres-table thead tr {
+  background: var(--pf-head-tint);
+}
+
+.pf-widget-table .ceres-table thead th {
+  font-family: var(--pf-label-font);
+  background: none;
+  color: var(--pf-head-ink);
+  font-size: calc(var(--pf-font-size-caption) * var(--pf-text-scale, 1));
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.pf-widget-table .ceres-table thead tr:first-child th {
+  border-top: 1px solid var(--pf-line);
+}
+
+.pf-widget-table .ceres-table thead tr th:first-child {
+  border-inline-start: 1px solid var(--pf-line);
+}
+
+.pf-widget-table .ceres-table thead tr:first-child th:first-child {
+  border-start-start-radius: var(--pf-radius);
+}
+
+.pf-widget-table .ceres-table thead tr:first-child th:last-child {
+  border-start-end-radius: var(--pf-radius);
+}
+
+.pf-widget-table .ceres-table tbody tr:nth-child(even) {
+  background: none;
+}
+
+.pf-widget-table .ceres-table tfoot td {
+  background: var(--pf-fill);
+  font-weight: 600;
+}
+
+.pf-widget-table .ceres-table .ceres-table-words {
+  background: var(--pf-paper);
+  color: var(--pf-ink);
+  font-size: inherit;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* The summaries sit without a box: the title, then the table. Terms, notes, additional info
+   and attachments too: the title, then the text (user request, 2026-10-24). */
+.pf-card:is(
+    .pf-widget-table,
+    [data-section="terms"],
+    [data-section="notes"],
+    [data-section="additional"],
+    [data-section="attachments"]
+  ) {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* Right-to-left: the widgets' own first-column and words alignment, mirrored. */
+.pf-doc[dir="rtl"] .pf-widget-table .ceres-table :is(th, td):first-child {
+  text-align: right;
+}
+
+.pf-doc[dir="rtl"] .pf-widget-table .ceres-table .ceres-table-words {
+  text-align: right !important;
+}
+
+/* A summary with no rows renders nothing: no empty card. */
+.pf-widget-table:not(:has(.ceres-table)) {
+  display: none;
+}
+
+/* Refrens' closing line from the document's contact details: "For any enquiry, reach out via…". */
+/* The contact line plain and centred, as Refrens' native Print Friendly prints it. */
+.pf-doc .pf-enquiry {
+  padding: 8px 0 0;
+}
+
+.pf-enquiry {
+  color: var(--pf-ink);
+  text-align: center; /* user request, 2026-10-23 */
+  font-size: calc(var(--pf-font-size-s) * var(--pf-text-scale, 1));
+  line-height: var(--pf-lh);
+}
+
+/* ------------------------------------------------------------ markdown (notes, descriptions) */
+
+/*
+ * The markdown viewer brings its own stylesheet, loaded after the template's; these selectors
+ * outrank it, so descriptions and notes read the same whichever loads first.
+ */
+.pf-doc .pf-item-desc .toastui-editor-contents,
+.pf-doc .pf-note-body .toastui-editor-contents {
+  max-width: 100%;
+  color: inherit;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.pf-doc .pf-item-desc .toastui-editor-contents *:not(table),
+.pf-doc .pf-note-body .toastui-editor-contents *:not(table) {
+  line-height: inherit;
+}
+
+.pf-doc .pf-item-desc .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6),
+.pf-doc .pf-note-body .toastui-editor-contents :is(p, ul, ol, li, h1, h2, h3, h4, h5, h6) {
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.pf-doc
+  .pf-item-desc
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div),
+.pf-doc
+  .pf-note-body
+  .toastui-editor-contents
+  > * + :is(p, ul, ol, h1, h2, h3, h4, h5, h6, blockquote, pre, table, div) {
+  margin-top: 4px; /* paragraphs close, like list points */
+}
+
+.pf-doc .pf-item-desc .toastui-editor-contents li + li,
+.pf-doc .pf-note-body .toastui-editor-contents li + li {
+  margin-top: 4px;
+}
+
+/*
+ * Tables written into a description or note, as Refrens' own Minimal template draws them
+ * (user, 2026-11-04): the heading row in the theme colour with white text, the body on a light
+ * tint of it, no rules between the cells, a thin tinted outline, square corners; 6 px 8 px in
+ * every cell, like the items table.
+ */
+.pf-doc .pf-item-desc .toastui-editor-contents table,
+.pf-doc .pf-note-body .toastui-editor-contents table {
+  border: 1px solid var(--pf-line);
+  border-collapse: collapse;
+  background: var(--pf-paper);
+}
+
+.pf-doc .pf-item-desc .toastui-editor-contents :is(th, td),
+.pf-doc .pf-note-body .toastui-editor-contents :is(th, td) {
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--pf-line);
+  background: none;
+  color: var(--pf-ink);
+  text-align: start;
+  height: auto; /* the viewer's 32 px on top of the padding made every row 44 px tall */
+}
+
+.pf-doc .pf-item-desc .toastui-editor-contents th,
+.pf-doc .pf-note-body .toastui-editor-contents th {
+  background: var(--pf-head-tint);
+  color: var(--pf-head-ink);
+  font-weight: 500;
+}
+
+/* Each heading overlaps the next by a pixel, as the items table's: painted cell by cell, the
+   hairline seams between them showed the body's tint as light lines. */
+.pf-doc .pf-item-desc .toastui-editor-contents th:not(:last-child),
+.pf-doc .pf-note-body .toastui-editor-contents th:not(:last-child) {
+  box-shadow: 1px 0 0 var(--pf-head-tint);
+}
+
+/* List markers in the text's own colour (user request): the viewer greys both. */
+.pf-doc .pf-item-desc .toastui-editor-contents :is(ul, ol) > li::before,
+.pf-doc .pf-note-body .toastui-editor-contents :is(ul, ol) > li::before {
+  color: currentcolor;
+}
+
+/* The bullet is a dot painted with a background, not text. */
+.pf-doc .pf-item-desc .toastui-editor-contents ul > li::before,
+.pf-doc .pf-note-body .toastui-editor-contents ul > li::before {
+  background-color: currentcolor;
+}
+
+
+/* ------------------------------------------------------------ narrow screens */
+
+/*
+ * Narrow pages. The layout answers to its own width, not the screen's (a container query):
+ * a phone, an A5 page and A4 at a large print size (zoomSize 1.1–1.2, which the renderer
+ * applies as html zoom) all leave it under the design's widths, and a media query sees
+ * none of the last two. The container is .pf-doc on screen and the page body in print, so
+ * the footer fixed to each printed page is never inside it.
+ */
+.pf-doc {
+  container: pf-doc / inline-size;
+}
+
+@media screen and (width <= 720px) {
+  .pf-doc {
+    --pf-gutter: 16px;
+  }
+}
+
+/* Under 600 px: the cards stack one per row, the totals take the full width under the cards,
+   the UPI QR goes under the bank rows. */
+@container pf-doc (width < 600px) {
+  /* The columns stack: Billed By, Billed To; Shipped From, Shipped To, Transport. The brand
+     above the title side. */
+  .pf-band-parties,
+  .pf-band-logistics {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pf-band-parties > .pf-billed-to {
+    grid-column: 1;
+  }
+
+  .pf-band > .pf-title-block {
+    flex-direction: column-reverse;
+  }
+
+  .pf-brand {
+    max-width: none;
+  }
+
+  .pf-bottom {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Stacked, the left column is the page's full width, so nothing in it can widen it: its cards
+     drop their inline-size containment, which Chrome could not split across pages. Kept, a
+     card that ran over a page break was pushed on page after page, an A5 print hundreds of
+     pages long, nearly all blank (as fixed in Business, 2026-12-22). */
+  .pf-bottom-main {
+    min-width: 0;
+  }
+
+  .pf-bottom-main > .pf-card:not(.pf-bank) {
+    contain: none;
+  }
+
+  .pf-bottom-side {
+    flex-basis: auto;
+    margin-inline-start: 0;
+    padding-block: 0;
+  }
+
+  .pf-bank {
+    flex-wrap: wrap;
+  }
+
+  .pf-upi {
+    flex-basis: 100%;
+    max-width: none;
+  }
+
+  /* Headings wrap; a summary's first column is a date, a code or a rate, and never does. */
+  .pf-widget-table .ceres-table th {
+    white-space: normal;
+  }
+}
+
+/* On a narrow screen nothing runs past the page edge (user, 2026-12-28: "nothing should
+   overlap … responsive for all devices"). Stacked, the bottom part is one line: a wrapping
+   column flexbox sized its line to the widest card's unbroken width (a long word in the notes),
+   so the words, bank, terms and notes all ran 400 px past a phone's edge and were cut off.
+   Print keeps its layout. */
+@media screen {
+  @container pf-doc (width < 600px) {
+    .pf-bottom {
+      flex-wrap: nowrap;
+    }
+  }
+}
+
+/* A figure, code or ID longer than its whole column on a narrow screen breaks inside that
+   column rather than run past the card or the page (helpers.ts fitNumbersToScreen marks only
+   those; screen only, a figure that fits keeps its one line). */
+@media screen {
+  .pf-doc .pf-num.pf-num-wrap {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+/* Printed narrow (A5, or a large text scale): the stacked parties may break between the logo,
+   the seller and Billed To, each whole, so the title never takes a page of its own. */
+@media print {
+  @container pf-doc (width < 600px) {
+    .pf-band-row.pf-band-parties {
+      break-inside: auto;
+    }
+
+    .pf-band-parties > * {
+      break-inside: avoid;
+    }
+  }
+}
+
+/* Under 420 px (a phone). */
+@container pf-doc (width < 420px) {
+  /* On a phone the logo up to 120 px wide beside the name. */
+  .pf-doc .pf-logo .pf-logo-image {
+    max-width: 120px;
+  }
+}
+
+/* ------------------------------------------------------------------ print / PDF */
+
+/*
+ * Print at the screen's size, as the E-commerce template does (user, 2026-11-02, after a day at
+ * Refrens' 75 %: the print preview read too small): 13 px body text prints at 13 px at text
+ * scale 1; 0.8, 0.9, 1.1 and 1.2 print at 80, 90, 110 and 120 % (user, 2026-11-02: Smaller
+ * printed as Normal), by the renderer's html zoom or, at 0.8 and unset, the template's own
+ * (helpers.ts mapPrint ownPrintZoom). The page fills the printable width with
+ * no gutter of its own (margins belong to the browser or the PDF service).
+ */
+@media print {
+  .pf-doc {
+    /* Every text size prints as on screen, headings too (user, 2026-10-21: print 1:1). */
+    --pf-gutter: 0px;
+
+    /*
+     * Nothing shrinks to fit the paper: every text, the tables' included, prints at the print
+     * size (zoomSize, the renderer's html zoom), and a table too wide for the page is cut off at
+     * its edge (.pf-items-scroll clips it); landscape gives it room (user, 2026-11-01).
+     */
+    zoom: var(--pf-print-scale, 1);
+    width: calc(100% / var(--pf-print-scale, 1));
+
+    /* Never wider than the paper's printable width (helpers.ts mapPrint): Refrens' PDF
+       service lays the page out in a window wider than the paper before it prints. */
+    max-width: calc(var(--pf-print-width, 100000px) / var(--pf-print-scale, 1));
+
+    /* Centred: a browser's own print keeps 1 cm margins, so a document set to wider ones
+       (xMargins 2) sits in the middle of the page rather than against its left edge. */
+    margin: 0 auto;
+  }
+
+  /* Refrens' PDF service (body.isDibella) lays the page out in its own window before it
+     prints, narrower than a landscape or A3 page: the document takes the paper's printable
+     width there, so the table is fitted to the paper and not to the window. */
+  [class~="isDibella"] .pf-doc {
+    width: calc(var(--pf-print-width, 100%) / var(--pf-print-scale, 1));
+    max-width: none;
+  }
+
+  /* A browser's own print: the paper's whole width, whichever way its dialog turns it (user,
+     2026-11-03: landscape kept the portrait width, the sides left empty). */
+  body:not([class~="isDibella"]) .pf-doc.is-browser-print {
+    max-width: none;
+  }
+
+  .pf-status.no-print {
+    display: none;
+  }
+
+  /* The planner's widths are for the 1000 px canvas: on paper the table sizes to the page. */
+  .pf-doc .pf-items th[style]:not(.pf-col-serial) {
+    width: auto !important;
+  }
+
+  /* The screen's Description floor (.pf-items .pf-desc-min) gives way to the page width. */
+  .pf-items .pf-desc-min {
+    display: none;
+  }
+
+  .pf-items-scroll,
+  .pf-widget-table {
+    overflow: clip;
+  }
+
+  /* Column headings repeat on every page a table spans; its totals print once, at the end. */
+  .pf-items > thead,
+  .pf-widget-table .ceres-table thead {
+    display: table-header-group;
+  }
+
+  .pf-widget-table .ceres-table tfoot {
+    display: table-row-group;
+  }
+
+  /* Summary-table rows stay whole. Each line item prints whole: its name and description rows
+     move to the next page together (user rule, 2026-10-19). Its original images may go on to
+     the next page under the repeated heading, one row each (user, 2026-12-22: a tall picture
+     dragged the item and the table's heading along and left the page above half empty). */
+  .pf-widget-table .ceres-table tr,
+  .pf-items > tbody > tr {
+    break-inside: avoid;
+  }
+
+  /* A group's heading row goes with its first item: never left alone at a page's foot (user
+     rule: a heading stays with its content, 2026-10-24). */
+  .pf-items .pf-item-row.has-name-row,
+  .pf-items .pf-detail-row,
+  .pf-items .pf-group-row + tr {
+    break-before: avoid;
+  }
+
+  /* An item's original images at the item table's width, in proportion, up to 80 % of a page's
+     height (user, 2026-12-22; 55 % and 600 px before): never taller than a page, so never cut
+     by a page break nor an empty piece of table. */
+  .pf-large-image {
+    /* px cap: on a Pageless PDF's one tall page vh is the whole document. --pf-vh is the
+       page's vh while a browser's print is measured beforehand (prepareBrowserPrint). */
+    /* 80 % of the room the repeated letterhead / footer leave on a page (--pf-repeat-height,
+       helpers.ts prepareBrowserPrint; 0 in the PDF service, which stamps them outside it). */
+    /* A vh under the renderer's html zoom (Text Scale 1.1/1.2) prints that much taller:
+       --pf-vh-scale takes it back out; nor taller than what a page leaves under its letterhead,
+       footer and the table's repeated heading (--pf-image-max, helpers.ts placeImageRoom; at 1.2
+       an 80vh picture printed at 96 % of the page, under the next heading, 2026-12-28). */
+    max-height: min(
+      calc(0.8 * (100 * var(--pf-vh, 1vh) / var(--pf-vh-scale, 1) - var(--pf-repeat-height, 0px))),
+      var(--pf-image-max, 1400px),
+      1400px
+    );
+
+    /* Never wider than its row: at the 600 px cap a wide photo ran 730 px on a 736 px Legal
+       page, past the table's room, and the whole table printed at 98 % to make way for it. Nor
+       than the frame's visible width, a table wider than the page clipped at its edge
+       (2026-12-28). */
+    max-width: min(100%, calc(100cqw - 18px));
+    object-fit: contain;
+
+    /* Capped, the picture sits at the row's start, not in the middle of its box (user,
+       2026-11-12). */
+    object-position: left top;
+  }
+
+  .pf-doc[dir="rtl"] .pf-large-image {
+    object-position: right top;
+  }
+
+  /* A row cut by a page break (an item taller than what is left of the page) closes with a
+     rule at the page's foot, and every page's piece of the table with it (user rule,
+     2026-10-20): the item table's repeated footer (.pf-items-corners, below) draws that rule
+     and the rounded corners under each page's last row. The items wrapper draws no rule of
+     its own: a newer Chrome's print runs a box broken across pages down to the page's foot,
+     so its rule came out a second line under the table, apart from it (user, 2026-11-12).
+     Chrome 122 (the PDF service) ends the piece at the last row, where the footer is. */
+  .pf-doc.is-stretch .pf-items-scroll {
+    --pf-column-rule-width: 1px;
+  }
+
+  :where(.pf-doc.is-stretch .pf-items) > :where(thead, tbody, tfoot) {
+    background-color: var(--pf-paper);
+  }
+
+
+  /* A table in a description or note breaks between its rows, its headings repeated at the top
+     of every page it spans (user, 2026-10-19). */
+  .pf-doc :is(.pf-item-desc, .pf-note-body) .toastui-editor-contents thead {
+    display: table-header-group;
+  }
+
+  .pf-doc :is(.pf-item-desc, .pf-note-body) .toastui-editor-contents tr {
+    break-inside: avoid;
+  }
+
+
+  /* The totals stay together. */
+  .pf-totals-table {
+    break-inside: avoid;
+  }
+
+  /*
+   * A table split across pages would draw its outline down to the foot of the page; the
+   * cells draw it instead, so each page's table ends right under its last row.
+   */
+  .pf-items {
+    border: 0;
+  }
+
+  /* Boxes and short sections never split across pages; a heading stays with its content. The
+     totals column (totals, words, signature) stays whole; the left column beside it carries
+     its terms and notes on line by line (PrintFriendly design: they sit under the bank details). */
+  .pf-bottom-side,
+  .pf-card,
+  .pf-words,
+  .pf-signature,
+  .pf-doc .pf-letterhead-footer:not(.pf-footer-spacer) {
+    break-inside: avoid;
+  }
+
+  /* The last-page footer never starts a page by itself (a Legal or text-scale-1.2 PDF ended on
+     a page holding only the footer): the content before it goes over with it. Released
+     (helpers.ts releaseTallFooter) when the part before it and the footer together are taller
+     than a page: kept, Chrome moved that part over too and the footer still did not fit, a
+     page holding only the table before it (landscape USD invoice 084, 2026-11-26). */
+  .pf-page-body > .pf-letterhead-footer {
+    break-before: avoid-page;
+  }
+
+  .pf-page-body > .pf-letterhead-footer.is-released {
+    break-before: auto;
+  }
+
+  .pf-card-title {
+    break-after: avoid-page;
+  }
+
+  /*
+   * The band prints row by row: the title, the parties, the details, the shipping row, each
+   * whole (the band's colour carries on over a page break, the rows never split).
+   */
+  .pf-band-row,
+  .pf-band-logistics > * {
+    break-inside: avoid;
+  }
+
+  /*
+   * The three-column rows may break between field lines when they cannot fit under the
+   * letterhead (A5, landscape, text scale 1.2, a long details column): kept whole they left
+   * page 1 holding only the letterhead. Each line stays whole and a caption stays with the
+   * name under it.
+   */
+  .pf-band > .pf-band-row:is(.pf-title-block, .pf-band-parties, .pf-band-logistics, .pf-wide-details),
+  .pf-band-logistics > *,
+  .pf-band :is(.pf-title-side, .pf-doc-details, .pf-party, .pf-fields, .pf-meta-list, .pf-details-compliance, .pf-supply) {
+    break-inside: auto;
+  }
+
+  /* The title stays with the first detail lines under it. */
+  .pf-title-row,
+  .pf-details-caption {
+    break-after: avoid-page;
+  }
+
+  /*
+   * Shipped From | Shipped To | Transport Details goes over to the next page whole when it does
+   * not fit at a page's foot (user, 2026-11-30: split, its columns' last lines started the next
+   * page apart from their captions). Chrome still breaks it, line by line, only when the row is
+   * taller than a page.
+   */
+  .pf-band > .pf-band-row.pf-band-logistics,
+  .pf-band-logistics > *,
+  .pf-doc .pf-band .pf-band-logistics :is(.pf-party, .pf-fields, .pf-field-label, .pf-field-value, .pf-party-address) {
+    break-inside: avoid;
+  }
+
+  .pf-band :is(.pf-party-name, .pf-qr) {
+    break-inside: avoid;
+  }
+
+  /*
+   * A long value (a custom field of several lines, a long address) breaks between its lines,
+   * never moves to the next page whole (field-line-breaks rule, user 2026-11-25). The label is
+   * not "avoid" either: it shares the grid row with its value, and Chrome's own print then
+   * moved the whole row. Two lines at least either side of the break.
+   */
+  .pf-band :is(.pf-party-address, .pf-field-label, .pf-field-value),
+  .pf-kv-label,
+  .pf-kv-value {
+    break-inside: auto;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .pf-card[data-section="additional"] {
+    break-inside: auto;
+  }
+
+  .pf-band .pf-band-caption {
+    break-after: avoid-page;
+  }
+
+  /* A table too wide for the page at the design's 12 px cell padding prints with 6 px
+     (helpers.ts printTight): the text keeps its size. */
+  .pf-items.is-print-tight > * > tr > :is(th, td) {
+    padding-inline: 6px;
+  }
+
+  /* No break-after: avoid on the title block: it holds the details and QR here, and tied to the
+     parties it left page 1 holding only the letterhead (landscape, text scale 1.2). */
+
+  /* The enquiry line never starts a page alone (user rule): the content before it comes along. */
+  .pf-doc .pf-enquiry {
+    break-before: avoid-page;
+  }
+
+  /*
+   * Terms and Conditions, Notes and Attachments carry on line by line across a page break
+   * (user rule), and so does the row that holds them; a list item still keeps its lines.
+   */
+  .pf-card:is(
+      [data-section="terms"],
+      [data-section="notes"],
+      [data-section="additional"],
+      [data-section="attachments"]
+    ) {
+    break-inside: auto;
+  }
+
+  /*
+   * Footer on every page (pdfOptions.footerOnLastPage off): the real footer is fixed to the
+   * foot of each printed page and the frame's repeating <tfoot> holds an invisible copy of it.
+   * Last page only: it follows the content, and helpers.ts sets it on the page's bottom edge.
+   */
+  .pf-page-frame {
+    display: table;
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+
+  .pf-page-frame > tbody {
+    display: table-row-group;
+  }
+
+  .pf-page-frame-header {
+    display: table-header-group;
+  }
+
+  /* The repeated letterhead's own 24 px padding is the whole gap above each page's content
+     (letterhead-content-gap rule): no extra margin (it printed 40 px, user 2026-11-26). */
+  .pf-page-frame-header .pf-letterhead:not(.is-empty) {
+    margin-bottom: 0;
+  }
+
+  /*
+   * Chrome stops repeating a page header (and the footer's spacer) taller than about a quarter
+   * of the page: a full-width letterhead on a landscape page lost its copies after page 1
+   * (measured 2026-10-23, A4 / A5 / Letter landscape). The every-page copies keep within a
+   * fifth of the page height, scaled whole; portrait pages keep them at full width.
+   */
+  .pf-page-frame-header .pf-letterhead img,
+  .pf-letterhead-footer.pf-footer-fixed img,
+  .pf-footer-spacer img {
+    width: auto;
+    max-width: 100%;
+    max-height: calc(20 * var(--pf-vh, 1vh));
+  }
+
+  .pf-page-frame-footer {
+    display: table-footer-group;
+  }
+
+  .pf-page-frame > * > tr {
+    display: table-row;
+  }
+
+  .pf-page-frame > * > tr > td {
+    display: table-cell;
+    padding: 0;
+    vertical-align: top;
+  }
+
+  /*
+   * A browser's own print (Refrens' Print button, Ctrl+P): the page's top and bottom margins are
+   * 0 (helpers.ts applyBrowserPrintPage), which keeps Chrome from printing its date, title, URL
+   * and page-number stamps there (user, 2026-11-02). A row at the top and foot of the page frame,
+   * repeated on each page, gives every page its 1 cm back; an every-page letterhead or footer
+   * image sits on the page's edge instead, as the PDF service stamps it. Never in the PDF
+   * service (its own margins) nor on a Long PDF (one page, no @page rule).
+   */
+  .pf-page-frame > * > tr.pf-page-margin {
+    display: none;
+  }
+
+  body:not([class~="isDibella"]) .pf-doc:not(.is-pageless) .pf-page-frame > * > tr.pf-page-margin {
+    display: table-row;
+  }
+
+  .pf-page-frame > * > tr.pf-page-margin > td {
+    height: calc(1cm / var(--pf-page-zoom, 1));
+  }
+
+  /* The PDF service's stamped letterhead and footer, taller than their margins on a page wider
+     than A4 portrait: that much more room (helpers.ts placeStampRoom, user 2026-11-02). */
+  .pf-page-frame > * > tr.pf-stamp-room {
+    display: none;
+  }
+
+  body[class~="isDibella"] .pf-doc:not(.is-pageless) .pf-page-frame > * > tr.pf-stamp-room {
+    display: table-row;
+  }
+
+  .pf-page-frame > * > tr.pf-stamp-room.is-top > td {
+    height: var(--pf-stamp-top, 0);
+  }
+
+  .pf-page-frame > * > tr.pf-stamp-room.is-bottom > td {
+    height: var(--pf-stamp-bottom, 0);
+  }
+
+  /* The service's stamped letterhead and footer sit right on its margins: the same 24 px gap
+     between them and the content as everywhere else (user, 2026-11-25). */
+  body[class~="isDibella"] .pf-page-frame-header:has(.pf-letterhead.no-dibella:not(.is-empty)) > tr.pf-stamp-room.is-top > td {
+    height: calc(var(--pf-stamp-top, 0px) + var(--pf-letterhead-gap));
+  }
+
+  body[class~="isDibella"] .pf-page-frame-footer:has(.pf-footer-spacer.no-dibella:not(.is-empty)) > tr.pf-stamp-room.is-bottom > td {
+    height: calc(var(--pf-stamp-bottom, 0px) + var(--pf-letterhead-gap));
+  }
+
+  /* The PDF service's own "electronically generated" line, as it prints it on Refrens'
+     templates: centred at the foot of every page, at the template's smallest size, 10 px
+     (helpers.ts ownSignatureNote). */
+  body[class~="isDibella"] .pf-doc:not(.is-pageless) .pf-page-frame > * > tr.pf-signature-note {
+    display: table-row;
+  }
+
+  .pf-page-frame > * > tr.pf-signature-note > td > p {
+    margin: 0;
+    padding-top: 12px;
+    color: var(--pf-ink);
+    font-size: calc(10px * var(--pf-text-scale, 1));
+    line-height: 1.4;
+    text-align: center;
+  }
+
+  /* The stamped letterhead and footer reach into the page area there: the document's white
+     ground and the watermark painted over their edges (user, 2026-11-03). The paper is white;
+     the watermark keeps to the room between them (only where that room is added: A4 portrait
+     keeps its watermark as it was). */
+  body[class~="isDibella"] .pf-doc {
+    background: transparent;
+  }
+
+  /* The watermark setting's scale grows the box around its centre: the box is that much
+     smaller, so the scaled watermark still fits the room. */
+  :root[data-pf-stamp-room] body[class~="isDibella"]::after {
+    --pf-mark-room: calc(100% - var(--pf-stamp-page-top, 0px) - var(--pf-stamp-page-bottom, 0px));
+
+    /* A turned watermark reaches further: |cos| + |sin| of its angle (a square one). */
+    --pf-mark-cos: max(cos(var(--watermark-rotate, 0deg)), -1 * cos(var(--watermark-rotate, 0deg)));
+    --pf-mark-sin: max(sin(var(--watermark-rotate, 0deg)), -1 * sin(var(--watermark-rotate, 0deg)));
+    --pf-mark-turn: calc(var(--pf-mark-cos) + var(--pf-mark-sin));
+    --pf-mark-shrink: max(1, calc(var(--watermark-scale, 1) * var(--pf-mark-turn)));
+    --pf-mark-gap: calc((var(--pf-mark-room) - var(--pf-mark-room) / var(--pf-mark-shrink)) / 2);
+
+    top: calc(var(--pf-stamp-page-top, 0px) + var(--pf-mark-gap));
+    height: calc(var(--pf-mark-room) / var(--pf-mark-shrink));
+  }
+
+  body:not([class~="isDibella"]) .pf-doc:not(.is-pageless) .pf-page-frame-header:has(.pf-letterhead:not(.is-empty)) > tr.pf-page-margin,
+  body:not([class~="isDibella"]) .pf-doc:not(.is-pageless) .pf-page-frame-footer:has(.pf-footer-spacer:not(.is-empty)) > tr.pf-page-margin {
+    display: none;
+  }
+
+  /* The page body is the narrow-page container in print (see the container queries). The
+     letterhead, the template and the footer meet with no gap (user, 2026-11-12: a 16 px strip
+     under the letterhead in print and the PDF). */
+  .pf-doc {
+    container-type: normal;
+    row-gap: 0;
+  }
+
+  /* A browser's print: the frame's 1 cm top margin row is for the pages after the first; on
+     the first it fell under a first-page letterhead (already at the paper's top edge), a 1 cm
+     strip between it and the template. The frame starts under the letterhead instead. */
+  body:not([class~="isDibella"]) .pf-doc:not(.is-pageless) > .pf-letterhead:not(.is-empty) + .pf-page-frame {
+    margin-top: calc(-1cm / var(--pf-page-zoom, 1));
+  }
+
+  /* A plain block in print, its sections spaced by margins: as a flex column, Chrome 122
+     (Refrens' PDF service) moved the whole page body after a first-page letterhead to page 2 at
+     some sizes (text scale 0.9, 2026-11-06), leaving page 1 with the letterhead alone. */
+  .pf-page-body {
+    display: block;
+    container: pf-doc / inline-size;
+  }
+
+  /* Measured once more with the text a touch wider, as Chrome prints it a little wider than it
+     lays it out (helpers.ts stretchItemTable, flowBreakFills): on only while measuring. */
+  .pf-doc.is-flow-measure .pf-page-frame * {
+    letter-spacing: 0.02em;
+  }
+
+  .pf-doc.is-flow-measure .pf-items,
+  .pf-doc.is-flow-measure .pf-items * {
+    letter-spacing: calc(0.02em - 0.25px);
+  }
+
+  /* .pf-doc first: the paragraph reset (.pf-doc p { margin: 0 }) took the enquiry line's gap. */
+  .pf-doc .pf-page-body > * + * {
+    margin-top: var(--pf-section-gap);
+  }
+
+  /* 24 px from the header to the table and from the table to the bank and totals, as on
+     screen (print = preview, user 2026-11-26). */
+  .pf-doc .pf-page-body > .pf-band + *,
+  .pf-doc .pf-page-body > .pf-bottom {
+    margin-top: 24px;
+  }
+
+  .pf-footer-spacer {
+    padding-top: var(--pf-letterhead-gap);
+    visibility: hidden;
+  }
+
+  .pf-doc .pf-footer-spacer.is-empty {
+    display: none;
+  }
+
+  .pf-letterhead-footer.pf-footer-fixed {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+  }
+
+  /*
+   * The PDF service draws an every-page letterhead and footer in its own page margins (from
+   * data-ceres-page-header / -footer, policy "all"), so those copies hide there; a first-page
+   * letterhead and a last-page footer stay in the document, as the other templates keep them.
+   */
+  body[class~="isDibella"]
+    .pf-doc
+    .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+    display: none;
+  }
+}
+
+/* A Long PDF is not laid out in print media: its stamped letterhead and footer hide there too
+   (user, 2026-11-02: printed twice). */
+body[class~="isDibella"]
+  .pf-doc.is-pageless
+  .no-dibella:is(.invoice-letterhead, .invoice-letterhead-footer) {
+  display: none;
+}
+
+/*
+ * The filler row (helpers.ts stretchItemTable), on screen and in print alike: in print when the
+ * business stretches its tables (.is-stretch), on screen whenever the preview's A4 sheet has
+ * room to fill (user, 2026-10-31). Stretched, the empty row closes the table: the corners move
+ * to it, and the last item's rule goes so the space reads as the table running on, not an empty
+ * box under it (user, 2026-10-26). On screen the Total row stays in the table under it.
+ */
+.pf-doc.is-filled .pf-items .pf-filler {
+  display: table-row;
+}
+
+.pf-doc.is-filled .pf-items > tbody > tr:is(:has(+ .pf-filler), :has(+ tr[style*="none"] + .pf-filler)) > td {
+  --pf-sep: 0 0 transparent;
+
+  border-bottom: 0;
+}
+
+.pf-doc.is-filled .pf-items > tbody:last-of-type > tr:is(:has(+ .pf-filler), :has(+ tr[style*="none"] + .pf-filler)) > td {
+  border-radius: 0;
+}
+
+.pf-doc.is-filled .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr.pf-filler:last-child > td:first-child {
+  border-end-start-radius: var(--pf-radius);
+}
+
+.pf-doc.is-filled .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr.pf-filler:last-child > td:last-child {
+  border-end-end-radius: var(--pf-radius);
+}
+
+/* Stretched, the space closes the table: its bottom rule is the outline's. */
+.pf-doc.is-filled .pf-items:not(:has(+ [data-pf-totals-split])) > tbody:last-of-type > tr.pf-filler:last-child > td {
+  --pf-sep: 0 0 transparent;
+
+  border-bottom: 1px solid var(--pf-close-line, var(--pf-line));
+}
+
+.pf-doc.is-filled .pf-items .pf-filler > td {
+  height: var(--pf-filler-height, 0);
+  padding-block: 0;
+}
+
+/* Not the table's end: the space carries no rule of its own (the separator is a border now,
+   2026-11-12) — an empty space row drew a 1 px line and took that pixel from a full page, a
+   line of the terms went over, and the last-page footer with it (quotation A00052-D). */
+.pf-doc.is-filled .pf-items .pf-filler:not(:last-child) > td {
+  border-bottom: 0;
+}
+
+/* A group's Sub total under the space: the separator above it, at the space's foot (the row
+   above the space gave its own up, so the page's fit is unchanged; user, 2026-11-13: no line
+   between the last item and the Sub total in the PDF). */
+.pf-doc.is-filled .pf-items .pf-filler:has(+ .pf-group-total-row) > td {
+  border-bottom: var(--pf-separator) solid var(--pf-sep-color);
+}
+
+/* A Sub total under the space (helpers.ts placeFiller) stays with it: the summary rows never
+   stretch, nor move to a page of their own (user, 2026-11-02). */
+@media print {
+  .pf-items .pf-filler + .pf-group-total-row {
+    break-before: avoid;
+  }
+}
+
+/* The space carries on the last item's zebra colour, so it reads as that row running on
+   (user, 2026-10-26). */
+.pf-doc.is-filled .pf-items > tbody > tr.is-stripe + .pf-filler > td,
+.pf-doc.is-filled .pf-items > tbody > tr.is-stripe + tr[style*="none"] + .pf-filler > td {
+  background: var(--pf-zebra);
+}
+
+.pf-doc.is-filled .pf-items > tbody > tr.is-stripe + .pf-filler > td:not(:last-child),
+.pf-doc.is-filled .pf-items > tbody > tr.is-stripe + tr[style*="none"] + .pf-filler > td:not(:last-child) {
+  box-shadow: none; /* white rows: no seam to cover, and a shadow would cut the separator */
+}
+
+/*
+ * A box split by a page break closes at the foot of the page and opens again at the top of the
+ * next: its border, corners and padding are drawn on each piece (user, 2026-10-19).
+ */
+@media print {
+  .pf-card {
+    /* stylelint-disable-next-line property-no-vendor-prefix -- Chrome before 130 needs it */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  /* A card that can split (terms, notes, additional info, attachments) lays out as a block:
+     Chrome split a column flex card at its very start, leaving an empty box at the page's
+     foot. The 8 px between its parts moves from the gap to margins. */
+  .pf-bottom-main > .pf-card:not(.pf-bank) {
+    display: block;
+  }
+
+  .pf-bottom-main > .pf-card:not(.pf-bank) > * + * {
+    margin-top: 8px;
+  }
+}
+
+/* The page-break corners (below) are print only. */
+.pf-items-corners {
+  display: none;
+}
+
+/*
+ * Corners at a page break (user request, 2026-10-24): every page's piece of the item table is
+ * rounded, as the whole table is. Chrome 122 (Refrens' PDF service) does not round each piece
+ * of a box broken across pages, but it repeats a table's header and footer on every page:
+ * the header's end cells round its top corners, and an empty footer row draws the bottom
+ * corners over the page's last row, the curve in the rule's colour and the paper outside it.
+ * Where the totals follow the items (splitTotals), the items' last row keeps square corners
+ * (helpers.ts marks its edge cells is-joint-left / is-joint-right), as the totals close the
+ * table with their own.
+ */
+@media print {
+  .pf-items > thead > tr {
+    background: none;
+  }
+
+  /* Cell by cell, in the heading row's 20 % tint (as on screen); each heading overlaps the
+     next by a pixel, so no hairline seam shows. */
+  .pf-items > thead > tr > th {
+    background: var(--pf-head-tint);
+  }
+
+  /* The seams are covered by the middle headings, each over both its neighbours: a rounded end
+     heading's shadow, shifted a pixel, showed past its own curve (a notch at the table's top
+     corner, user 2026-11-13). */
+  .pf-items > thead > tr > th:not(:first-child, :last-child) {
+    box-shadow: 1px 0 0 var(--pf-head-tint), -1px 0 0 var(--pf-head-tint);
+  }
+
+  .pf-items > thead > tr > th:first-child {
+    border-start-start-radius: var(--pf-radius);
+  }
+
+  .pf-items > thead > tr > th:last-child {
+    border-start-end-radius: var(--pf-radius);
+  }
+
+  /*
+   * The heading's outline in one shape over the row, not cell by cell: at a fractional print
+   * size Chrome snaps a square cell's border to the pixel grid but draws a rounded one as a
+   * curve, so the top rule stepped where the corner cells met the others and ran on past the
+   * curves (user, 2026-11-13). Drawn on every page's repeated heading.
+   */
+  .pf-items > thead > tr {
+    position: relative;
+  }
+
+  .pf-items > thead > tr > th {
+    border-color: transparent;
+  }
+
+  .pf-items > thead > tr::after {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--pf-head-tint);
+    border-bottom: 0;
+    border-radius: var(--pf-radius) var(--pf-radius) 0 0;
+    content: "";
+    pointer-events: none;
+  }
+
+  .pf-items > .pf-items-corners {
+    display: table-footer-group;
+  }
+
+  .pf-items > .pf-items-corners td {
+    height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  /*
+   * The page piece's foot in one shape, over the rows (positioned, it paints after them): the
+   * curves, the side rules' ends and the rule between them, in the outline's colour. Drawn as
+   * a rule over each cell, the last row's own separator, painted later, showed instead (a light
+   * line at each page break, running out past the curves; user, 2026-11-13). Its shadow, spread
+   * outward and kept below its top by the clip, is the paper over the rows' square corners;
+   * drawn as shapes, never a radial-gradient (a PDF stores that as a picture, 2026-11-04).
+   * Where the Total row follows in its own table, that table, positioned after it, covers it
+   * with its own top rule.
+   */
+  .pf-items > .pf-items-corners > tr {
+    position: relative;
+  }
+
+  /* The table's last row draws no bottom rule of its own (the shape above draws it, on the same
+     spot): cell by cell, the rounded end cells and the square ones between them landed a hair
+     apart at a fractional print size, a stepped line under the last column (user, 2026-11-13).
+     Only a table with that shape: the split totals' table keeps its own. */
+  .pf-items:has(> .pf-items-corners) {
+    --pf-close-line: transparent;
+  }
+
+  .pf-items > .pf-items-corners > tr::after {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    box-sizing: border-box;
+    height: 10px; /* the side rules start above the curves, over the table's own */
+    border: 0 solid var(--pf-line);
+    border-width: 0 1px 1px;
+    border-radius: 0 0 var(--pf-radius) var(--pf-radius);
+    background: none;
+    box-shadow: 0 0 0 8px var(--pf-paper);
+    clip-path: inset(2px -8px -8px -8px);
+    content: "";
+    pointer-events: none;
+  }
+
+  /* The totals follow: the items' table ends square, a piece at each bottom corner of its last
+     row (helpers.ts markJointCorners) drawn over the curve: the row's ground with the table's
+     side rule and bottom rule, on the line the two tables share. Hung from the last row, not
+     the totals' top (as before 2026-12-28): where only the Total row went over to a new page, a
+     piece hung from it printed there as a stub of side rule above the Total row. */
+  .pf-items[data-pf-totals-split] {
+    position: relative;
+  }
+
+  .pf-items:has(+ [data-pf-totals-split].is-joint-left) td.is-joint-start,
+  .pf-items:has(+ [data-pf-totals-split].is-joint-right) td.is-joint-end {
+    position: relative;
+  }
+
+  .pf-items:has(+ [data-pf-totals-split].is-joint-left) td.is-joint-start::before,
+  .pf-items:has(+ [data-pf-totals-split].is-joint-right) td.is-joint-end::before {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(-1 * var(--pf-joint-bottom, 0px));
+    box-sizing: border-box;
+    width: 9px;
+    height: 10px;
+    border: 0 solid var(--pf-line);
+    background: var(--pf-joint-bg, var(--pf-paper));
+    content: "";
+    pointer-events: none;
+  }
+
+  .pf-items:has(+ [data-pf-totals-split].is-joint-left) td.is-joint-start::before {
+    left: calc(-1 * var(--pf-joint-side, 1px));
+    border-width: 0 0 var(--pf-joint-rule, 1px) 1px;
+  }
+
+  .pf-items:has(+ [data-pf-totals-split].is-joint-right) td.is-joint-end::before {
+    right: calc(-1 * var(--pf-joint-side, 1px));
+    border-width: 0 1px var(--pf-joint-rule, 1px) 0;
+  }
+}
+
+/*
+ * In print the totals sit in a table of their own under the items (helpers.ts splitTotals), so a
+ * page holding only them repeats no item headings. It overlaps the item table by one rule, so
+ * the two meet on a single line.
+ */
+@media print {
+  /* Over the item table's bottom rule by exactly its width, drawing it again as their own top
+     edge (helpers.ts markJointCorners measures it): one line where they meet, and a top edge
+     when the totals start a page. Overlapping by a fixed pixel left the rule covered at one print
+     size and doubled at another (user, 2026-11-03). */
+  .pf-items[data-pf-totals-split] {
+    /* Two rules up: its ground covers the page-break corner row's rule, which lands a hair off
+       the same spot on the last piece (a doubled line), and its own rule is the one drawn. */
+    margin-top: calc(-2 * var(--pf-joint-rule, 1px));
+  }
+
+  /* The totals' ground and top edge are the table's, in one piece: painted cell by cell, some
+     PDF viewers drew each cell's edge as a faint vertical line in the Total row (user,
+     2026-11-03). */
+  /* The rule is drawn one rule down, under a cover in the table's ground: on the item table's
+     own bottom rule (the table sits two rules up, above), where the corner pieces draw theirs,
+     one line; and inside the page where the totals open one (user, 2026-12-28). */
+  /* The totals' table stays whole: only its row went over, the
+     table's box began at the foot of the page above (its top edge there, under the items' last
+     rule), and the piece on the new page printed open at its top (A5 / landscape, user
+     2026-12-28). Whole, it moves with its top edge. */
+  .pf-items[data-pf-totals-split] {
+    break-inside: avoid;
+  }
+
+  .pf-items[data-pf-totals-split] {
+    box-shadow:
+      inset 0 var(--pf-joint-rule, 1px) 0 var(--pf-zebra),
+      inset 0 calc(2 * var(--pf-joint-rule, 1px)) 0 var(--pf-sep-color);
+  }
+
+  .pf-items[data-pf-totals-split] > :is(thead, tbody, tfoot),
+  .pf-items[data-pf-totals-split] > :is(thead, tbody, tfoot) > tr,
+  .pf-items[data-pf-totals-split] > tbody > tr > td {
+    background: none;
+    box-shadow: none;
+  }
+
+  .pf-items td.is-joint-row {
+    --pf-sep: 0 0 transparent;
+
+    border-bottom-color: transparent;
+  }
+
+
+  /* One solid ground under the totals: painted cell by cell, the hairline seams between their
+     empty cells let the stretch column rules (columnRules) show through. */
+
+  /* In the Total row's tint, with the table's rounded foot: the hairline seams between its cells
+     (fractional column widths) showed the paper as vertical lines (user, 2026-11-03). */
+  .pf-items[data-pf-totals-split] {
+    border-end-start-radius: var(--pf-radius);
+    border-end-end-radius: var(--pf-radius);
+    background-color: var(--pf-zebra);
+  }
+
+}
+
+/* ------------------------------------------------------------ phones and tablets */
+
+/*
+ * On a phone or tablet screen the item table reads as on refrens.com's own invoice pages (user
+ * requests, 2026-10-20 and 2026-10-24). fitItemsToScreen (helpers.ts) chooses: on a screen
+ * narrower than 576 px each item reads as a card (is-cards): its number and name across the
+ * top, its codes and description under them, then each column's heading and figure in two
+ * aligned columns (as Bank Details), the last one (the amount) bold. Narrower than an A4 page
+ * (794 px) the headings stay in a row and each item's name and description run across the
+ * table above its figures (is-grid); the columns are shared by every row and sized to their
+ * figures (numbers never wrap), and the table scrolls sideways only when they cannot fit.
+ * Print keeps the table as it is.
+ */
+@media screen {
+  .pf-doc .pf-items-scroll:has(> .pf-items.is-cards) {
+    overflow-x: visible;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid),
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > :is(thead, tbody),
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    display: block;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr > :is(th, td) {
+    --pf-sep: 0 0 transparent;
+
+    border: 0;
+    text-align: start;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > :is(thead, tbody) > tr + tr,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > tbody + tbody > tr:first-child,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > thead + tbody > tr:first-child {
+    border-top: var(--pf-separator) solid var(--pf-sep-color);
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-desc-min,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-filler {
+    display: none;
+  }
+
+  /* An item card: number and name, codes and description, then a line per figure. */
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > thead {
+    display: none;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > tbody > tr {
+    padding: 8px 12px;
+  }
+
+  /* The zebra tint fills the item's whole band, gaps included. */
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > tbody > tr.is-stripe {
+    background: var(--pf-zebra);
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) > tbody > tr > td {
+    background: none;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-name-row, .pf-total-row) {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-name-row, .pf-total-row) > td {
+    grid-column: 1 / -1;
+    padding: 0;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-name-row) > .pf-col-serial {
+    grid-column: 1;
+    font-weight: 600;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-name-row) > :is(.pf-col-name, .pf-col-serial + td) {
+    grid-column: 2;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-total-row) > td[data-label] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 12px;
+    text-align: start;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-total-row) > td[data-label]::before {
+    content: attr(data-label);
+    color: var(--pf-muted);
+    text-align: start;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-total-row) > td[data-label]:empty {
+    display: none;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-total-row) > td[data-label]:last-child {
+    font-weight: 600;
+  }
+
+  /* The name on a line of its own above the figures (Item Name Full Width), the
+     description and the large images under them: the same card, no rule between. */
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-name-row + .pf-item-row,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) :is(.pf-item-row, .pf-detail-row) + :is(.pf-detail-row, .pf-image-row) {
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-detail-row > .pf-col-serial,
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-total-row > .pf-col-serial:empty {
+    display: none;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-group-row {
+    font-weight: 600;
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-total-row {
+    background: var(--pf-fill);
+  }
+
+  .pf-doc .pf-items:is(.is-cards, .is-grid) .pf-total-row > .pf-col-name {
+    font-weight: 600;
+  }
+
+  /* is-grid: one grid for the whole table, every row on its columns (subgrid): the serial,
+     then one column per figure, as wide as its widest figure or heading word and sharing what
+     is left; each item's name and description run across the figure columns above them.
+     Anchored on .pf-items-scroll to outrank the card rules above. */
+  .pf-doc .pf-items-scroll:has(> .pf-items.is-grid) {
+    overflow: auto hidden;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid {
+    display: grid;
+    grid-template-columns: var(--pf-serial-width, 32px) repeat(var(--pf-figures, 1), minmax(min-content, 1fr));
+    width: auto;
+    min-width: min-content; /* wider than the screen only when the figures need it */
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > :is(thead, tbody) {
+    display: contents;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > :is(thead, tbody) > tr {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    gap: 0;
+    padding: 0;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > :is(thead, tbody) > :is(.pf-filler, tr[style*="none"]) {
+    display: none;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > :is(thead, tbody) > tr > :is(th, td) {
+    grid-column: auto;
+    padding: 6px 8px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* The headings' widths are set on each heading for the table's own layout; on the grid each
+     heading takes its column instead, wrapping at its spaces ("GST / Rate") as refrens.com's do. */
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > thead > tr > th {
+    width: auto !important;
+    white-space: normal;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > thead > tr > .pf-col-name {
+    display: none;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid tr > .pf-col-serial {
+    grid-column: 1;
+  }
+
+  /* What runs across the figures: the item's name, its description and images, group rows.
+     Size containment keeps it from widening the figure columns. */
+  .pf-doc .pf-items-scroll > .pf-items.is-grid :is(.pf-item-row, .pf-name-row, .pf-total-row) > :is(.pf-col-name, .pf-col-serial + td) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid :is(.pf-detail-row, .pf-image-row, .pf-group-row) > td:not(.pf-col-serial) {
+    grid-column: 2 / -1;
+    contain: inline-size;
+    padding: 6px 8px;
+    text-align: start;
+    white-space: normal;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > tbody > tr.pf-group-row > td:not(.pf-col-serial) {
+    grid-column: 1 / -1;
+  }
+
+  /* An original image from the frame's start, 8 px all round as in the table (user, 2026-12-28:
+     "keep the image within the layout"), not indented under the serial column. */
+  .pf-doc .pf-items-scroll > .pf-items.is-grid > tbody > tr.pf-image-row > td:not(.pf-col-serial) {
+    grid-column: 1 / -1;
+    padding: 8px;
+  }
+
+  /* The first figure under the first heading; the rest follow in order. */
+  .pf-doc .pf-items-scroll > .pf-items.is-grid tr > :nth-child(1 of :not(.pf-col-serial, .pf-col-name)) {
+    grid-column-start: 2;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid :is(.pf-item-row, .pf-total-row) > td[data-label] {
+    display: block;
+    text-align: center;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid :is(.pf-item-row, .pf-total-row) > td[data-label]::before {
+    content: none;
+  }
+
+  .pf-doc .pf-items-scroll > .pf-items.is-grid :is(.pf-item-row, .pf-total-row) > td[data-label]:empty,
+  .pf-doc .pf-items-scroll > .pf-items.is-grid .pf-total-row > .pf-col-serial:empty {
+    display: block;
+  }
+}
+
+
+/*
+ * The totals on a phone screen come straight after the items (user request, 2026-10-24): the
+ * right column's boxes join the bottom's own column, the totals first, then the cards, then the
+ * signature. Print keeps the totals beside or under the cards (an A5 page is as narrow).
+ */
+@media screen {
+  @container pf-doc (width < 600px) {
+    .pf-bottom-side {
+      display: contents;
+    }
+
+    /* The totals first; the amount in words opens the left column right after them. */
+    .pf-bottom-side > .pf-totals-table {
+      order: -1;
+    }
+  }
+}
+
+/*
+ * The summaries on a phone screen (user request, 2026-10-24): fitItemsToScreen (helpers.ts)
+ * marks them is-stacked under 576 px and gives each cell its column's heading. Each row of the
+ * table reads as heading | figure pairs, one per column, one under another, in the table's own
+ * design: the title above it as on a wide screen, each heading cell in the theme colour with
+ * white medium text and the header's light rules (as the table's header row), each figure as
+ * a body cell, the footer's Total across the box in the totals' fill, the words row last.
+ * Rounded corners, no grey rule beside the theme-coloured headings. Print keeps the tables as
+ * they are.
+ */
+@media screen {
+  .pf-doc .pf-widget-table.is-stacked .ceres-table,
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot),
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr {
+    display: block;
+    width: 100%;
+  }
+
+  /* The outline on the figures' side and under the box; the headings' side has none. */
+  .pf-doc .pf-widget-table.is-stacked .ceres-table-section > .ceres-table {
+    border: 1px solid var(--pf-line);
+    border-top: 0;
+    border-inline-start: 0;
+    border-radius: 0;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > thead {
+    display: none;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td {
+    display: block;
+    padding: 6px 8px;
+    border: 0;
+    border-top: 1px solid var(--pf-line);
+    border-radius: 0;
+    text-align: center;
+  }
+
+  /* Heading | figure, two halves; a long figure widens its half. */
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label] {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 8px;
+    align-items: center;
+    padding: 0 8px 0 0;
+  }
+
+  /* The heading cell as the table's header: the 20 % tint, theme-coloured text, light rules. */
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td[data-label]::before {
+    content: attr(data-label);
+    align-self: stretch;
+    margin-top: -1px;
+    padding: 6px 8px;
+    border-top: 1px solid var(--pf-line);
+    background: var(--pf-head-tint);
+    color: var(--pf-ink);
+    font-weight: 500;
+    white-space: normal;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > tbody:first-of-type > tr:first-child > td[data-label]:first-child::before {
+    border-top-color: var(--pf-line);
+  }
+
+  /* The footer's Total across the box, in the totals' fill. */
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > tfoot > tr > td:not([data-label], .ceres-table-words) {
+    font-weight: 600;
+  }
+
+  /* A payment's amount in the business's currency, under the amount. */
+  .pf-doc .pf-widget-table.is-stacked td[data-label] > .pf-payment-converted {
+    grid-column: 2;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked td[data-label]:has(> .pf-payment-converted)::before {
+    grid-row: span 2;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked :is(.pf-stock-table, .pf-payments-table) td:not(.pf-num) {
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .pf-doc .pf-widget-table.is-stacked .ceres-table .ceres-table-words {
+    text-align: start;
+  }
+
+  /* An empty cell (the footer under a rate, a batch with no maker) prints no line. */
+  .pf-doc .pf-widget-table.is-stacked .ceres-table > :is(tbody, tfoot) > tr > td:empty {
+    display: none;
+  }
+}
+
+/* A Long PDF: the service stamps the letterhead and footer on its one page, with no page
+   frame to hold room for them: the same 24 px gap on the page body (user, 2026-11-25). */
+body[class~="isDibella"] .pf-doc.is-pageless:has(> .pf-letterhead.no-dibella:not(.is-empty)) .pf-page-body {
+  padding-top: var(--pf-letterhead-gap);
+}
+
+body[class~="isDibella"] .pf-doc.is-pageless:has(.pf-letterhead-footer.no-dibella:not(.is-empty)) .pf-page-body {
+  padding-bottom: var(--pf-letterhead-gap);
+}

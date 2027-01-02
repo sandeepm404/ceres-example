@@ -266,11 +266,11 @@
                         </td>
                       </tr>
                       {{#if imageRow}}
-                        <tr class="mm-image-row mm-group-image-row">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                        {{#each originalImages}}<tr class="mm-image-row mm-group-image-row">
+                          <td colspan="{{../colspan}}">
+                            <img class="mm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                           </td>
-                        </tr>
+                        </tr>{{/each}}
                       {{/if}}
                     {{else}}
                       <tr class="mm-item-row{{#if isStripe}} is-stripe{{/if}}{{#if isRich}} is-rich{{/if}}{{#if isGroupTotal}} mm-group-total-row{{/if}}" data-testid="item-row" data-item-index="{{itemIndex}}">
@@ -308,11 +308,11 @@
                       {{/if}}
                       {{#if imageRow}}
                         {{!-- Original images: their own row under the item, across the whole table. --}}
-                        <tr class="mm-image-row{{#if isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{itemIndex}}">
-                          <td colspan="{{colspan}}">
-                            {{#each originalImages}}<img class="mm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />{{/each}}
+                        {{#each originalImages}}<tr class="mm-image-row{{#if ../isStripe}} is-stripe{{/if}}" data-testid="item-detail-row" data-item-index="{{../itemIndex}}">
+                          <td colspan="{{../colspan}}">
+                            <img class="mm-large-image" data-testid="large-image" src="{{this}}" alt="{{../name}}" referrerpolicy="no-referrer" />
                           </td>
-                        </tr>
+                        </tr>{{/each}}
                       {{/if}}
                     {{/if}}
                   {{/each}}
@@ -360,11 +360,13 @@
                             (helpers.ts placeScanTitle). --}}
                       <div class="mm-upi-qr-box">
                         <span class="mm-section-title mm-scan-title mm-scan-below" aria-hidden="true">{{view.bank.upi.scanLabel}}</span>
+                        {{!-- The limit note above the QR (user, 2026-12-22, as the Professional template). --}}
+                        {{#if view.bank.upi.note}}<p class="mm-upi-note">{{view.bank.upi.note}}</p>{{/if}}
                         <img class="mm-upi-qr" data-testid="upi-qr" src="{{view.bank.upi.qr}}" alt="{{view.bank.upi.label}} {{view.bank.upi.id}}" />
                       </div>
                     {{/if}}
                   </div>
-                  {{#if view.bank.upi.note}}<p class="mm-upi-note">{{view.bank.upi.note}}</p>{{/if}}
+                  {{#unless view.bank.upi.qr}}{{#if view.bank.upi.note}}<p class="mm-upi-note">{{view.bank.upi.note}}</p>{{/if}}{{/unless}}
                 </div>
               </section>
             {{else}}

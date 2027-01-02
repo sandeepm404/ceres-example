@@ -11,6 +11,8 @@ import {
   withMoneyDefaults,
   withRefrensDefaults,
   withTemplateSettings,
+  withSharedVisibility,
+  registerMarkdownRedraw,
 } from "./helpers";
 import "./styles.css";
 // Register only the widgets template.hbs uses.
@@ -38,6 +40,7 @@ registerEnterprisePrint();
 registerEnterpriseImages();
 registerEnterpriseThemeContrast();
 registerEnterpriseWords();
+registerMarkdownRedraw();
 
 // Export template to global for main renderer to consume
 // Host template settings onto the document, the shared normalizer, then the document's
@@ -46,8 +49,10 @@ window.CeresTemplateDataMapper = ((
   payload: Parameters<typeof normalizeInvoiceTemplateState>[0]
 ) =>
   withMoneyDefaults(
-    normalizeInvoiceTemplateState(
-      withGstColumnLabels(withRefrensDefaults(withTemplateSettings(payload)))
+    withSharedVisibility(
+      normalizeInvoiceTemplateState(
+        withGstColumnLabels(withRefrensDefaults(withTemplateSettings(payload)))
+      )
     )
   )) as any;
 window.CeresTemplate = template;

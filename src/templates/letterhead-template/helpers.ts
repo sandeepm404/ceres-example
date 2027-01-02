@@ -4229,6 +4229,8 @@ export const mapPrint = (state: UnknownRecord) => {
     sideMargin: compactDecimal(sideMarginPx),
     // The paper's width in px, as printed (placeStampRoom).
     paperWidth: compactDecimal((paperMm / 25.4) * 96),
+    // The paper's height in px, as printed (stretchPrintRules: the PDF service's page height).
+    paperHeight: compactDecimal((paperHeightMm / 25.4) * 96),
     // The paper as a browser's own print must take it (applyBrowserPrintPage): the document's
     // size and orientation, A4 portrait by default. Without it Chrome printed on its dialog's
     // default paper (Letter) and the table stretched for A4 stopped short (user, 2026-11-28).
@@ -5134,11 +5136,19 @@ const TOTALS_GROUPS = ":scope > tbody.lh-items-total";
  * curve. Read off the layout, as a description or a name row's serial cell may be the one at
  * the edge.
  */
-const JOINT_CLASSES = ["is-joint-left", "is-joint-right", "is-joint-row"];
+const JOINT_CLASSES = [
+  "is-joint-left",
+  "is-joint-right",
+  "is-joint-row",
+  "is-joint-start",
+  "is-joint-end",
+];
 
 const clearJointCorners = (root: ParentNode): void => {
   root
-    .querySelectorAll<HTMLElement>(".is-joint-left, .is-joint-right")
+    .querySelectorAll<HTMLElement>(
+      ".is-joint-left, .is-joint-right, .is-joint-row, .is-joint-start, .is-joint-end"
+    )
     .forEach((cell) => {
       cell.classList.remove(...JOINT_CLASSES);
       [
@@ -5146,6 +5156,7 @@ const clearJointCorners = (root: ParentNode): void => {
         "--lh-joint-below",
         "--lh-joint-bottom",
         "--lh-joint-side",
+        "--lh-joint-rule",
       ].forEach((name) => cell.style.removeProperty(name));
     });
 };
@@ -5188,6 +5199,29 @@ const markJointCorners = (
   const left = last.reduce((a, b) => (b.box.left <= a.box.left ? b : a));
   const ground = groundOf(left.cell);
   if (ground) totals.style.setProperty("--lh-joint-bg", ground);
+  // The corner pieces hang from the last row's edge cells (styles.css): a row never splits, so
+  // they print on the page the items end on (hung from the totals' table, Chrome 122 drew them
+  // above a Total row that opened the next page, a stub of side rule; user 2026-12-28). Their
+  // ground and the cells' own rule widths, to sit on the edges.
+  const right = last.reduce((a, b) => (b.box.right >= a.box.right ? b : a));
+  (
+    [
+      [left, "is-joint-start", "borderLeftWidth"],
+      [right, "is-joint-end", "borderRightWidth"],
+    ] as const
+  ).forEach(([at, name, side]) => {
+    const style = getComputedStyle(at.cell);
+    at.cell.classList.add(name);
+    if (ground) at.cell.style.setProperty("--lh-joint-bg", ground);
+    at.cell.style.setProperty(
+      "--lh-joint-side",
+      `${parseFloat(style[side]) || 0}px`
+    );
+    at.cell.style.setProperty(
+      "--lh-joint-bottom",
+      `${parseFloat(style.borderBottomWidth) || 0}px`
+    );
+  });
   // The item table's bottom rule as it is drawn (the print zoom makes it a fraction of a pixel):
   // the totals overlap it by exactly that and draw it again, so the two meet on one line
   // whether they follow on the same page or start the next one (user, 2026-11-03).
@@ -5205,9 +5239,12 @@ const markJointCorners = (
   const zoom =
     left.box.width /
       ((left.cell as HTMLElement).offsetWidth || left.box.width || 1) || 1;
-  totals.style.setProperty(
-    "--lh-joint-rule",
-    `${compactDecimal(Math.max(rule || separator, separator / zoom))}px`
+  const jointRule = `${compactDecimal(
+    Math.max(rule || separator, separator / zoom)
+  )}px`;
+  totals.style.setProperty("--lh-joint-rule", jointRule);
+  [left.cell, right.cell].forEach((cell) =>
+    cell.style.setProperty("--lh-joint-rule", jointRule)
   );
   // A table too wide for the page is cut off at its box (user, 2026-11-01): a corner past that
   // edge is not on the paper, and Chrome 122 let such a mark escape the cut, so the PDF service
@@ -5692,8 +5729,13 @@ export const prepareBrowserPrint = (
     withPrintRules(width, () => {
       // Laid out wider by the 75 % print base, so it still fills the page (styles.css).
       doc.style.width = `calc(${width}px / var(--lh-print-scale, 1))`;
+      // The image caps divide the page's vh by the renderer's html zoom (--lh-vh-scale,
+      // styles.css), a vh being drawn that much taller under it in print; the page's height
+      // here is in layout px, so the vh is taken that much taller to match (as Professional).
+      const vhScale = drawnPrintZoom();
+      doc.style.setProperty("--lh-vh-scale", compactDecimal(vhScale));
       if (pageHeight > 0)
-        doc.style.setProperty("--lh-vh", `${pageHeight / 100}px`);
+        doc.style.setProperty("--lh-vh", `${(pageHeight * vhScale) / 100}px`);
       withPrintMedia(() => {
         // What the page frame's repeated header and footer (every-page letterhead, footer,
         // margin rows) take from every page: a large image is capped to the room left, so an
@@ -5832,7 +5874,7 @@ export interface FlowUnit {
   first?: boolean;
   // After the frame (a last-page footer): runs to the page's foot.
   tail?: boolean;
-  // Images sized by the page's height (55vh, styles.css), as measured and uncapped.
+  // Images sized by the page's height (80vh, styles.css), as measured and uncapped.
   images?: FlowImage[];
   // Cards side by side (or one) that break between their lines (styles.css lh-split-frame).
   cards?: FlowCard[];
@@ -5874,9 +5916,28 @@ export const cutCards = (
     : { rest: Math.max(...rests) };
 };
 
-// styles.css .lh-large-image in print: 55 % of the page's height, 600 px at most.
-const LARGE_IMAGE_SHARE = 0.55;
-const LARGE_IMAGE_CAP = 600;
+// styles.css .lh-large-image in print: 80 % of the page's height, 1400 px at most (user,
+// 2026-12-22, as the Professional template; 55 % and 600 px before).
+const LARGE_IMAGE_SHARE = 0.8;
+const LARGE_IMAGE_CAP = 1400;
+
+/*
+ * What a page holds besides an original image in print (as the Professional template,
+ * 2026-12-28): the page frame's repeated header and footer (a browser print's every-page
+ * letterhead and footer, the PDF service's stamp room), the item table's repeated heading and
+ * closing corners, the image row's padding. At 80 % of the page the picture ran past the page's
+ * foot under an every-page letterhead: Chrome cut it at the break, its rest on the next page,
+ * an empty piece of table between. Never taller than the page less these (styles.css
+ * --lh-image-max). `repeat` is --lh-repeat-height where a browser's print set it (the 80 %
+ * share is of the page less it), `zoom` the renderer's html zoom a page's vh is divided by
+ * (styles.css --lh-vh-scale). Set by stretchItemTable in print; none on screen.
+ */
+const IMAGE_ROOM_SLACK = 40;
+let imageFrame = { room: 0, repeat: 0, zoom: 1 };
+
+export const setImageFrame = (room: number, zoom: number, repeat = 0): void => {
+  imageFrame = { room, repeat, zoom: zoom > 0 ? zoom : 1 };
+};
 
 /*
  * An item's original images are capped by the page's height, so their height is the page's,
@@ -5884,6 +5945,7 @@ const LARGE_IMAGE_CAP = 600;
  * (100vh), images on one line taking the tallest's height, and every unit after it moved.
  */
 export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
+  const page = vh / imageFrame.zoom;
   let moved = 0;
   return units.map((unit) => {
     const top = unit.top + moved;
@@ -5895,7 +5957,12 @@ export const flowAtHeight = (units: FlowUnit[], vh: number): FlowUnit[] => {
       line.measured = Math.max(line.measured, image.measured);
       line.now = Math.max(
         line.now,
-        Math.min(image.natural, LARGE_IMAGE_SHARE * vh, LARGE_IMAGE_CAP)
+        Math.min(
+          image.natural,
+          LARGE_IMAGE_SHARE * (page - imageFrame.repeat),
+          imageFrame.room > 0 ? Math.max(0, page - imageFrame.room) : Infinity,
+          LARGE_IMAGE_CAP
+        )
       );
       lines.set(key, line);
     });
@@ -5948,6 +6015,8 @@ const flowAt = (length: FlowLength, page: number): number =>
 // Kept back from the page's foot where the table ends a page the content after it does not
 // share (flowFiller), on top of the stretch's own slack.
 const NEXT_PAGE_KEEP = 24;
+// Room under what follows the table on its page below which it is taken to move on (flowFiller).
+const NEAR_FIT = 24;
 
 /*
  * A unit that ends this close to its page's end, either side, may fall on either page as it
@@ -6002,12 +6071,24 @@ const placeUnits = (
     const bottom = (): FlowLength => ({ c: unit.bottom + shift.c, k: shift.k });
     let broken = false;
     let startPage = index;
+    let stall = Infinity;
     for (
       let guard = 0;
       guard < 200 &&
       flowAt(bottom(), page) > flowAt(regionEnd(index, unit), page) + 0.5;
       guard += 1
     ) {
+      // Every step has to bring the unit nearer its page: on a page with no room left for it
+      // (short heights in the browser-print rules, where the letterhead room and a repeated
+      // heading fill the page) it walked 200 empty pages per unit, and printing froze
+      // (Letterhead and Minimal, invoice 0036 and quotation 01236, 2026-12-29).
+      const over =
+        flowAt(bottom(), page) - flowAt(regionEnd(index, unit), page);
+      if (over >= stall - 0.5) {
+        cutAt = Math.min(cutAt, at);
+        break;
+      }
+      stall = over;
       const begin = pageStart(index, unit);
       const firstOnPage = flowAt(top(), page) <= flowAt(begin, page) + 1;
       const near =
@@ -6023,10 +6104,18 @@ const placeUnits = (
         broken = true;
         // Cut between the cards' lines (none fits on a page of its own: cut at its foot, as
         // Chrome does): the row goes on at the next page's top with what is left of it.
+        // What joined the cards' row below them (the item table's heading and first row, kept
+        // with the transport card) goes on with the cards' rest: left out, every page after it
+        // was planned a row too high and a stretch gap printed an empty piece of table
+        // (invoice DVT-0926-98, 2026-12-29).
+        const below = Math.max(
+          0,
+          unit.bottom - Math.max(...unit.cards.map((card) => card.bottom))
+        );
         index += 1;
-        const rest =
-          cardCut?.rest ??
-          unit.bottom -
+        const rest = cardCut
+          ? cardCut.rest + below
+          : unit.bottom -
             (flowAt(regionEnd(index - 1, unit), page) - flowAt(shift, page));
         shift = { c: head + rest - unit.bottom, k: index };
       } else if (!unit.fluid && !firstOnPage) {
@@ -6105,6 +6194,25 @@ export const flowFiller = (
   const after = placed
     .slice(anchor + 1)
     .filter((unit) => unit.page === at.page);
+  /*
+   * The block right under the table fits on its page by a hair: Chrome lays out a few px apart
+   * from the measure, and where it moved the totals on after all the table ended half way down
+   * the page, nothing under it (user, 2026-12-22, as the Professional template, 42b20b6). Sent
+   * on to the next page deliberately, the table running down this one.
+   */
+  const following = units[anchor + 1];
+  if (
+    !lastPageOnly &&
+    following &&
+    !following.fluid &&
+    !following.tail &&
+    placed[anchor + 1]?.page === at.page &&
+    flowAt(roomBelow(placed[anchor + 1]), page) < NEAR_FIT
+  ) {
+    const kept = roomBelow(at);
+    const rest = { c: kept.c - NEXT_PAGE_KEEP, k: kept.k };
+    return flowAt(rest, page) > 0 ? rest : undefined;
+  }
   /*
    * What follows the table starts on the next page: the table still runs down this page (user,
    * 2026-11-04: half a page left empty under it), short of its foot by NEXT_PAGE_KEEP. A space
@@ -6198,8 +6306,14 @@ const flowUnits = (
         el.querySelectorAll<HTMLImageElement>("img.lh-large-image")
       ).map((img) => {
         const at = box(img);
+        // The cell's width, or the frame's visible width where the table runs wider than its
+        // frame (styles.css .lh-large-image, 100cqw less the padding and the side rules).
+        const frame = img.closest(".lh-items-scroll");
         const room =
-          (img.parentElement?.getBoundingClientRect().width || 0) / scale;
+          Math.min(
+            img.parentElement?.getBoundingClientRect().width || 0,
+            frame ? frame.getBoundingClientRect().width - 18 * scale : Infinity
+          ) / scale;
         // styles.css draws it the row's full width (width: 100%), a small photo scaled up too:
         // capped at its own size, a 500 px photo printed 140 px taller than reckoned, the page's
         // fill ran over and the table's foot printed on a page of its own (invoice 0024,
@@ -6625,20 +6739,8 @@ const A4_ASPECT = 297 / 210;
 
 const stretchOnScreen = (doc: HTMLElement, filler: HTMLElement): void => {
   const table = filler.closest<HTMLElement>(".lh-items");
-  const pageless = doc.classList.contains("is-pageless");
-  /*
-   * A Long PDF in the PDF service is laid out on screen, but a document shorter than one sheet
-   * still prints on a whole sheet of its paper: the table runs down to that sheet's foot, as a
-   * one-page PDF's does (Tabloid receipt A000147 ended 360 pt above the foot, 2026-12-01).
-   * Longer than a sheet, the page is as tall as the content: nothing to fill. In the preview a
-   * Pageless document is left as it is.
-   */
-  const servicePageless =
-    pageless &&
-    document.body?.classList.contains("isDibella") &&
-    doc.classList.contains("is-stretch");
   if (
-    (pageless && !servicePageless) ||
+    doc.classList.contains("is-pageless") ||
     table?.classList.contains("is-cards") ||
     table?.classList.contains("is-grid")
   ) {
@@ -6648,14 +6750,7 @@ const stretchOnScreen = (doc: HTMLElement, filler: HTMLElement): void => {
   if (sheet <= 0 || browserPrinting) return;
   const flow = measureFlow(doc, filler, false);
   if (!flow) return;
-  const docStyle = getComputedStyle(doc);
-  const page = servicePageless
-    ? (parseFloat(docStyle.getPropertyValue("--lh-browser-print-height")) ||
-        sheet * A4_ASPECT) -
-      (parseFloat(docStyle.paddingTop) || 0) -
-      (parseFloat(docStyle.paddingBottom) || 0) -
-      STRETCH_SLACK
-    : sheet * A4_ASPECT;
+  const page = sheet * A4_ASPECT;
   // Only where the whole document is one sheet: the preview shows no sheet edges, so space
   // filling a sheet's foot with more content below read as a stray gap above the totals
   // (user, 2026-11-03, twice). Print fills each page's foot (pages show).
@@ -6708,7 +6803,15 @@ export const stretchPrintRules = (
    * browser's print only; the PDF service is in print media before the template runs and
    * cannot measure a page there.
    */
-  footerMargin?: number
+  footerMargin?: number,
+  /*
+   * The page's own height (its 100vh) for a print media height. The PDF service's page margins
+   * print under the html zoom while the media query's height is the paper less the margins as
+   * given (Chrome 153, 2026-12-31: margin 147 px printed 117 at text scale 0.8, media height
+   * 829 px, 100vh 889 px): at a text scale under 1 the page holds more than the media
+   * height says, and rows planned onto the next page fitted the one before.
+   */
+  vhOf: (height: number) => number = (height) => height
 ): string => {
   const widthQuery = pageWidth
     ? ` and (min-width: ${Math.floor(
@@ -6724,9 +6827,10 @@ export const stretchPrintRules = (
     } ${Math.abs(c)}px))`;
   };
   const body = (height: number): string => {
-    const page = height / zoom;
+    const vh = vhOf(height);
+    const page = vh / zoom;
     const pageLayout = { ...layout, page };
-    const sized = flowAtHeight(units, height);
+    const sized = flowAtHeight(units, vh);
     const parts: string[] = [];
     /*
      * The space under the last item by the smaller of the two measures (as the E-commerce
@@ -6737,7 +6841,7 @@ export const stretchPrintRules = (
     const narrowRoom = flowFiller(sized, anchor, pageLayout);
     const wideRoom =
       wide && wide.length === units.length
-        ? flowFiller(flowAtHeight(wide, height), anchor, pageLayout)
+        ? flowFiller(flowAtHeight(wide, vh), anchor, pageLayout)
         : narrowRoom;
     const room =
       narrowRoom && wideRoom
@@ -6757,7 +6861,7 @@ export const stretchPrintRules = (
       const narrowPlaced = placeUnits(sized, pageLayout);
       const widePlaced =
         wide && wide.length === units.length
-          ? placeUnits(flowAtHeight(wide, height), pageLayout)
+          ? placeUnits(flowAtHeight(wide, vh), pageLayout)
           : narrowPlaced;
       const last = units.length - 1;
       const ends = [narrowPlaced, widePlaced].map((at) => at.placed[last]);
@@ -6767,10 +6871,7 @@ export const stretchPrintRules = (
       // pushed onto a page of its own.
       const unsure =
         Math.min(narrowPlaced.cut, widePlaced.cut, narrowPlaced.doubt) <= last;
-      // Always BREAK_SLACK back from the foot: the planner's room came out up to ~20 px larger
-      // than Chrome's, and a footer pushed a few px too far printed alone on a page of its own
-      // (invoice A000135 at text scale 0.9, 2026-12-01) — far worse than ending a little short.
-      const footerKeep = Math.max(BREAK_SLACK, slack, unsure ? BREAK_SLACK : 0);
+      const footerKeep = unsure ? Math.max(BREAK_SLACK, slack) : slack;
       // The stretched table already runs to the foot of the last page: nothing to add.
       const stretchedThere =
         fillsLastPage &&
@@ -6846,7 +6947,7 @@ export const stretchPrintRules = (
     };
     if (wide && sameHead) {
       const narrowSplit = splitTall(sized);
-      const wideSplit = splitTall(flowAtHeight(wide, height));
+      const wideSplit = splitTall(flowAtHeight(wide, vh));
       const splitAnchor = narrowSplit.at;
       const narrowUnits = narrowSplit.list;
       const wideSized = wideSplit.list;
@@ -6990,6 +7091,42 @@ const placeFiller = (filler: HTMLElement): void => {
   if (before && before !== filler) before.before(filler);
 };
 
+/*
+ * The original images' room on a page in print (setImageFrame, styles.css --lh-image-max): the
+ * page less its repeated header and footer, the item table's repeated heading and closing
+ * corners, and IMAGE_ROOM_SLACK; `zoom` is the renderer's html zoom the page's vh is divided by.
+ */
+const placeImageRoom = (
+  doc: HTMLElement,
+  table: HTMLTableElement | null,
+  flow: { layout: Omit<FlowLayout, "page">; scale: number } | undefined,
+  zoom: number
+): void => {
+  const repeat =
+    parseFloat(doc.style.getPropertyValue("--lh-repeat-height")) || 0;
+  if (!flow || !table?.querySelector(".lh-large-image")) {
+    setImageFrame(0, zoom, repeat);
+    doc.style.removeProperty("--lh-image-max");
+    return;
+  }
+  const height = (el: Element | null | undefined) =>
+    el && getComputedStyle(el).display !== "none"
+      ? el.getBoundingClientRect().height / flow.scale
+      : 0;
+  const room = Math.ceil(
+    flow.layout.head +
+      flow.layout.foot +
+      height(table.tHead) +
+      height(table.querySelector(":scope > tfoot.lh-items-corners")) +
+      IMAGE_ROOM_SLACK
+  );
+  setImageFrame(room, zoom, repeat);
+  doc.style.setProperty(
+    "--lh-image-max",
+    `max(0px, calc(100 * var(--lh-vh, 1vh) / var(--lh-vh-scale, 1) - ${room}px))`
+  );
+};
+
 export const stretchItemTable = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".lh-doc");
   const filler = doc?.querySelector<HTMLElement>(".lh-items .lh-filler");
@@ -7007,9 +7144,13 @@ export const stretchItemTable = (root: ParentNode = document): void => {
   wrap?.style.removeProperty("--lh-column-rules");
   wrap?.style.removeProperty("--lh-column-rule-color");
   if (!printing) {
+    setImageFrame(0, 1);
     stretchOnScreen(doc, filler);
     return;
   }
+  // The original images' cap first: every measure below lays them out at it.
+  doc.style.setProperty("--lh-vh-scale", compactDecimal(printZoom()));
+  placeImageRoom(doc, table, measureFlow(doc, filler, true), printZoom());
   const footer = doc.querySelector<HTMLElement>(
     ".lh-page-body > .lh-letterhead-footer:not(.lh-footer-fixed):not(.lh-footer-spacer):not(.is-empty)"
   );
@@ -7096,6 +7237,17 @@ export const stretchItemTable = (root: ParentNode = document): void => {
           ),
         ]
       : undefined;
+  // The PDF service's page margins print under the html zoom (stretchPrintRules vhOf).
+  const paperHeight = parseFloat(doc.dataset.lhPaperHeight || "");
+  const vhOf =
+    document.body?.classList.contains("isDibella") &&
+    !doc.classList.contains("is-pageless") &&
+    paperHeight > 0 &&
+    // Under 1 only: measured at 0.8 (Chrome 153); at 1.2 the planned pages printed an empty
+    // piece of item table (Professional quotation BGMSC, 2026-12-31), so they stay as before.
+    htmlZoom < 1
+      ? (height: number) => paperHeight - (paperHeight - height) * htmlZoom
+      : undefined;
   const css = flow
     ? stretchPrintRules(
         flow.units,
@@ -7105,7 +7257,8 @@ export const stretchItemTable = (root: ParentNode = document): void => {
         slack,
         pageWidth,
         wide?.units,
-        footerMargin
+        footerMargin,
+        vhOf
       )
     : "";
   if (style.textContent !== css) style.textContent = css;
@@ -7313,27 +7466,7 @@ export const fitCards = (root: ParentNode = document): void => {
   });
 };
 
-/*
- * A logo that draws at 0 x 0 (user, 1 Dec: "logo is not fetching"): an SVG with only a viewBox
- * has a shape but no size of its own, so the band's auto column gave it no width. It loaded
- * fine; it takes the standard logo width instead (styles.css .lh-logo img.is-sizeless). A
- * logo with its own size keeps it.
- */
-const markSizelessLogo = (root: ParentNode): void => {
-  root.querySelectorAll<HTMLImageElement>(".lh-logo img").forEach((img) => {
-    if (
-      img.complete &&
-      img.naturalWidth > 0 &&
-      !img.classList.contains("is-broken") &&
-      !img.classList.contains("is-sizeless") &&
-      img.getBoundingClientRect().width === 0
-    )
-      img.classList.add("is-sizeless");
-  });
-};
-
 export const fitItemsToScreen = (root: ParentNode = document): void => {
-  markSizelessLogo(root);
   removeHiddenSymbol(root);
   releaseTallFooter(root);
   fitDetails(root);
@@ -7389,6 +7522,9 @@ export const fitItemsToScreen = (root: ParentNode = document): void => {
 const SUMMARY_EVEN =
   '.lh-widget-table:is([data-section="hsn"], [data-section="tax-summary"]) .ceres-table';
 
+const compactSummaryShare = (share: number): number =>
+  Math.round(share * 1000) / 1000;
+
 export const evenSummaryColumns = (root: ParentNode = document): void => {
   root.querySelectorAll<HTMLTableElement>(SUMMARY_EVEN).forEach((table) => {
     const columns = Math.max(
@@ -7404,6 +7540,12 @@ export const evenSummaryColumns = (root: ParentNode = document): void => {
     if (!columns) return;
     table.querySelectorAll<HTMLTableCellElement>("td, th").forEach((cell) => {
       if (cell.colSpan > columns) cell.colSpan = columns;
+      // Each column's even share, as a width the table may still widen for an amount that
+      // needs more (never on one line over the next cell).
+      if (cell.colSpan <= 20)
+        cell.style.width = `${compactSummaryShare(
+          (100 * cell.colSpan) / columns
+        )}%`;
     });
     table.classList.add("is-even");
   });
@@ -7443,8 +7585,15 @@ const runPrintLayoutIfPrinting = (): void => {
  * and footer, styles.css .lh-stamp-room); none on A4 portrait or narrower.
  */
 const A4_PORTRAIT_WIDTH = (210 / 25.4) * 96;
-/* px kept between a stamped letterhead / footer and the content (placeStampRoom). */
-const STAMP_SLACK = 4;
+/* px kept between a stamped letterhead / footer and the content (placeStampRoom): the standard
+   24 px gap, as everywhere else (user, 2026-12-28, Professional: "too much connected"). */
+// No extra room between a stamped letterhead/footer and the content (user, 2026-12-29: the
+// 24 px gap asked for on 2026-12-28 undone, not needed).
+const STAMP_GAP = 0;
+
+// The service sizes the stamp margin as if each side margin were at least 30 px (Narrow 0.5
+// included): DVT-0926-98 and A00052-A real PDFs, margin 147.5 px for a 0.2 letterhead.
+const SERVICE_MIN_STAMP_SIDE = 30;
 
 export const placeStampRoom = (root: ParentNode = document): void => {
   const doc = root.querySelector<HTMLElement>(".lh-doc");
@@ -7457,7 +7606,9 @@ export const placeStampRoom = (root: ParentNode = document): void => {
   // Chrome lays the service's page margins out under the html zoom (the text scale): at 0.8
   // a margin the letterhead's height came out 80 % of it, and the title ran under the stamp
   // (real PDF, quotation A00052-D, 2026-11-25).
-  const marginZoom = printZoom();
+  // Real cerespdf PDFs (Chrome 148, 30 Dec 2026): the stamp margin shrinks with a text scale
+  // under 1 but never grows past 1 (A00052-A at 1.1: margin 148 px, not 163).
+  const marginZoom = Math.min(1, printZoom());
   // The side margin at either edge of the paper, in paper px (mapPrint, 30 px per step).
   const side = parseFloat(doc.dataset.lhSideMargin || "") || 0;
   const room = (img: HTMLImageElement | null): number => {
@@ -7477,12 +7628,18 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     // the image is at the A4 portrait width less both side margins, and Chrome draws that
     // margin under the html zoom (real PDF of quotation LTG3443, 2026-11-30: margin 110 pt,
     // stamp 119 pt, so the stamp covered the top of every page; at text scale 0.8 by 40 pt).
-    // The room is the difference, plus 4 px so no row's edge touches the stamp.
+    // The room is the stamp's reach past its margin, then the standard 24 px gap between the
+    // letterhead or footer and the content, in the document's own px.
     const aspect = img.naturalHeight / img.naturalWidth;
     const stamp = paper * aspect;
     const margin =
-      Math.max(0, A4_PORTRAIT_WIDTH - 2 * side) * aspect * marginZoom;
-    return stamp > margin ? (stamp - margin + STAMP_SLACK) / zoom : 0;
+      Math.max(
+        0,
+        A4_PORTRAIT_WIDTH - 2 * Math.max(side, SERVICE_MIN_STAMP_SIDE)
+      ) *
+      aspect *
+      marginZoom;
+    return Math.max(0, (stamp - margin) / zoom + STAMP_GAP);
   };
   // The images the service stamps (no-dibella: the template's own copies hidden), wherever
   // the template keeps them: the every-page frame, or the first / last page (a Long PDF, which
@@ -7516,6 +7673,33 @@ export const placeStampRoom = (root: ParentNode = document): void => {
     "--lh-stamp-page-bottom",
     `${compactDecimal(bottom * docScale)}px`
   );
+};
+
+/*
+ * A business's chosen "Inter" (template.bodyFont / titleFont): the renderer sets --subtitle-font
+ * / --title-font to it and loads it from Google Fonts, as the variable font, which Chrome's PDF
+ * writes as Type 3 glyphs, heavier and blurred (user, 2026-12-22, Professional 42b20b6). The
+ * document takes the template's static faces instead ("Ceres Inter", styles.css); any other
+ * font stays as chosen.
+ */
+const STATIC_INTER = "'Ceres Inter', sans-serif";
+
+export const staticInter = (): void => {
+  if (typeof document === "undefined") return;
+  const doc = document.querySelector<HTMLElement>(".lh-doc");
+  if (!doc) return;
+  const host = getComputedStyle(doc.parentElement || document.documentElement);
+  ["--subtitle-font", "--title-font"].forEach((name) => {
+    const first = (host.getPropertyValue(name) || "")
+      .split(",")[0]
+      .trim()
+      .replace(/^['"]|['"]$/g, "");
+    if (first.toLowerCase() === "inter") {
+      doc.style.setProperty(name, STATIC_INTER);
+    } else if (doc.style.getPropertyValue(name) === STATIC_INTER) {
+      doc.style.removeProperty(name);
+    }
+  });
 };
 
 const requestedScriptFonts = new Set<string>();
@@ -7601,6 +7785,7 @@ export const registerLetterheadWords = (): void => {
       prepareReadableStylesheet();
       applyBrowserPrintPage();
       loadScriptFonts();
+      staticInter();
       syncPrintWidths();
       respellTaxWords();
       evenSummaryColumns();
@@ -7710,6 +7895,13 @@ export const registerLetterheadPrint = (): void => {
   // A browser's own print counts its pages before the listener above runs: the same layout is
   // prepared first (prepareBrowserPrint), so the count is the printed one.
   window.addEventListener("beforeprint", () => {
+    /*
+     * Refrens' PDF service is in print media already and its PDF fires beforeprint: laid out
+     * once more here, on the settled page (as the Professional template, 2026-12-28). The
+     * stretch kept what a refit measured while the table was still changing: a space row too
+     * tall moved whole to the next page, an empty piece of item table there (flaky).
+     */
+    if (window.matchMedia("print").matches && !pageless()) printLayout();
     browserPrinting = true;
     // The page rule once more, as the print starts: top and bottom 0, so Chrome has no room
     // for its date / title / URL / page-number stamps (user, 2026-11-12, Refrens app print).
@@ -7724,4 +7916,128 @@ export const registerLetterheadPrint = (): void => {
     resetFootersOnPageEdge();
     stretchItemTable();
   });
+};
+
+/*
+ * Display settings this repo's shared normalizer does not send, or settles differently from
+ * the one this template was built on: where the unit prints, the Total / taxes / in-table
+ * Total row / Balance Due switches and the tax summary (asked for is enough: the summary works
+ * its rows out from the items when the document carries none). Settled here, in the template,
+ * the way that normalizer does, so every document reads as on the template's own build.
+ */
+export const withSharedVisibility = <T>(root: T): T => {
+  const state = (root ?? {}) as unknown as UnknownRecord;
+  const { mapped } = state;
+  if (!mapped || typeof mapped !== "object") return root;
+  const invoice = (state.invoice ?? {}) as UnknownRecord;
+  const options = (state.advanceOptions ??
+    invoice.advanceOptions ??
+    {}) as UnknownRecord;
+  const first = (...values: unknown[]) =>
+    values.find(
+      (value) => value !== undefined && value !== null && value !== ""
+    );
+  const optionalSetting = (value: unknown): boolean | undefined =>
+    value === undefined || value === null ? undefined : Boolean(value);
+  const unitMode = String(
+    first(options.unitColumn, options.unitDisplay, options.showUnit) ??
+      "MERGE_QUANTITY"
+  )
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, "");
+  const showUnit = optionalSetting(
+    first(options.showUnitInInvoice, options.showUnit)
+  );
+  const unitHidden = options.hideUnit === true || showUnit === false;
+  const inName = optionalSetting(options.showUnitInName);
+  const inQuantity = optionalSetting(options.showUnitInQuantity);
+  const asColumn = optionalSetting(
+    first(options.showUnitAsColumn, options.showUnitColumn)
+  );
+  const showUnitInName =
+    !unitHidden &&
+    (inName === true ||
+      (inQuantity !== true &&
+        asColumn !== true &&
+        inName !== false &&
+        unitMode.includes("NAME")));
+  const showUnitAsColumn =
+    !unitHidden &&
+    !showUnitInName &&
+    (asColumn === true ||
+      (asColumn !== false &&
+        (unitMode.includes("SEPARATE") || unitMode.includes("COLUMN"))));
+  const showUnitInQuantity =
+    !unitHidden &&
+    !showUnitInName &&
+    !showUnitAsColumn &&
+    inQuantity !== false &&
+    (inQuantity === true ||
+      unitMode.includes("QUANTITY") ||
+      unitMode.includes("QTY") ||
+      !["HIDE", "HIDDEN", "NONE", "DONOTSHOW", "OFF"].includes(unitMode));
+  const showTotals = !options.hideTotals;
+  const visibility = {
+    ...((mapped as UnknownRecord).visibility as UnknownRecord),
+    showUnitInName,
+    showUnitInQuantity,
+    showUnitAsColumn,
+    showTaxes: !options.hideTaxes,
+    showTotals,
+    showTotalsRow: showTotals && Boolean(invoice.showTotalsRow ?? true),
+    showDueAmount: Boolean(invoice.showDueAmount),
+    hideCurrencyCode: Boolean(options.hideCurrencyCode),
+    showTaxTable: ["TABLE", "BOTH"].includes(
+      String(options.taxSummaryView ?? "")
+    ),
+  };
+  return {
+    ...state,
+    mapped: { ...(mapped as UnknownRecord), visibility },
+    derived: { ...((state.derived ?? {}) as UnknownRecord), showUnitInName },
+  } as unknown as T;
+};
+
+/*
+ * Descriptions and notes drawn before the shared Markdown viewer's editor has loaded: the
+ * widget prints the raw text first ("| MODEL NUMBER | ..."), which drops the script holding its
+ * payload, so it can never draw the table afterwards. The dropped script is kept here and put
+ * back once the editor is there; the widget then draws itself as usual.
+ */
+export const registerMarkdownRedraw = (): void => {
+  if (typeof window === "undefined" || typeof MutationObserver === "undefined")
+    return;
+  const waiting = new Map<HTMLElement, Element>();
+  const redraw = () => {
+    if (!(window as any).toastui?.Editor) return;
+    waiting.forEach((script, widget) => {
+      waiting.delete(widget);
+      if (!widget.isConnected || widget.dataset.mvInitialized !== "fallback")
+        return;
+      widget.style.removeProperty("white-space");
+      widget.replaceChildren(script);
+    });
+  };
+  new MutationObserver((records) => {
+    records.forEach(({ target, removedNodes }) => {
+      const script = Array.from(removedNodes).find(
+        (node) => node instanceof Element && node.matches("[data-md-viewer]")
+      );
+      if (
+        script &&
+        target instanceof HTMLElement &&
+        target.dataset.mvInitialized === "fallback"
+      )
+        waiting.set(target, script as Element);
+    });
+    if (waiting.size) redraw();
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  // The editor's own script has just run ("load" does not bubble, so it is caught on the way).
+  document.addEventListener(
+    "load",
+    (event) => {
+      if (event.target instanceof HTMLScriptElement) redraw();
+    },
+    true
+  );
 };
