@@ -2954,7 +2954,7 @@ const BOLD_WIDTHS: Record<string, number> = {
 const DEFAULT_CHAR_WIDTH = 8;
 
 /* The text size of styles.css (--tb-font-size-text), px. */
-const TEXT_SIZE = 13;
+const TEXT_SIZE = 15;
 /* Carlito Bold against the Inter Bold 12 px measured above: 0.96 at 14 px, a little spare. */
 const TABLE_TEXT_SCALE = (0.96 * TEXT_SIZE) / 14;
 
@@ -7916,8 +7916,9 @@ export const fitDetails = (root: ParentNode = document): void => {
   });
 };
 
-/* The most of a description table's width its first column may take on one line. */
-const HUG_SHARE = 0.58;
+/* The most of a description table's width its first column may take on one line; the rest is the
+   values' (user, 2027-01-02: a long label stays on one line; it was 58 %). */
+const HUG_SHARE = 0.75;
 
 /*
  * A description's two-column table: the first column is as wide as its longest text, the second
